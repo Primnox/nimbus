@@ -1,0 +1,8 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Nimbus site-info shield. It draws in the colour the panel gives it as its fill, through context properties. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" fill="none">
+  <path d="M40 8 14 18v20c0 16.5 11 29.5 26 34 15-4.5 26-17.5 26-34V18L40 8Z" fill="context-fill" fill-opacity="0.14" stroke="context-fill" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M28 40.5l8.5 8.5L53 31" stroke="context-fill" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

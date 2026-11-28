@@ -1,0 +1,120 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+browser.jar:
+% override chrome://browser/content/default-bookmarks.html chrome://browser/content/nimbus/default-bookmarks.html
+# Nimbus art in place of Firefox's mascot and logos (look.css and nimbus.css
+# colour it through context properties).
+% override chrome://global/skin/illustrations/no-connection.svg chrome://browser/content/nimbus/art/no-connection.svg
+% override chrome://global/skin/illustrations/security-error.svg chrome://browser/content/nimbus/art/security-error.svg
+% override chrome://global/content/megalist/icons/cpm-fox-illustration.svg chrome://browser/content/nimbus/art/passwords.svg
+% override chrome://browser/skin/addons/extensions-panel-empty-onboarding.svg chrome://browser/content/nimbus/art/extensions.svg
+% override chrome://browser/skin/addons/extensions-panel-empty.svg chrome://browser/content/nimbus/art/extensions.svg
+% override chrome://mozapps/skin/extensions/kit-addons.svg chrome://browser/content/nimbus/art/extensions.svg
+% override chrome://mozapps/skin/extensions/kit-themes.svg chrome://browser/content/nimbus/art/cloud-check.svg
+% override chrome://browser/content/kit-signed-out.svg chrome://browser/content/nimbus/art/cloud-check.svg
+% override chrome://global/skin/illustrations/kit-happy.svg chrome://browser/content/nimbus/art/cloud-check.svg
+% override chrome://global/skin/illustrations/kit-confetti.svg chrome://browser/content/nimbus/art/cloud-check.svg
+% override chrome://global/skin/illustrations/kit-in-circle.svg chrome://browser/content/nimbus/art/cloud-check.svg
+% override chrome://global/skin/illustrations/kit-concerned.svg chrome://browser/content/nimbus/art/cloud-alert.svg
+% override chrome://global/skin/illustrations/kit-sympathetic.svg chrome://browser/content/nimbus/art/cloud-alert.svg
+% override chrome://global/skin/illustrations/kit-holding-lock.svg chrome://browser/content/nimbus/art/cloud-lock.svg
+% override chrome://browser/skin/sidebar/firefox.svg chrome://browser/content/nimbus/art/nimbus-small.svg
+% override chrome://browser/skin/window-firefox.svg chrome://browser/content/nimbus/art/nimbus-small.svg
+% override chrome://browser/skin/preferences/mozilla-16.svg chrome://browser/content/nimbus/art/nimbus-small.svg
+% override chrome://browser/skin/preferences/mozilla-logo.svg chrome://browser/content/nimbus/art/nimbus.svg
+% override chrome://browser/skin/trustpanel-graphic-enabled.svg chrome://browser/content/nimbus/art/trustpanel-enabled.svg
+% override chrome://browser/skin/trustpanel-graphic-disabled.svg chrome://browser/content/nimbus/art/trustpanel-disabled.svg
+% override chrome://browser/skin/trustpanel-graphic-warning.svg chrome://browser/content/nimbus/art/trustpanel-warning.svg
+% override chrome://browser/content/controlcenter/assets/breach-alert-shield-check.svg chrome://browser/content/nimbus/art/trustpanel-enabled.svg
+% override chrome://browser/content/controlcenter/assets/breach-alert-shield-cross.svg chrome://browser/content/nimbus/art/trustpanel-disabled.svg
+% override chrome://browser/content/controlcenter/assets/breach-alert-shield-warning.svg chrome://browser/content/nimbus/art/trustpanel-warning.svg
+% override chrome://browser/content/controlcenter/assets/fox-concern.svg chrome://browser/content/nimbus/art/cloud-alert.svg
+% override chrome://browser/skin/customizableui/empty-overflow-panel.png chrome://browser/content/nimbus/art/overflow-drop.svg
+% override chrome://browser/skin/customizableui/empty-overflow-panel@2x.png chrome://browser/content/nimbus/art/overflow-drop.svg
+    content/browser/nimbus/nimbus.js        (content/nimbus.js)
+    content/browser/nimbus/nimbus.css       (content/nimbus.css)
+    content/browser/nimbus/scenes.mjs       (content/scenes.mjs)
+    content/browser/nimbus/wash.mjs         (content/wash.mjs)
+    content/browser/nimbus/smtc.ps1         (content/smtc.ps1)
+    content/browser/nimbus/dom.mjs          (content/dom.mjs)
+    content/browser/nimbus/atmosphere.mjs   (content/atmosphere.mjs)
+    content/browser/nimbus/player.mjs       (content/player.mjs)
+    content/browser/nimbus/NimbusMedia.sys.mjs (content/NimbusMedia.sys.mjs)
+    content/browser/nimbus/NimbusMediaChild.sys.mjs (content/NimbusMediaChild.sys.mjs)
+    content/browser/nimbus/NimbusMediaParent.sys.mjs (content/NimbusMediaParent.sys.mjs)
+    content/browser/nimbus/NimbusApps.sys.mjs (content/NimbusApps.sys.mjs)
+    content/browser/nimbus/apps.mjs         (content/apps.mjs)
+    content/browser/nimbus/sidebar-main.css (content/sidebar-main.css)
+    content/browser/nimbus/pages.css        (content/pages.css)
+    content/browser/nimbus/newtab.html      (content/newtab.html)
+    content/browser/nimbus/newtab.css       (content/newtab.css)
+    content/browser/nimbus/newtab.mjs       (content/newtab.mjs)
+    content/browser/nimbus/clocks.mjs       (content/clocks.mjs)
+    content/browser/nimbus/clocks.css       (content/clocks.css)
+    content/browser/nimbus/settings.html    (content/settings.html)
+    content/browser/nimbus/settings.css     (content/settings.css)
+    content/browser/nimbus/settings.mjs     (content/settings.mjs)
+    content/browser/nimbus/settings-ui.mjs  (content/settings-ui.mjs)
+    content/browser/nimbus/settings-files.mjs (content/settings-files.mjs)
+    content/browser/nimbus/settings-browsing.mjs (content/settings-browsing.mjs)
+    content/browser/nimbus/settings-privacy.mjs (content/settings-privacy.mjs)
+    content/browser/nimbus/intro.html       (content/intro.html)
+    content/browser/nimbus/intro.css        (content/intro.css)
+    content/browser/nimbus/intro.mjs        (content/intro.mjs)
+    content/browser/nimbus/defaults.mjs     (content/defaults.mjs)
+    content/browser/nimbus/import.mjs       (content/import.mjs)
+    content/browser/nimbus/import.css       (content/import.css)
+    content/browser/nimbus/NimbusFirefoxMigrators.sys.mjs (content/NimbusFirefoxMigrators.sys.mjs)
+    content/browser/nimbus/version.mjs      (content/version.mjs)
+    content/browser/nimbus/workspaces.mjs   (content/workspaces.mjs)
+    content/browser/nimbus/linkpeek.mjs     (content/linkpeek.mjs)
+    content/browser/nimbus/NimbusTabCleanup.sys.mjs (content/NimbusTabCleanup.sys.mjs)
+    content/browser/nimbus/NimbusSites.sys.mjs (content/NimbusSites.sys.mjs)
+    content/browser/nimbus/NimbusTweaks.sys.mjs (content/NimbusTweaks.sys.mjs)
+    content/browser/nimbus/NimbusNotebook.sys.mjs (content/NimbusNotebook.sys.mjs)
+    content/browser/nimbus/notebook.mjs     (content/notebook.mjs)
+    content/browser/nimbus/notebook.svg     (content/notebook.svg)
+    content/browser/nimbus/NimbusGesturesChild.sys.mjs (content/NimbusGesturesChild.sys.mjs)
+    content/browser/nimbus/NimbusGesturesParent.sys.mjs (content/NimbusGesturesParent.sys.mjs)
+    content/browser/nimbus/NimbusTweaksChild.sys.mjs (content/NimbusTweaksChild.sys.mjs)
+    content/browser/nimbus/NimbusTweaksParent.sys.mjs (content/NimbusTweaksParent.sys.mjs)
+    content/browser/nimbus/NimbusPeekChild.sys.mjs (content/NimbusPeekChild.sys.mjs)
+    content/browser/nimbus/NimbusPeekParent.sys.mjs (content/NimbusPeekParent.sys.mjs)
+    content/browser/nimbus/NimbusUpdates.sys.mjs (content/NimbusUpdates.sys.mjs)
+    content/browser/nimbus/adblocker.bundle.mjs (content/adblocker.bundle.mjs)
+    content/browser/nimbus/adblock-worker.mjs (content/adblock-worker.mjs)
+    content/browser/nimbus/NimbusAdblock.sys.mjs (content/NimbusAdblock.sys.mjs)
+    content/browser/nimbus/NimbusAdblockChild.sys.mjs (content/NimbusAdblockChild.sys.mjs)
+    content/browser/nimbus/NimbusAdblockParent.sys.mjs (content/NimbusAdblockParent.sys.mjs)
+    content/browser/nimbus/ambient.mjs      (content/ambient.mjs)
+    content/browser/nimbus/themes.css       (content/themes.css)
+    content/browser/nimbus/NimbusWallpapers.sys.mjs (content/NimbusWallpapers.sys.mjs)
+    content/browser/nimbus/depth.mjs        (content/depth.mjs)
+    content/browser/nimbus/default-bookmarks.html (content/default-bookmarks.html)
+    content/browser/nimbus/downloads.html   (content/downloads.html)
+    content/browser/nimbus/downloads.css    (content/downloads.css)
+    content/browser/nimbus/downloads.mjs    (content/downloads.mjs)
+    content/browser/nimbus/NimbusDownloads.sys.mjs (content/NimbusDownloads.sys.mjs)
+    content/browser/nimbus/look.css         (content/look.css)
+    content/browser/nimbus/cover.css        (content/cover.css)
+    content/browser/nimbus/NimbusLook.sys.mjs (content/NimbusLook.sys.mjs)
+    content/browser/nimbus/NimbusLookChild.sys.mjs (content/NimbusLookChild.sys.mjs)
+    content/browser/nimbus/NimbusLookParent.sys.mjs (content/NimbusLookParent.sys.mjs)
+    content/browser/nimbus/art/no-connection.svg               (art/no-connection.svg)
+    content/browser/nimbus/art/security-error.svg              (art/security-error.svg)
+    content/browser/nimbus/art/cert-expired.svg                (art/cert-expired.svg)
+    content/browser/nimbus/art/passwords.svg                   (art/passwords.svg)
+    content/browser/nimbus/art/extensions.svg                  (art/extensions.svg)
+    content/browser/nimbus/art/cloud-check.svg                 (art/cloud-check.svg)
+    content/browser/nimbus/art/cloud-alert.svg                 (art/cloud-alert.svg)
+    content/browser/nimbus/art/cloud-lock.svg                  (art/cloud-lock.svg)
+    content/browser/nimbus/art/nimbus.svg                      (art/nimbus.svg)
+    content/browser/nimbus/art/nimbus-small.svg                (art/nimbus-small.svg)
+    content/browser/nimbus/art/cover-sage.jpg                  (art/cover-sage.jpg)
+    content/browser/nimbus/art/cover-night.jpg                 (art/cover-night.jpg)
+    content/browser/nimbus/art/trustpanel-enabled.svg          (art/trustpanel-enabled.svg)
+    content/browser/nimbus/art/trustpanel-disabled.svg         (art/trustpanel-disabled.svg)
+    content/browser/nimbus/art/trustpanel-warning.svg          (art/trustpanel-warning.svg)
+    content/browser/nimbus/art/overflow-drop.svg   (art/overflow-drop.svg)

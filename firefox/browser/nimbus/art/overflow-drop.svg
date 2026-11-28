@@ -1,0 +1,8 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Nimbus illustration for the empty overflow menu in customize mode: a dashed cloud to drop things on. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="218" height="134" viewBox="0 0 218 134" fill="none">
+  <path d="M72 100h74a26 26 0 0 0 3.7-51.7A36 36 0 0 0 79 40 30 30 0 0 0 72 100Z" fill="context-stroke" fill-opacity="0.1" stroke="context-stroke" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 6"/>
+  <path d="M109 62v26M96 76l13 13 13-13" stroke="context-fill" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

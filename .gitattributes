@@ -1,0 +1,10 @@
+# Firefox's files use LF line endings; keep them that way on any machine.
+* text=auto eol=lf
+# The patch must stay byte for byte as written, or it won't apply.
+*.patch -text
+*.ico binary
+*.png binary
+*.jpg binary
+*.sfx binary
+*.mp4 binary
+*.woff2 binary

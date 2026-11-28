@@ -1,0 +1,8 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Nimbus illustration: a cloud and one symbol. The outline takes the page's accent and the symbol its warning or ink colour, through context properties. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90" fill="none">
+  <path d="M33 70h52a18 18 0 0 0 2.6-35.8A26 26 0 0 0 37.8 28 21 21 0 0 0 33 70Z" fill="context-stroke" fill-opacity="0.14" stroke="context-stroke" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M52 40a4 4 0 0 1 8 0v4h8v8h-4a4 4 0 0 0 0 8h4v8H46V60h4a4 4 0 0 0 0-8h-4v-8h6v-4Z" fill="context-stroke" fill-opacity="0.14" stroke="context-fill" stroke-width="2" stroke-linejoin="round"/>
+</svg>

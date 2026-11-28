@@ -9,6 +9,7 @@ glass sidebar, over a watercolor painting that changes with the theme.
 - A notebook for pages to read later and quick notes
 - Split view, tab groups and built-in ad blocking
 - One player for whatever is playing, in a tab or in another app
+- Tabs of the same site share memory, and Settings shows memory by site
 
 ## Download
 
@@ -35,7 +36,70 @@ removed without removing anything, or `-DataOnly` to keep Nimbus installed and
 only start over with fresh data. If Firefox is also on the PC, its profiles
 are left alone.
 
+## What's in this repository
+
+- `firefox/browser/nimbus/` Nimbus's own code: the window, new tab, settings,
+  intro, workspaces, link peek, notebook, site tweaks, gestures, updates,
+  media player, pinned apps, ad blocking and memory by site
+- `firefox/browser/branding/nimbus/` names, icons and default settings
+- `firefox/mozconfig` the build configuration
+- `patches/firefox.patch` the changes to Firefox's own files, against the
+  Firefox commit in `patches/BASE`: the app's name and vendor, the installer's
+  names, exe details, and English text (`tools/rebrand-strings.py` makes the
+  text changes again on a new base)
+- `setup/` Nimbus Setup, the installer window (Rust and WebView2)
+- `tools/` tests, the name check and the release scripts
+- `brand/` the logo
+- `notes/` how tabs share memory, with the research and measurements
+- `docs/` the website
+- `mach.ps1` runs mach inside MozillaBuild
+
+## Building
+
+You need Windows, about 100 GB of free disk and Git. On an 8-core PC the first
+build takes about 40 minutes; after that, `mach build faster` rebuilds
+Nimbus's own files in seconds.
+
+The scripts expect the Firefox checkout in `D:\nimbus-fx\firefox` and build
+tools in `D:\mozbuild`; `mach.ps1` and `tools/release.ps1` take other folders
+as parameters (`tools/build-setup.ps1` still looks for the compilers in
+`D:\mozbuild\vs`).
+
+1. Install [MozillaBuild](https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe)
+   (it goes to `C:\mozilla-build`).
+2. Get [Firefox's source](https://github.com/mozilla-firefox/firefox) at the
+   commit in `patches/BASE`, into `D:\nimbus-fx\firefox`, with
+   `core.autocrlf` off.
+3. In that checkout, apply the patch with
+   `git apply --binary <this repo>\patches\firefox.patch`, then copy this
+   repository's `firefox\` folder over it.
+4. Once: `mach.ps1 "./mach --no-interactive bootstrap --application-choice 'Firefox for Desktop'"`
+   (compilers, Rust and the Windows SDK). Then `mach.ps1 "./mach build"`.
+5. Try it: `mach.ps1 "./mach run"`.
+6. For an installer, `tools/release.ps1` builds, runs `tools/check-names.js`,
+   packages and wraps it in Nimbus Setup (needs Node and Rust).
+
+## Testing
+
+The Node scripts in `tools/` drive the browser through `tools/marionette.js`.
+They use the build at `D:/nimbus-fx/obj/dist/bin/nimbus.exe` unless the
+`NIMBUS_EXE` environment variable names another. They open the browser with a
+throwaway profile in the temp folder.
+
+```
+node tools/test-fullscreen.js
+node tools/test-youtube-adblock.js
+node tools/test-sidebar-overflow.js
+node tools/test-move-profiles.js
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Say what you changed, and which tests in
+`tools/` you ran.
+
 ## License
 
 Nimbus is built on Mozilla Firefox and is distributed under the
-[Mozilla Public License 2.0](LICENSE).
+[Mozilla Public License 2.0](LICENSE). Other people's code and assets, and the
+terms for the Nimbus name and logo, are in [THIRD-PARTY.md](THIRD-PARTY.md).

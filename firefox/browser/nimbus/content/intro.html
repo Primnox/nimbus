@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; img-src chrome: page-icon: moz-extension: data: blob: https:; style-src chrome: 'unsafe-inline'; script-src chrome:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Welcome to Nimbus</title>
+    <link rel="icon" href="chrome://branding/content/icon32.png" />
+    <link rel="stylesheet" href="chrome://browser/content/nimbus/pages.css" />
+    <link rel="stylesheet" href="chrome://browser/content/nimbus/intro.css" />
+    <script type="module" src="chrome://browser/content/nimbus/intro.mjs"></script>
+  </head>
+  <body>
+    <main id="intro"></main>
+  </body>
+</html>

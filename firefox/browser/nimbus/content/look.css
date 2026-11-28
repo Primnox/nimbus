@@ -1,0 +1,665 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The Nimbus look for Firefox's own pages, prompts and dialogs: the error
+   pages, Passwords, Add-ons, Protections, the prompts, the preferences
+   dialogs, Library, Page Info and Clear Recent History.
+
+   NimbusLook.sys.mjs adds this as a user sheet to those pages and nothing
+   else, and sets on each page's root element the tone (nimbus-tone), the
+   accent and the painted hills of the window the page belongs to. A user
+   sheet reaches into shadow trees, which is how it restyles Firefox's custom
+   elements, but a page's own rules beat its normal declarations, so most
+   declarations here are !important. The values are the ones in pages.css and
+   nimbus.css, and the designs on the canvas. */
+
+/* ---- tokens: what every page below reads ---------------------------------- */
+
+:root {
+  --nimbus-accent: #5b7a52;
+  --nimbus-on-accent: #fff;
+  --nimbus-scene-paper: #eeebe3;
+  --nimbus-hill-1: #dcdfcf;
+  --nimbus-hill-2: #c2cbb0;
+  --nimbus-hill-3: #a1b18c;
+  --nimbus-hill-4: #7a9168;
+
+  --nl-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --nl-mono: "Cascadia Mono", Consolas, monospace;
+  --nl-fg: #1f2420;
+  --nl-fg-2: rgba(31, 36, 32, 0.7);
+  --nl-fg-3: rgba(31, 36, 32, 0.46);
+  --nl-paper: var(--nimbus-scene-paper);
+  --nl-card: rgba(252, 250, 245, 0.8);
+  --nl-solid: rgb(252, 250, 245);
+  --nl-field: rgba(255, 255, 255, 0.75);
+  --nl-btn: rgba(255, 255, 255, 0.9);
+  --nl-line: rgba(31, 36, 32, 0.08);
+  --nl-line-2: rgba(31, 36, 32, 0.14);
+  --nl-edge: rgba(255, 255, 255, 0.75);
+  --nl-hover: rgba(31, 36, 32, 0.06);
+  --nl-shadow: 0 14px 34px -18px rgba(40, 40, 30, 0.4);
+  --nl-pop-shadow: 0 24px 60px -20px rgba(40, 40, 30, 0.55);
+  --nl-danger: #8f3622;
+  --nl-danger-bg: rgba(168, 67, 44, 0.1);
+  --nl-danger-solid: #a8432c;
+  --nl-danger-ink: #fff;
+  --nl-link: color-mix(in srgb, var(--nimbus-accent) 78%, #1f2420);
+  --nl-link-hover: color-mix(in srgb, var(--nimbus-accent) 55%, #1f2420);
+  --nl-r-card: 18px;
+  --nl-r-field: 12px;
+  --nl-r-pill: 999px;
+}
+:root[nimbus-tone="dark"] {
+  --nl-fg: #eeecf3;
+  --nl-fg-2: rgba(238, 236, 243, 0.74);
+  --nl-fg-3: rgba(238, 236, 243, 0.46);
+  --nl-card: rgba(44, 40, 56, 0.78);
+  --nl-solid: rgb(44, 40, 56);
+  --nl-field: rgba(255, 255, 255, 0.07);
+  --nl-btn: rgba(255, 255, 255, 0.06);
+  --nl-line: rgba(255, 255, 255, 0.07);
+  --nl-line-2: rgba(255, 255, 255, 0.14);
+  --nl-edge: rgba(255, 255, 255, 0.08);
+  --nl-hover: rgba(255, 255, 255, 0.07);
+  --nl-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.7);
+  --nl-pop-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
+  --nl-danger: #e9a28f;
+  --nl-danger-bg: rgba(233, 162, 143, 0.14);
+  --nl-danger-solid: #e9a28f;
+  --nl-danger-ink: #1d1a24;
+  --nl-link: color-mix(in srgb, var(--nimbus-accent) 85%, #fff);
+  --nl-link-hover: color-mix(in srgb, var(--nimbus-accent) 60%, #fff);
+}
+
+/* Firefox's design tokens, pointed at Nimbus's. Pages and components draw
+   everything from these. */
+:root {
+  color-scheme: light !important;
+  --color-accent-primary: var(--nimbus-accent) !important;
+  --color-accent-primary-hover: color-mix(in srgb, var(--nimbus-accent) 88%, var(--nl-fg)) !important;
+  --color-accent-primary-active: color-mix(in srgb, var(--nimbus-accent) 76%, var(--nl-fg)) !important;
+  --color-accent-primary-selected: var(--nimbus-accent) !important;
+  --text-color-accent-primary-selected: var(--nimbus-on-accent) !important;
+  --focus-outline-color: var(--nimbus-accent) !important;
+  --border-color-selected: var(--nimbus-accent) !important;
+  --link-color: var(--nl-link) !important;
+  --link-color-hover: var(--nl-link-hover) !important;
+  --link-color-active: var(--nl-link-hover) !important;
+  --link-color-visited: var(--nl-link) !important;
+
+  --background-color-canvas: var(--nl-paper) !important;
+  --background-color-box: var(--nl-card) !important;
+  --background-color-box-info: var(--nl-hover) !important;
+  --text-color: var(--nl-fg) !important;
+  --text-color-deemphasized: var(--nl-fg-3) !important;
+  --text-color-error: var(--nl-danger) !important;
+  --border-color: var(--nl-line-2) !important;
+  --border-color-interactive: var(--nl-line-2) !important;
+  --border-color-deemphasized: var(--nl-line) !important;
+  --border-radius-small: 8px !important;
+  --border-radius-medium: 12px !important;
+  --border-radius-large: 16px !important;
+
+  --button-background-color: var(--nl-btn) !important;
+  --button-background-color-hover: var(--nl-hover) !important;
+  --button-background-color-active: var(--nl-line-2) !important;
+  --button-text-color: var(--nl-fg) !important;
+  --button-text-color-hover: var(--nl-fg) !important;
+  --button-text-color-active: var(--nl-fg) !important;
+  --button-text-color-primary: var(--nimbus-on-accent) !important;
+  --button-text-color-primary-hover: var(--nimbus-on-accent) !important;
+  --button-text-color-primary-active: var(--nimbus-on-accent) !important;
+  --button-border-color: var(--nl-line-2) !important;
+  --button-border-color-primary: transparent !important;
+  --button-border-radius: var(--nl-r-pill) !important;
+  --button-font-weight: 600 !important;
+  --button-min-height: 36px !important;
+  --button-min-height-large: 40px !important;
+  --button-background-color-disabled: var(--nl-btn) !important;
+  --button-background-color-primary-disabled: var(--nimbus-accent) !important;
+  --button-background-color-destructive-disabled: var(--nl-danger-solid) !important;
+  --button-background-color-destructive: var(--nl-danger-solid) !important;
+  --button-background-color-destructive-hover: color-mix(in srgb, var(--nl-danger-solid) 88%, var(--nl-fg)) !important;
+  --button-background-color-destructive-active: color-mix(in srgb, var(--nl-danger-solid) 76%, var(--nl-fg)) !important;
+  --button-text-color-destructive: var(--nl-danger-ink) !important;
+  --button-text-color-destructive-hover: var(--nl-danger-ink) !important;
+  --button-text-color-destructive-active: var(--nl-danger-ink) !important;
+  --input-border-radius: var(--nl-r-field) !important;
+  --input-border-color: var(--nl-line-2) !important;
+  --input-text-color: var(--nl-fg) !important;
+  --card-background-color: var(--nl-card) !important;
+  --card-border-color: var(--nl-line) !important;
+  --card-border-radius: var(--nl-r-card) !important;
+  --card-box-shadow: var(--nl-shadow) !important;
+  --popup-background-color: var(--nl-solid) !important;
+  --popup-border-color: var(--nl-line) !important;
+  --popup-border-radius: 16px !important;
+  --popup-box-shadow: var(--nl-pop-shadow) !important;
+  --dialog-background-color: var(--nl-solid) !important;
+  --dialog-border-color: var(--nl-line) !important;
+  --dialog-border-radius: 18px !important;
+  --dialog-box-shadow: var(--nl-pop-shadow) !important;
+  --panel-background-color: var(--nl-solid) !important;
+  --panel-text-color: var(--nl-fg) !important;
+  --panel-border-color: var(--nl-line) !important;
+  --table-row-background-color-alternate: var(--nl-hover) !important;
+  --table-header-background-color: var(--nimbus-accent) !important;
+  --table-header-text-color: var(--nimbus-on-accent) !important;
+  --in-content-page-background: var(--nl-paper) !important;
+  --in-content-page-color: var(--nl-fg) !important;
+  --in-content-text-color: var(--nl-fg) !important;
+  --in-content-accent-color: var(--nimbus-accent) !important;
+  --in-content-primary-button-background: var(--nimbus-accent) !important;
+  --in-content-primary-button-text-color: var(--nimbus-on-accent) !important;
+  --in-content-box-background: var(--nl-card) !important;
+  --in-content-border-color: var(--nl-line-2) !important;
+  --in-content-focus-outline-color: var(--nimbus-accent) !important;
+  font-family: var(--nl-font) !important;
+}
+:root[nimbus-tone="dark"] {
+  color-scheme: dark !important;
+}
+
+/* ---- the painted hills behind every full page ------------------------------- */
+
+/* The window's painting, flattened: four soft hills on the scene's paper. The
+   curves are ellipses from the bottom right corner, close enough to the
+   designs' paths, and they follow the theme through the --nimbus-hill vars. */
+@-moz-document url-prefix("about:neterror"), url-prefix("about:certerror"), url-prefix("about:blocked"), url-prefix("about:httpsonlyerror"), url-prefix("about:logins"), url-prefix("about:loginsimportreport"), url-prefix("about:addons"), url-prefix("about:protections") {
+  :root {
+    background-color: var(--nl-paper) !important;
+    background-image:
+      radial-gradient(ellipse 52% 27% at 100% 100%, var(--nimbus-hill-4) 0 99.4%, transparent 100%),
+      radial-gradient(ellipse 80% 43% at 100% 100%, var(--nimbus-hill-3) 0 99.4%, transparent 100%),
+      radial-gradient(ellipse 100% 57% at 100% 100%, var(--nimbus-hill-2) 0 99.4%, transparent 100%),
+      radial-gradient(ellipse 112% 72% at 100% 100%, var(--nimbus-hill-1) 0 99.4%, transparent 100%) !important;
+    background-attachment: fixed !important;
+    background-repeat: no-repeat !important;
+    color: var(--nl-fg) !important;
+  }
+  /* A glass theme has orbs of color over a sky in place of hills. */
+  :root[nimbus-paint="glass"] {
+    background-image: var(--nimbus-backdrop) !important;
+  }
+  body {
+    background: transparent !important;
+    color: var(--nl-fg) !important;
+  }
+  a {
+    color: var(--nl-link) !important;
+  }
+  a:hover {
+    color: var(--nl-link-hover) !important;
+  }
+}
+
+/* ---- error pages ------------------------------------------------------------- */
+
+@-moz-document url-prefix("about:neterror"), url-prefix("about:certerror"), url-prefix("about:blocked"), url-prefix("about:httpsonlyerror") {
+  body {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    box-sizing: border-box !important;
+    min-height: 100vh !important;
+    margin: 0 !important;
+    padding: clamp(24px, 9vh, 96px) 24px 48px !important;
+    font-size: 14px !important;
+    line-height: 1.45 !important;
+  }
+
+  /* The card the designs show: glass, rounded, centred, with the illustration
+     above the words. */
+  net-error-card {
+    width: min(100%, 520px) !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .felt-privacy-container {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 16px !important;
+    padding: 36px 40px 30px !important;
+    border-radius: var(--nl-r-card) !important;
+    background: var(--nl-card) !important;
+    box-shadow: inset 0 1px 0 var(--nl-edge), inset 0 0 0 1px var(--nl-line), var(--nl-shadow) !important;
+    backdrop-filter: blur(18px) saturate(1.2);
+    text-align: center;
+    --button-min-height: 40px;
+    --button-font-size: 15px;
+    --button-padding-inline: 24px;
+  }
+  /* Nimbus's illustration is drawn here, not as an image, so Firefox's switch
+     for its own pictures (browser.netError.illustration.enabled) stays off. A
+     cloud outlined in the accent with the warning colour for its symbol. */
+  .felt-privacy-container::before {
+    content: "";
+    flex: none;
+    width: 120px;
+    height: 90px;
+    background: url("chrome://browser/content/nimbus/art/security-error.svg") center / contain no-repeat;
+    -moz-context-properties: fill, stroke;
+    fill: var(--nl-danger);
+    stroke: var(--nimbus-accent);
+  }
+  .felt-privacy-container:has(#error-intro[data-l10n-id*="expired"])::before {
+    background-image: url("chrome://browser/content/nimbus/art/cert-expired.svg");
+  }
+  .felt-privacy-container:not(:has(#error-title[data-l10n-id*="certerror"], #error-title[data-l10n-id^="nssBadCert"], #error-title[data-l10n-id^="clockSkew"]))::before {
+    background-image: url("chrome://browser/content/nimbus/art/no-connection.svg");
+  }
+  .felt-privacy-container > .container,
+  .custom-net-error-card {
+    width: 100% !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .custom-net-error-card > :is(h3, ul) {
+    align-self: stretch;
+  }
+  .felt-privacy-container h1 {
+    margin: 0 !important;
+    font-size: 26px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    color: var(--nl-fg) !important;
+  }
+  .felt-privacy-container p {
+    margin: 0 !important;
+    max-width: 420px;
+    font-size: 15px;
+    color: var(--nl-fg-2) !important;
+  }
+  .felt-privacy-container p strong {
+    color: var(--nl-fg);
+  }
+  .felt-privacy-container moz-button-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .felt-privacy-container ul {
+    margin: 0 !important;
+    padding-inline-start: 20px !important;
+    text-align: start;
+    font-size: 14px;
+    color: var(--nl-fg-2);
+  }
+  .felt-privacy-container :is(h2, h3) {
+    margin: 0 !important;
+    align-self: stretch;
+    text-align: start;
+    font-size: 15px !important;
+    color: var(--nl-fg) !important;
+  }
+  .felt-privacy-container .what-can-you-do-list {
+    margin-block-end: 0 !important;
+  }
+
+  /* What "Advanced" shows: the designs' details box. It, the error code and
+     the exception button are Firefox's own and do what they always did. */
+  .advanced-container {
+    box-sizing: border-box;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 14px 16px;
+    border-radius: var(--nl-r-field);
+    background: var(--nl-field);
+    box-shadow: inset 0 0 0 1px var(--nl-line);
+    text-align: start;
+    font-size: 13.5px;
+  }
+  .advanced-container :is(p, a) {
+    max-width: none;
+    font-size: 13.5px;
+  }
+  .advanced-container h2 {
+    font-size: 13.5px !important;
+    color: var(--nl-fg-2) !important;
+  }
+  .advanced-container #errorCode {
+    font-family: var(--nl-mono);
+    font-size: 12px;
+    white-space: normal;
+    word-break: break-all;
+  }
+  #exception-button {
+    align-self: flex-start;
+    --button-min-height: 0;
+    --button-padding-block: 4px;
+    --button-padding-inline: 0;
+    --button-font-size: 13.5px;
+    --button-background-color: transparent;
+    --button-background-color-hover: transparent;
+    --button-background-color-active: transparent;
+    --button-border-color: transparent;
+    --button-text-color: var(--nl-danger);
+    --button-text-color-hover: var(--nl-danger);
+    --button-text-color-active: var(--nl-danger);
+    text-decoration: underline;
+  }
+  #certificateErrorDebugInformation {
+    box-sizing: border-box;
+    align-self: stretch;
+    border-radius: var(--nl-r-field) !important;
+    background: var(--nl-field) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px var(--nl-line);
+    font-size: 12px;
+    text-align: start;
+  }
+  #certificateErrorText {
+    font-family: var(--nl-mono) !important;
+    color: var(--nl-fg-2);
+  }
+}
+
+/* ---- illustrations: Nimbus's clouds take the page's colours -------------------- */
+
+/* The cloud drawings (jar.mn overrides Firefox's mascot with them) outline
+   themselves in the accent and draw their symbol in the text colour, through
+   context properties. They are matched by the address Firefox's pages ask for. */
+@-moz-document url-prefix("about:logins"), url-prefix("about:addons"), url-prefix("about:protections"), url-prefix("about:preferences"), url-prefix("chrome://browser/content/preferences/") {
+  img:is([src*="/kit-"], [src*="cpm-fox-illustration"], [src*="extensions-panel-empty"], [src*="illustrations/no-connection"], [src*="illustrations/security-error"]) {
+    -moz-context-properties: fill, stroke !important;
+    fill: var(--nl-fg) !important;
+    stroke: var(--nimbus-accent) !important;
+  }
+}
+
+/* ---- Passwords (about:logins) ---------------------------------------------------- */
+
+@-moz-document url-prefix("about:logins") {
+  body > header {
+    background: transparent !important;
+  }
+  login-list {
+    background: var(--nl-card) !important;
+    border-inline-end-color: var(--nl-line) !important;
+  }
+
+  /* The empty page, as designed: a title row with the search and Add, one
+     card with the cloud, the heading and the two ways in, no sidebar. A rule
+     can't name a shadow host's class from inside its shadow tree, so the
+     sidebar's sort row and list are clipped away instead, and the elements of
+     the intro, which only exist for this state, are styled where they are. */
+  :root.no-logins body {
+    display: grid !important;
+    grid-template-columns: 1fr auto !important;
+    grid-template-rows: auto auto !important;
+    align-content: start !important;
+    justify-content: center !important;
+    column-gap: 16px !important;
+    row-gap: 18px !important;
+    width: min(820px, 100%) !important;
+    margin-inline: auto !important;
+    box-sizing: border-box !important;
+    padding: 56px 24px 48px !important;
+    overflow: auto !important;
+  }
+  :root.no-logins body::before {
+    content: "Passwords";
+    grid-area: 1 / 1;
+    align-self: center;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  :root.no-logins body > header {
+    position: fixed !important;
+    top: 10px;
+    inset-inline-end: 12px;
+  }
+  :root.no-logins login-list {
+    grid-area: 1 / 2 !important;
+    width: 440px !important;
+    height: 56px !important;
+    overflow: hidden !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  :root.no-logins login-intro {
+    grid-area: 2 / 1 / 3 / 3 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    padding: 44px 48px 36px !important;
+    border-radius: var(--nl-r-card) !important;
+    background: var(--nl-card) !important;
+    box-shadow: inset 0 1px 0 var(--nl-edge), inset 0 0 0 1px var(--nl-line), var(--nl-shadow) !important;
+    backdrop-filter: blur(18px) saturate(1.2);
+    overflow: visible !important;
+    text-align: center;
+  }
+  img.illustration {
+    width: 120px !important;
+    height: 90px !important;
+    max-width: none !important;
+    opacity: 1 !important;
+  }
+  h1.heading {
+    margin: 14px 0 0 !important;
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em;
+  }
+  section:has(> p.description) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 14px;
+    line-height: 1.45 !important;
+  }
+  p.description {
+    max-width: 460px;
+    margin: 0 !important;
+    font-size: 15px;
+    font-weight: 400 !important;
+    color: var(--nl-fg-2);
+  }
+  /* The steps about turning on syncing: Nimbus has no sync. */
+  section:has(> p.description) > ul {
+    display: none !important;
+  }
+  /* The two links under it become the two buttons, and the words around them
+     (set in Firefox's strings) are hidden. */
+  p.intro-import-text {
+    display: flex !important;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 8px !important;
+    font-size: 0 !important;
+  }
+  p.intro-import-text[hidden] {
+    display: none !important;
+  }
+  p.intro-import-text a {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 22px;
+    border: 1px solid var(--nl-line-2);
+    border-radius: var(--nl-r-pill);
+    background: var(--nl-btn);
+    color: var(--nl-fg) !important;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none !important;
+  }
+  p.intro-import-text a:first-of-type {
+    border-color: transparent;
+    background: var(--nimbus-accent);
+    color: var(--nimbus-on-accent) !important;
+  }
+}
+
+/* ---- prompts and dialogs ---------------------------------------------------- */
+
+/* Every dialog and window Firefox opens that Nimbus doesn't draw itself. They
+   are the cream card of the designs, in the window's tone. */
+@-moz-document url-prefix("chrome://global/content/commonDialog.xhtml"), url-prefix("chrome://global/content/dialog.xhtml"), url-prefix("chrome://global/content/appPicker.xhtml"), url-prefix("chrome://browser/content/preferences/dialogs/"), url-prefix("chrome://browser/content/preferences/fxaPairDevice.xhtml"), url-prefix("chrome://browser/content/sanitize"), url-prefix("chrome://browser/content/pageinfo/"), url-prefix("chrome://browser/content/places/"), url-prefix("chrome://browser/content/migration/"), url-prefix("chrome://mozapps/content/downloads/unknownContentType.xhtml"), url-prefix("chrome://mozapps/content/handling/"), url-prefix("chrome://mozapps/content/preferences/"), url-prefix("chrome://formautofill/content/"), url-prefix("chrome://pippki/content/"), url-prefix("chrome://global/content/certviewer/") {
+  :root,
+  :root > dialog,
+  :root > body {
+    background-color: var(--nl-solid) !important;
+    color: var(--nl-fg) !important;
+    font-family: var(--nl-font) !important;
+  }
+  dialog {
+    --background-color-canvas: var(--nl-solid);
+  }
+  /* The "x of y" and hint lines. */
+  description:not(#infoTitle),
+  .description,
+  .text-deemphasized {
+    color: var(--nl-fg-2);
+  }
+  /* The question a prompt asks: a heading, with no site icon beside it. */
+  #infoTitle,
+  #titleText {
+    color: var(--nl-fg) !important;
+    font-size: 19px !important;
+    font-weight: 700 !important;
+  }
+  #titleContainer > .titleIcon {
+    display: none;
+  }
+  separator,
+  .groupbox-separator {
+    border-color: var(--nl-line) !important;
+  }
+  /* Lists and tables are fields: soft, rounded, outlined. */
+  tree,
+  richlistbox,
+  listbox,
+  .listbox {
+    border: 1px solid var(--nl-line-2) !important;
+    border-radius: var(--nl-r-field) !important;
+    background: var(--nl-field) !important;
+    color: var(--nl-fg) !important;
+  }
+  richlistitem[selected],
+  listitem[selected],
+  option:checked {
+    background: color-mix(in srgb, var(--nimbus-accent) 22%, transparent) !important;
+    color: var(--nl-fg) !important;
+  }
+  treechildren::-moz-tree-row(selected),
+  treechildren::-moz-tree-row(selected, focus) {
+    background-color: color-mix(in srgb, var(--nimbus-accent) 22%, transparent) !important;
+    border-color: transparent !important;
+  }
+  treechildren::-moz-tree-cell-text(selected),
+  treechildren::-moz-tree-cell-text(selected, focus) {
+    color: var(--nl-fg) !important;
+  }
+  treecols,
+  treecol,
+  .tree-columnpicker-button {
+    background: transparent !important;
+    color: var(--nl-fg-2) !important;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="button"]),
+  textarea,
+  menulist,
+  select {
+    border-radius: var(--nl-r-field) !important;
+    border-color: var(--nl-line-2) !important;
+    background-color: var(--nl-field) !important;
+    color: var(--nl-fg) !important;
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  checkbox,
+  radio {
+    accent-color: var(--nimbus-accent);
+  }
+}
+
+/* A prompt's words at the Prompts design's sizes: the question 19px (above),
+   what it explains 14px in the softer ink, the checkbox 13.5px in full ink, and
+   the buttons 14px. Firefox's own are 12px, and its checkbox reads as greyed. */
+@-moz-document url-prefix("chrome://global/content/commonDialog.xhtml") {
+  #infoBody {
+    font-size: 14px !important;
+    color: var(--nl-fg-2) !important;
+  }
+  #checkbox,
+  #checkbox .checkbox-label {
+    font-size: 13.5px !important;
+    color: var(--nl-fg) !important;
+  }
+  /* The buttons, in the dialog's shadow tree, are 1em of the dialog's text and
+     as tall as --button-min-height. */
+  dialog {
+    font-size: 14px !important;
+    --button-min-height: 38px !important;
+  }
+}
+
+/* The dialogs that open over a tab: room around the words, as in the designs. */
+@-moz-document url-prefix("chrome://browser/content/preferences/dialogs/"), url-prefix("chrome://browser/content/sanitize"), url-prefix("chrome://global/content/appPicker.xhtml"), url-prefix("chrome://mozapps/content/preferences/"), url-prefix("chrome://formautofill/content/"), url-prefix("chrome://pippki/content/") {
+  :root > dialog {
+    box-sizing: border-box;
+    padding: 24px 26px 20px !important;
+  }
+  .dialog-button-box {
+    gap: 8px;
+    padding-top: 12px !important;
+  }
+}
+
+/* Windows that draw their buttons the old way (the download type dialog, the
+   app picker, Page Info, the certificate dialogs): pills, as everywhere else. */
+@-moz-document url-prefix("chrome://mozapps/content/downloads/unknownContentType.xhtml"), url-prefix("chrome://global/content/appPicker.xhtml"), url-prefix("chrome://browser/content/pageinfo/"), url-prefix("chrome://pippki/content/"), url-prefix("chrome://browser/content/places/"), url-prefix("chrome://mozapps/content/preferences/"), url-prefix("chrome://formautofill/content/") {
+  button {
+    appearance: none !important;
+    min-height: 34px !important;
+    padding: 0 18px !important;
+    border: 1px solid var(--nl-line-2) !important;
+    border-radius: var(--nl-r-pill) !important;
+    background: var(--nl-btn) !important;
+    color: var(--nl-fg) !important;
+    font-weight: 600 !important;
+  }
+  button:hover:not([disabled]) {
+    background: var(--nl-hover) !important;
+  }
+  button[disabled] {
+    opacity: 0.5;
+  }
+  button[default="true"],
+  button[dlgtype="accept"] {
+    border-color: transparent !important;
+    background: var(--nimbus-accent) !important;
+    color: var(--nimbus-on-accent) !important;
+  }
+  radio[selected] > .radio-check,
+  radio > .radio-check {
+    accent-color: var(--nimbus-accent);
+  }
+}
+
+/* Saved addresses and cards are pages, not XUL dialogs: give them the room too. */
+@-moz-document url-prefix("chrome://formautofill/content/") {
+  body {
+    box-sizing: border-box !important;
+    padding: 22px 26px 18px !important;
+  }
+}

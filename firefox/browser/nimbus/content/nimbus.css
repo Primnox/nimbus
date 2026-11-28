@@ -1,0 +1,2324 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+@import url("chrome://browser/content/nimbus/cover.css");
+
+/* ---- tokens ------------------------------------------------------------ */
+
+:root[nimbus] {
+  --nimbus-gap: 10px;
+  --nimbus-side: 272px;
+  --nimbus-inset: calc(var(--nimbus-side) + var(--nimbus-gap));
+  --nimbus-ease: cubic-bezier(0.22, 0.8, 0.22, 1);
+  --nimbus-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --nimbus-accent: #5b7a52;
+}
+:root[nimbus][nimbus-tone="light"] {
+  --nimbus-fg: #1c2520;
+  --nimbus-fg-2: rgba(28, 37, 32, 0.68);
+  --nimbus-fg-3: rgba(28, 37, 32, 0.46);
+  --nimbus-fg-4: rgba(28, 37, 32, 0.2);
+  --nimbus-glass: rgba(252, 251, 247, 0.42);
+  --nimbus-glass-2: rgba(255, 255, 255, 0.56);
+  --nimbus-glass-3: rgba(255, 255, 255, 0.8);
+  --nimbus-edge: rgba(255, 255, 255, 0.7);
+  --nimbus-line: rgba(40, 52, 40, 0.08);
+  --nimbus-hover: rgba(255, 255, 255, 0.42);
+  --nimbus-press: rgba(255, 255, 255, 0.66);
+  --nimbus-field: rgba(255, 255, 255, 0.5);
+  --nimbus-panel: rgba(250, 249, 244, 0.86);
+  --nimbus-paper: #ece8dd;
+  --nimbus-shadow: 0 1px 2px rgba(40, 50, 35, 0.06), 0 14px 34px -14px rgba(40, 50, 35, 0.26);
+  --nimbus-card-shadow: 0 2px 6px rgba(30, 40, 30, 0.08), 0 20px 50px -20px rgba(30, 40, 30, 0.38);
+}
+:root[nimbus][nimbus-tone="dark"] {
+  --nimbus-fg: #efedf5;
+  --nimbus-fg-2: rgba(239, 237, 245, 0.7);
+  --nimbus-fg-3: rgba(239, 237, 245, 0.46);
+  --nimbus-fg-4: rgba(239, 237, 245, 0.18);
+  --nimbus-glass: rgba(24, 21, 32, 0.4);
+  --nimbus-glass-2: rgba(255, 255, 255, 0.08);
+  --nimbus-glass-3: rgba(255, 255, 255, 0.15);
+  --nimbus-edge: rgba(255, 255, 255, 0.1);
+  --nimbus-line: rgba(255, 255, 255, 0.06);
+  --nimbus-hover: rgba(255, 255, 255, 0.07);
+  --nimbus-press: rgba(255, 255, 255, 0.13);
+  --nimbus-field: rgba(255, 255, 255, 0.07);
+  --nimbus-panel: rgba(30, 27, 40, 0.86);
+  --nimbus-paper: #13101a;
+  --nimbus-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 16px 40px -14px rgba(0, 0, 0, 0.6);
+  --nimbus-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), 0 24px 60px -22px rgba(0, 0, 0, 0.75);
+}
+
+/* ---- atmosphere ----------------------------------------------------------- */
+
+#nimbus-atmo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--nimbus-paper);
+}
+#nimbus-atmo .atmo-scenes,
+#nimbus-atmo .atmo-scene {
+  position: absolute;
+  inset: 0;
+}
+#nimbus-atmo .atmo-scene {
+  transition: opacity 1.2s ease-in-out;
+}
+#nimbus-atmo .atmo-scene.entering {
+  opacity: 0;
+}
+/* One painted sheet; it breathes very slowly unless motion is off. */
+#nimbus-atmo .atmo-paint {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 70% 80%;
+  animation: nimbus-breathe 90s ease-in-out infinite alternate;
+}
+@keyframes nimbus-breathe {
+  from { transform: scale(1); }
+  to { transform: scale(1.035); }
+}
+#nimbus-atmo.still .atmo-paint {
+  animation-play-state: paused;
+}
+#nimbus-atmo .atmo-tint-wrap {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: color;
+  opacity: 0.5;
+}
+/* Even empty, the blend layer has the GPU redraw the painting off-screen
+   every frame, about 56 MB of textures in a 1440x900 window. It only exists
+   while there's a tint from what's playing. */
+#nimbus-atmo .atmo-tint-wrap:empty {
+  display: none;
+}
+#nimbus-atmo .atmo-tint {
+  position: absolute;
+  inset: 0;
+  transition: opacity 1.8s ease-in-out;
+}
+#nimbus-atmo .atmo-tint.entering,
+#nimbus-atmo .atmo-tint.leaving {
+  opacity: 0;
+}
+
+/* ---- shared controls ----------------------------------------------------------- */
+
+:root[nimbus] .nimbus-icon {
+  display: inline-grid;
+  place-items: center;
+}
+:root[nimbus] .nbtn {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--nimbus-fg-2);
+  transition: background 0.15s, color 0.15s, transform 0.12s;
+}
+:root[nimbus] .nbtn:hover {
+  background: var(--nimbus-hover);
+  color: var(--nimbus-fg);
+}
+:root[nimbus] .nbtn:active {
+  background: var(--nimbus-press);
+  transform: scale(0.93);
+}
+:root[nimbus] .nbtn[hidden] {
+  display: none;
+}
+
+/* ---- mini player ------------------------------------------------------------- */
+
+#nimbus-sidebar-foot {
+  flex: none;
+  padding: 0 6px 6px;
+}
+.nimbus-mini {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px 10px 8px;
+  border-radius: 15px;
+  background: var(--nimbus-glass-2);
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line), 0 10px 26px -14px rgba(0, 0, 0, 0.4);
+  color: var(--nimbus-fg);
+  overflow: hidden;
+  transition: opacity 0.35s var(--nimbus-ease-out), transform 0.45s var(--nimbus-ease-out);
+}
+.nimbus-mini[hidden] {
+  display: none;
+}
+.nimbus-mini.arriving {
+  opacity: 0;
+  transform: translateY(16px) scale(0.97);
+}
+.nimbus-mini .mini-art {
+  appearance: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--nimbus-field);
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s var(--nimbus-ease);
+}
+.nimbus-mini .mini-art:hover {
+  transform: scale(1.05);
+}
+:root[nimbus] .art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+:root[nimbus] .art-empty {
+  display: grid;
+  place-items: center;
+  color: var(--nimbus-fg-2);
+}
+:root[nimbus] .art-empty img {
+  width: 40%;
+  height: 40%;
+  object-fit: contain;
+}
+.nimbus-mini .mini-meta {
+  min-width: 0;
+  overflow: hidden;
+}
+.nimbus-mini .mini-title {
+  font-weight: 700;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nimbus-mini .mini-sub {
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--nimbus-fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nimbus-mini .mini-ctrls {
+  display: flex;
+}
+.nimbus-mini .mini-progress {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--nimbus-fg-4);
+  overflow: hidden;
+}
+.nimbus-mini .mini-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nimbus-fg-2);
+  transition: width 0.5s linear;
+}
+.nimbus-mini.playing .mini-progress span {
+  background: var(--nimbus-accent);
+}
+.nimbus-mini .mini-count {
+  position: absolute;
+  top: 4px;
+  left: 44px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--nimbus-accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.nimbus-mini .mini-count[hidden] {
+  display: none;
+}
+
+/* ---- full player ---------------------------------------------------------------- */
+
+.player-scene {
+  --fg: #f6f4fa;
+  --fg-2: rgba(246, 244, 250, 0.72);
+  --fg-3: rgba(246, 244, 250, 0.46);
+  --fg-4: rgba(246, 244, 250, 0.18);
+  --nimbus-hover: rgba(255, 255, 255, 0.09);
+  --nimbus-press: rgba(255, 255, 255, 0.16);
+  --nimbus-fg: var(--fg);
+  --nimbus-fg-2: var(--fg-2);
+  --pa: rgb(120, 190, 160);
+  --pb: rgb(110, 150, 210);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 56px 40px 36px;
+  overflow: auto;
+  color: var(--fg);
+  transition: opacity 0.28s ease;
+}
+.player-scene:focus {
+  outline: none;
+}
+.player-scene[hidden] {
+  display: none;
+}
+.player-scene.entering,
+.player-scene.leaving {
+  opacity: 0;
+}
+.player-scene.entering .player-card,
+.player-scene.leaving .player-card {
+  transform: translateY(26px) scale(0.97);
+}
+.player-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--pa) 40%, #0c0b10), #0a090e 70%);
+}
+.player-backdrop .pb-img {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+  object-fit: cover;
+  filter: blur(80px) saturate(1.6) brightness(0.55);
+}
+.player-backdrop .pb-img[hidden] {
+  display: none;
+}
+.player-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse 50% 45% at 18% 22%, color-mix(in srgb, var(--pa) 34%, transparent), transparent 70%),
+    radial-gradient(ellipse 45% 50% at 85% 80%, color-mix(in srgb, var(--pb) 30%, transparent), transparent 70%);
+}
+.player-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(ellipse 90% 80% at 40% 30%, transparent, rgba(6, 6, 10, 0.55)), linear-gradient(180deg, rgba(6, 6, 10, 0.05), rgba(6, 6, 10, 0.45));
+}
+.player-card {
+  display: grid;
+  grid-template-columns: minmax(220px, 380px) minmax(300px, 540px);
+  align-items: center;
+  gap: 44px;
+  width: min(1040px, 100%);
+  padding: 30px;
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(40px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 50px 120px -30px rgba(0, 0, 0, 0.7);
+  transition: transform 0.4s var(--nimbus-ease-out);
+}
+.player-card.is-wide {
+  grid-template-columns: minmax(280px, 500px) minmax(300px, 480px);
+}
+.player-art {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 22px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 34px 80px -24px rgba(0, 0, 0, 0.7);
+}
+.is-wide .player-art {
+  aspect-ratio: 16 / 9;
+}
+.player-body {
+  min-width: 0;
+}
+.player-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.player-source {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+.player-scene .bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  color: color-mix(in srgb, var(--pa) 65%, white);
+}
+.player-scene .bars i {
+  width: 2.5px;
+  height: 30%;
+  border-radius: 2px;
+  background: currentColor;
+}
+.player-scene.playing .bars i {
+  animation: nimbus-bar 0.85s ease-in-out infinite alternate;
+}
+.player-scene .bars i:nth-child(2) { animation-delay: -0.35s; }
+.player-scene .bars i:nth-child(3) { animation-delay: -0.6s; }
+.player-scene .bars i:nth-child(4) { animation-delay: -0.15s; }
+@keyframes nimbus-bar {
+  from { height: 22%; }
+  to { height: 100%; }
+}
+.player-titles {
+  margin-top: 14px;
+}
+.player-title {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 3.3vw, 44px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.player-artist {
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--fg-2);
+}
+.player-album {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--fg-3);
+}
+.player-artist[hidden],
+.player-album[hidden] {
+  display: none;
+}
+.player-scene .seek {
+  margin-top: 26px;
+}
+.player-scene .slider {
+  position: relative;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+}
+.player-scene .slider.disabled {
+  opacity: 0.45;
+}
+.player-scene .slider-track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--fg-4);
+  overflow: hidden;
+  transition: height 0.15s;
+}
+.player-scene .slider:hover .slider-track,
+.player-scene .slider.dragging .slider-track {
+  height: 7px;
+}
+.player-scene .slider-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pa) 70%, white), color-mix(in srgb, var(--pb) 70%, white));
+}
+.player-scene .slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  transform: scale(0);
+  transition: transform 0.15s var(--nimbus-ease);
+}
+.player-scene .slider:hover .slider-thumb,
+.player-scene .slider.dragging .slider-thumb {
+  transform: scale(1);
+}
+.player-scene .seek-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+.player-ctrls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 20px 0 24px;
+}
+.player-scene .nbtn.pc-md {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  color: var(--fg);
+}
+.player-scene .nbtn.pc-sm {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.pc-play {
+  appearance: none;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #121117;
+  box-shadow: 0 14px 44px -8px color-mix(in srgb, var(--pa) 70%, transparent), 0 0 0 7px rgba(255, 255, 255, 0.06);
+  transition: transform 0.16s var(--nimbus-ease);
+}
+.pc-play:hover {
+  transform: scale(1.05);
+}
+.pc-play:active {
+  transform: scale(0.95);
+}
+.player-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 10px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.player-scene .slider.vol {
+  width: 130px;
+  flex: none;
+}
+.player-scene .slider.vol[hidden] {
+  display: none;
+}
+.dock-note {
+  font-size: 12px;
+  color: var(--fg-3);
+}
+.dock-gap {
+  flex: 1;
+}
+.dock-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  margin: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--fg-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+.dock-btn:hover,
+.dock-btn.on {
+  background: var(--nimbus-press);
+  color: var(--fg);
+}
+.player-others {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 1040px;
+}
+.player-others .other {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  max-width: 300px;
+  padding: 6px 14px 6px 6px;
+  margin: 0;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fg);
+  text-align: start;
+}
+.player-others .other:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.player-others .other .art {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 9px;
+}
+.player-others .other-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.player-others .other-title {
+  font-weight: 700;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player-others .other-sub {
+  font-size: 11px;
+  color: var(--fg-3);
+}
+@media (max-width: 900px) {
+  .player-card,
+  .player-card.is-wide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    width: min(480px, 100%);
+  }
+  .player-art {
+    width: min(300px, 100%);
+    margin: 0 auto;
+  }
+}
+
+/* ---- browser layout (refined against the live window) ---------------------------- */
+
+:root[nimbus][nimbus-tone="light"] {
+  color-scheme: light !important;
+}
+:root[nimbus][nimbus-tone="dark"] {
+  color-scheme: dark !important;
+}
+
+/* Let the painted scene show through the window frame. */
+:root[nimbus],
+:root[nimbus] body,
+:root[nimbus] #navigator-toolbox,
+:root[nimbus] #browser,
+:root[nimbus] #sidebar-container,
+:root[nimbus] #nav-bar,
+:root[nimbus] #TabsToolbar,
+:root[nimbus] sidebar-main,
+:root[nimbus] #vertical-tabs {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+:root[nimbus] {
+  background-color: var(--nimbus-paper) !important;
+  --toolbar-bgcolor: transparent;
+  --toolbar-color: var(--nimbus-fg);
+  --toolbarbutton-icon-fill: var(--nimbus-fg-2);
+  --toolbarbutton-hover-background: var(--nimbus-hover);
+  --toolbarbutton-active-background: var(--nimbus-press);
+  --toolbar-field-background-color: var(--nimbus-field);
+  --toolbar-field-focus-background-color: var(--nimbus-panel);
+  --toolbar-field-color: var(--nimbus-fg);
+  --toolbar-field-focus-color: var(--nimbus-fg);
+  --toolbar-field-border-color: transparent;
+  --toolbar-field-focus-border-color: transparent;
+  --tab-selected-bgcolor: var(--nimbus-glass-3);
+  --tab-selected-textcolor: var(--nimbus-fg);
+  --tab-hover-background-color: var(--nimbus-hover);
+  --tab-border-radius: 10px;
+  --tab-selected-shadow: inset 0 1px 0 var(--nimbus-edge), 0 6px 18px -10px rgba(0, 0, 0, 0.3);
+  --tabpanel-background-color: transparent;
+  --sidebar-background-color: transparent;
+  --sidebar-text-color: var(--nimbus-fg);
+  --arrowpanel-background: var(--nimbus-panel);
+  --arrowpanel-color: var(--nimbus-fg);
+  --focus-outline-color: color-mix(in srgb, var(--nimbus-accent) 70%, transparent);
+  color: var(--nimbus-fg);
+}
+
+/* ---- top strip: drag area and window buttons over the page column ---- */
+
+:root[nimbus]:not([nimbus-layout="top"]) #navigator-toolbox {
+  height: 40px;
+  min-height: 40px;
+}
+:root[nimbus]:not([nimbus-layout="top"]) #navigator-toolbox > :not(#nimbus-strip) {
+  visibility: collapse;
+}
+:root[nimbus] #nimbus-strip {
+  height: 40px;
+  padding-inline-start: calc(var(--nimbus-inset) + var(--nimbus-gap));
+  -moz-window-dragging: drag;
+}
+:root[nimbus] #nimbus-strip .titlebar-buttonbox-container {
+  display: flex !important;
+  visibility: visible !important;
+  align-self: stretch;
+}
+:root[nimbus] #nimbus-strip .titlebar-button {
+  color: var(--nimbus-fg-2);
+}
+
+/* ---- the glass sidebar ---- */
+
+:root[nimbus] #browser {
+  padding: 0 var(--nimbus-gap) var(--nimbus-gap);
+  gap: var(--nimbus-gap);
+}
+:root[nimbus] #sidebar-container {
+  flex-direction: column;
+  width: var(--nimbus-side);
+  min-width: var(--nimbus-side);
+  max-width: var(--nimbus-side);
+  margin-top: -30px !important;
+  padding: 8px 2px 4px;
+  position: relative;
+  /* Above the page card (z-index 2), so the floating address field paints over it. */
+  z-index: 3;
+}
+/* The glass lives on a layer behind the sidebar: a backdrop-filter on the sidebar
+   itself would trap the floating address field inside it. */
+:root[nimbus] #sidebar-container::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 18px;
+  background: var(--nimbus-glass);
+  backdrop-filter: blur(26px) saturate(1.35);
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line), var(--nimbus-shadow);
+  pointer-events: none;
+}
+:root[nimbus] #sidebar-container sidebar-main {
+  width: 100% !important;
+  min-width: 0 !important;
+  /* In the column a flex item won't shrink below its content, so a long tab
+     list grew past the window instead of scrolling, pushing the foot out. */
+  min-height: 0 !important;
+  flex: 1;
+}
+:root[nimbus] #sidebar-launcher-splitter,
+:root[nimbus] #sidebar-splitter {
+  display: none;
+}
+
+/* Navigation in two rows: buttons, then the address field. */
+:root[nimbus] #nimbus-sidebar-head {
+  flex: none;
+  padding: 0 6px 4px;
+}
+:root[nimbus] #nimbus-sidebar-head #nav-bar {
+  padding: 0 !important;
+  min-height: 0;
+  -moz-window-dragging: drag;
+  z-index: 3;
+}
+:root[nimbus] #nimbus-sidebar-head #nav-bar-customization-target {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  align-items: center;
+}
+:root[nimbus] #nimbus-sidebar-head #urlbar-container {
+  order: 99;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+:root[nimbus] #nimbus-sidebar-head :is(toolbarspring, #customizableui-special-spring1, #customizableui-special-spring2, .titlebar-spacer, #vertical-spacer) {
+  display: none !important;
+}
+:root[nimbus] #nimbus-sidebar-head #nav-bar > :is(.titlebar-spacer, #nav-bar-overflow-button) {
+  display: none !important;
+}
+:root[nimbus] #nimbus-sidebar-head .toolbarbutton-1 {
+  -moz-window-dragging: no-drag;
+}
+
+/* The address field at rest. */
+:root[nimbus] #nimbus-sidebar-head #urlbar:not([breakout-extend]) > .urlbar-background {
+  border-radius: 11px !important;
+  background: var(--nimbus-field) !important;
+  box-shadow: inset 0 0 0 1px var(--nimbus-line) !important;
+  border: 0 !important;
+}
+
+/* ---- the page card ---- */
+
+:root[nimbus] #tabbrowser-tabbox {
+  border-radius: 12px !important;
+  overflow: clip;
+  box-shadow: var(--nimbus-card-shadow), 0 0 90px -24px color-mix(in srgb, var(--nimbus-glow, transparent) 70%, transparent) !important;
+  transition: filter 0.35s var(--nimbus-ease), box-shadow 1.6s ease;
+  outline: none !important;
+  margin: 0 !important;
+}
+:root[nimbus] #tabbrowser-tabpanels,
+:root[nimbus] .browserSidebarContainer,
+:root[nimbus] .browserContainer,
+:root[nimbus] .browserStack {
+  border-radius: 12px !important;
+  background: transparent;
+}
+
+/* A page in full screen, such as a video, takes the whole screen in every
+   layout: no gap or apps capsule around it, no rounded corners or shadow, and
+   none of Nimbus's panels beside or over it. Firefox hides the toolbars and
+   the sidebar itself. */
+:root[nimbus][inDOMFullscreen] #browser {
+  padding: 0 !important;
+  gap: 0 !important;
+}
+:root[nimbus][inDOMFullscreen] :is(#tabbrowser-tabbox, #tabbrowser-tabpanels, .browserSidebarContainer, .browserContainer, .browserStack) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  transition: none !important;
+}
+:root[nimbus][inDOMFullscreen] :is(#sidebar-container, #nimbus-edge, #nimbus-app-panel, #nimbus-peek, #nimbus-notebook) {
+  display: none !important;
+}
+
+/* ---- tabs ---- */
+
+:root[nimbus] #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab {
+  padding-inline: 0 !important;
+}
+:root[nimbus] #tabbrowser-tabs[orient="vertical"] .tab-background {
+  border-radius: 10px !important;
+  outline: none !important;
+}
+:root[nimbus] #tabbrowser-tabs[orient="vertical"] .tab-label {
+  font-weight: 600;
+}
+:root[nimbus] #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab[selected] .tab-label {
+  font-weight: 700;
+}
+
+/* ---- the address field as a floating command bar ---- */
+
+:root[nimbus] #nimbus-sidebar-head #urlbar-container {
+  height: 36px;
+  min-height: 36px;
+}
+:root[nimbus] #nimbus-sidebar-head #urlbar:is([focused], [open]) {
+  position: fixed !important;
+  top: 13vh !important;
+  left: calc(50% + var(--nimbus-inset) / 2) !important;
+  width: min(680px, 62vw) !important;
+  translate: -50% 0;
+  z-index: 900;
+}
+/* A faint slot stays behind in the sidebar while the field floats. */
+:root[nimbus] #nimbus-sidebar-head #urlbar-container:has(#urlbar:is([focused], [open])) {
+  border-radius: 10px;
+  background: var(--nimbus-hover);
+}
+:root[nimbus] #nimbus-sidebar-head #urlbar:is([focused], [open]) > .urlbar-background {
+  border-radius: 16px !important;
+  background: var(--nimbus-panel) !important;
+  backdrop-filter: blur(30px) saturate(1.4);
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line), 0 34px 90px -24px rgba(0, 0, 0, 0.5) !important;
+  border: 0 !important;
+}
+:root[nimbus] .urlbarView {
+  border-radius: 16px;
+}
+:root[nimbus]:has(#urlbar:is([focused], [open])) #tabbrowser-tabbox {
+  filter: blur(14px) saturate(1.1) brightness(0.94);
+}
+
+/* Tabs: Nimbus glass instead of the in-app theme's accent border. */
+:root[nimbus] {
+  --tab-background-color-selected: var(--nimbus-glass-3);
+  --tab-border-color-selected: transparent;
+  --tab-border-color: transparent;
+  --tab-border-color-accent: transparent;
+}
+:root[nimbus] #tabbrowser-tabs .tabbrowser-tab {
+  color: var(--nimbus-fg-2) !important;
+}
+:root[nimbus] #tabbrowser-tabs .tabbrowser-tab:is([selected], :hover) {
+  color: var(--nimbus-fg) !important;
+}
+:root[nimbus] #tabbrowser-tabs .tab-label {
+  color: inherit !important;
+}
+:root[nimbus] #tabbrowser-tabs .tabbrowser-tab:is([selected], [multiselected]) .tab-background {
+  background: var(--nimbus-glass-3) !important;
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), 0 6px 18px -10px rgba(0, 0, 0, 0.3) !important;
+}
+:root[nimbus] #tabbrowser-tabs .tabbrowser-tab:not([selected]):hover .tab-background {
+  background: var(--nimbus-hover) !important;
+}
+
+/* First row: back, forward, reload ... extensions, menu. Second row: address. */
+:root[nimbus] #nimbus-sidebar-head #nav-bar {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 6px;
+}
+:root[nimbus] #nimbus-sidebar-head #nav-bar-customization-target {
+  display: contents;
+}
+/* Nimbus places its sidebar itself, so Firefox's button for it has no place,
+   and spacers would only squeeze the address field. */
+:root[nimbus] #sidebar-button,
+:root[nimbus-layout="top"] #nav-bar-customization-target > [id^="customizableui-special-spring"] {
+  display: none !important;
+}
+/* Private windows already show in dusk with their own start page. */
+:root[nimbus] #nimbus-sidebar-head :is(.private-browsing-indicator-button, .private-browsing-indicator-with-label) {
+  display: none !important;
+}
+:root[nimbus] #nimbus-sidebar-head #unified-extensions-button {
+  margin-inline-start: auto;
+}
+:root[nimbus] #nimbus-sidebar-head #PanelUI-button {
+  order: 98;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+:root[nimbus] #nimbus-sidebar-head #urlbar-container {
+  order: 99;
+}
+:root[nimbus] #tabbrowser-tabs .tab-content {
+  color: inherit !important;
+}
+
+/* ---- layouts ---------------------------------------------------------------- */
+
+:root[nimbus][nimbus-layout="compact"] {
+  --nimbus-side: 60px;
+}
+:root[nimbus][nimbus-layout="hidden"] {
+  --nimbus-inset: 0px;
+}
+:root[nimbus][nimbus-layout="top"] {
+  --nimbus-side: 48px;
+}
+:root[nimbus] #sidebar-container {
+  transition: width 0.3s var(--nimbus-ease-out), min-width 0.3s var(--nimbus-ease-out), max-width 0.3s var(--nimbus-ease-out), left 0.32s var(--nimbus-ease-out);
+}
+
+/* The sidebar toggle over the top-left corner of the page. */
+#nimbus-strip-toggle {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  margin-inline-end: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nimbus-fg-2);
+  -moz-window-dragging: no-drag;
+}
+#nimbus-strip-toggle:hover {
+  background: var(--nimbus-hover);
+  color: var(--nimbus-fg);
+}
+
+/* The rail's search button stands in for the address field. */
+#nimbus-rail-search {
+  display: none;
+}
+
+/* Compact: a rail of icons. */
+:root[nimbus-layout="compact"] #nimbus-sidebar-head {
+  padding: 0 0 6px;
+  align-items: center;
+}
+:root[nimbus-layout="compact"] #nimbus-sidebar-head #nav-bar {
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  row-gap: 2px;
+}
+:root[nimbus-layout="compact"] #nimbus-sidebar-head #unified-extensions-button {
+  display: none;
+}
+:root[nimbus-layout="compact"] #nimbus-sidebar-head #urlbar-container {
+  flex: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+}
+:root[nimbus-layout="compact"] #nimbus-sidebar-head #urlbar:not([focused], [open]) {
+  opacity: 0;
+  pointer-events: none;
+}
+:root[nimbus-layout="compact"] #nimbus-rail-search {
+  appearance: none;
+  order: 97;
+  width: 36px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nimbus-fg-2);
+  -moz-window-dragging: no-drag;
+}
+:root[nimbus-layout="compact"] #nimbus-rail-search:hover {
+  background: var(--nimbus-hover);
+  color: var(--nimbus-fg);
+}
+:root[nimbus-layout="compact"] #nimbus-sidebar-head #PanelUI-button {
+  order: 98;
+}
+
+/* Compact and top: the mini player shrinks to its cover. */
+:root[nimbus-layout="compact"] #nimbus-sidebar-foot > .nimbus-mini {
+  grid-template-columns: 40px;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 12px;
+}
+:root[nimbus-layout="compact"] .nimbus-mini :is(.mini-meta, .mini-ctrls, .mini-progress, .mini-count) {
+  display: none;
+}
+:root[nimbus-layout="compact"] .nimbus-mini .mini-art {
+  width: 40px;
+  height: 40px;
+}
+:root[nimbus-layout="compact"] #nimbus-sidebar-foot {
+  align-items: center;
+  padding: 0 4px 6px;
+}
+/* Firefox sizes a collapsed tab for its own narrower strip, so in the rail
+   the tab's highlight, its icon and the new tab button sat left of the
+   column's centre line. They're centred, and the close button keeps to the
+   highlight's corner. */
+:root[nimbus][nimbus-layout="compact"] #tabbrowser-tabs {
+  /* The margin either side of a tab's highlight and the new tab button;
+     the rail is the sidebar's width less its 2px padding each side. */
+  --nimbus-tab-inset: calc((var(--nimbus-side) - 4px - var(--tab-collapsed-background-width)) / 2);
+}
+:root[nimbus][nimbus-layout="compact"] #tabbrowser-tabs .tab-content {
+  justify-content: center;
+  padding-inline: 0;
+}
+:root[nimbus][nimbus-layout="compact"] #tabbrowser-tabs .tab-close-button {
+  inset-inline-start: calc(var(--nimbus-tab-inset) - 4px);
+}
+
+/* Hidden: the sidebar waits off the edge and slides over the page. */
+#nimbus-edge {
+  display: none;
+}
+:root[nimbus-layout="hidden"] #nimbus-edge {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  z-index: 5;
+}
+:root[nimbus][nimbus-layout="hidden"] #sidebar-container {
+  position: absolute !important;
+  top: 6px;
+  bottom: var(--nimbus-gap);
+  left: calc(-1 * var(--nimbus-side) - 40px);
+  z-index: 6;
+  margin: 0 !important;
+}
+:root[nimbus][nimbus-layout="hidden"][nimbus-peek] #sidebar-container {
+  left: var(--nimbus-gap);
+}
+:root[nimbus][nimbus-layout="hidden"] #sidebar-container::before {
+  background: var(--nimbus-panel);
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line), 0 30px 80px -24px rgba(0, 0, 0, 0.45);
+}
+
+/* Top: Opera Air's arrangement. Tabs as small pills across the top, one frosted
+   address bar that holds navigation, the player as a now-playing pill right
+   after it, and pinned apps in a small capsule floating at the left. */
+:root[nimbus-layout="top"] #navigator-toolbox {
+  padding: 6px var(--nimbus-gap) 8px 12px;
+}
+:root[nimbus-layout="top"] #nimbus-strip,
+:root[nimbus-layout="top"] #nimbus-sidebar-head,
+:root[nimbus-layout="top"] #sidebar-container sidebar-main,
+:root[nimbus-layout="top"] #TabsToolbar .titlebar-spacer,
+:root[nimbus-layout="top"] #TabsToolbar #alltabs-button {
+  display: none !important;
+}
+
+/* Tabs: pills, no separators, the close button only where it's wanted. */
+:root[nimbus-layout="top"] #TabsToolbar {
+  min-height: 36px;
+  margin-bottom: 6px;
+}
+:root[nimbus-layout="top"] #tabbrowser-tabs[orient="horizontal"] {
+  --tabstrip-inner-border: transparent;
+  --tab-min-height: 32px;
+  /* Set through Firefox's own variable, never max-width itself: a closing tab
+     shrinks to 0.1px and only leaves the strip once that shrink ends. */
+  --tab-max-width: 200px;
+  border: 0 !important;
+  margin-inline-start: 0 !important;
+  padding-inline-start: 0 !important;
+}
+:root[nimbus-layout="top"] #tabbrowser-tabs .tabbrowser-tab {
+  padding: 2px 2px !important;
+  border: 0 !important;
+}
+:root[nimbus-layout="top"] #tabbrowser-tabs .tabbrowser-tab::before,
+:root[nimbus-layout="top"] #tabbrowser-tabs .tabbrowser-tab::after {
+  display: none !important;
+}
+:root[nimbus-layout="top"] #tabbrowser-tabs .tab-background {
+  margin: 0 !important;
+  border-radius: 11px !important;
+}
+:root[nimbus-layout="top"] #tabbrowser-tabs .tab-content {
+  padding-inline: 10px 6px !important;
+}
+:root[nimbus-layout="top"] #tabbrowser-tabs .tabbrowser-tab:not([selected], :hover) .tab-close-button {
+  visibility: hidden;
+}
+:root[nimbus-layout="top"] #tabbrowser-tabs .tab-close-button {
+  border-radius: 7px !important;
+}
+:root[nimbus-layout="top"] #tabs-newtab-button {
+  margin: 2px 4px !important;
+  border-radius: 10px;
+}
+:root[nimbus-layout="top"] #TabsToolbar .titlebar-button {
+  color: var(--nimbus-fg-2);
+}
+
+/* Bookmarks sit on the painting like the tabs: no band of their own, a glass
+   pill on hover or while a folder is open, lined up with the address bar. */
+:root[nimbus-layout="top"] #PersonalToolbar {
+  min-height: 30px;
+  margin: 6px 0 0 !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+:root[nimbus-layout="top"] #PersonalToolbar :is(.bookmark-item, #PlacesChevron, #OtherBookmarks) {
+  margin: 0 2px 0 0 !important;
+  padding: 4px 9px !important;
+  border-radius: 10px !important;
+  color: var(--nimbus-fg-2) !important;
+  background: transparent !important;
+  transition: background-color 0.15s, color 0.15s;
+}
+:root[nimbus-layout="top"] #PersonalToolbar :is(.bookmark-item, #PlacesChevron, #OtherBookmarks):is(:hover, [open], [_moz-menuactive]) {
+  color: var(--nimbus-fg) !important;
+  background: var(--nimbus-hover) !important;
+}
+:root[nimbus-layout="top"] #PersonalToolbar .bookmark-item > .toolbarbutton-icon {
+  opacity: 0.8;
+}
+:root[nimbus-layout="top"] #PersonalToolbar .bookmark-item:is(:hover, [open]) > .toolbarbutton-icon {
+  opacity: 1;
+}
+:root[nimbus-layout="top"] #PersonalToolbar toolbarseparator {
+  opacity: 0.35;
+}
+
+/* One frosted bar for back, forward, reload and the address. */
+:root[nimbus-layout="top"] #nav-bar {
+  min-height: 40px;
+  padding: 0 !important;
+  gap: 8px;
+  align-items: center;
+}
+:root[nimbus-layout="top"] #nav-bar-customization-target {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--nimbus-glass-2);
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line);
+  backdrop-filter: blur(22px) saturate(1.2);
+}
+:root[nimbus-layout="top"] #nav-bar-customization-target > .toolbarbutton-1 {
+  --toolbarbutton-inner-padding: 6px;
+}
+:root[nimbus-layout="top"] #urlbar-container {
+  margin-inline: 2px !important;
+}
+:root[nimbus-layout="top"] #urlbar:not([breakout-extend]) > .urlbar-background {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+:root[nimbus-layout="top"] #urlbar[breakout-extend] > .urlbar-background {
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--nimbus-panel) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 20px 50px -18px rgba(0, 0, 0, 0.4) !important;
+}
+:root[nimbus-layout="top"] #nav-bar > #PanelUI-button {
+  order: 2;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+/* The player as a now-playing pill after the address bar. */
+:root[nimbus-layout="top"] #nav-bar > .nimbus-mini {
+  order: 1;
+  flex: none;
+  grid-template-columns: 30px minmax(0, 150px) auto;
+  gap: 9px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 6px 0 5px;
+  border-radius: 12px;
+  background: var(--nimbus-glass-2);
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line);
+  backdrop-filter: blur(22px) saturate(1.2);
+}
+:root[nimbus-layout="top"] #nav-bar > .nimbus-mini .mini-art {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+:root[nimbus-layout="top"] #nav-bar > .nimbus-mini .mini-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+:root[nimbus-layout="top"] #nav-bar > .nimbus-mini .mini-sub {
+  margin-top: 0;
+  font-size: 11px;
+}
+:root[nimbus-layout="top"] #nav-bar > .nimbus-mini .nbtn {
+  width: 28px;
+  height: 28px;
+}
+:root[nimbus-layout="top"] #nav-bar > .nimbus-mini .mini-progress {
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+}
+:root[nimbus-layout="top"] #nav-bar > .nimbus-mini .mini-count {
+  display: none;
+}
+
+/* Pinned apps float in a small capsule at the left, as Air's tools do. */
+:root[nimbus][nimbus-layout="top"] #browser {
+  padding-inline-start: 58px;
+}
+:root[nimbus][nimbus-layout="top"] #sidebar-container {
+  position: absolute !important;
+  top: 50%;
+  left: 10px;
+  translate: 0 -50%;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 6px 4px !important;
+  z-index: 4;
+}
+:root[nimbus][nimbus-layout="top"] #sidebar-container::before {
+  border-radius: 16px;
+}
+:root[nimbus-layout="top"] #nimbus-sidebar-foot {
+  padding: 0 !important;
+}
+:root[nimbus-layout="top"] #nimbus-apps {
+  gap: 2px;
+  padding: 0 !important;
+}
+
+/* On the new tab the painting shows through with no card around it. */
+:root[nimbus][nimbus-blank]:not(:has(#urlbar:is([focused], [open]))) #tabbrowser-tabbox {
+  box-shadow: none !important;
+}
+
+/* ---- pinned apps -------------------------------------------------------------- */
+
+#nimbus-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 2px 8px;
+}
+:root:is([nimbus-layout="compact"], [nimbus-layout="top"]) #nimbus-apps {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  padding: 2px 0 8px;
+}
+#nimbus-apps .app {
+  appearance: none;
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--nimbus-fg-2);
+  transition: background 0.15s, transform 0.15s var(--nimbus-ease);
+  -moz-window-dragging: no-drag;
+}
+#nimbus-apps .app:hover {
+  background: var(--nimbus-hover);
+}
+#nimbus-apps .app:active {
+  transform: scale(0.94);
+}
+#nimbus-apps .app.open {
+  background: var(--nimbus-glass-3);
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), 0 4px 12px -6px rgba(0, 0, 0, 0.3);
+}
+#nimbus-apps .app.running::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--nimbus-accent);
+}
+#nimbus-apps .app-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+#nimbus-apps .app-letter,
+#nimbus-app-panel .app-letter {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: hsl(var(--app-hue, 140) 32% 46%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+#nimbus-apps .app-badge {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #d6543e;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+#nimbus-apps .app-add {
+  color: var(--nimbus-fg-3);
+}
+
+/* The panel an app opens in, beside the page. */
+#nimbus-app-panel {
+  /* Between the sidebar (1) and the page (5) in Firefox's ordering. */
+  order: 4;
+  position: relative;
+  z-index: 2;
+  min-width: 320px;
+  border-radius: 12px;
+  overflow: clip;
+  background: var(--nimbus-panel);
+  box-shadow: var(--nimbus-card-shadow);
+}
+#nimbus-app-panel[hidden] {
+  display: none;
+}
+#nimbus-app-panel .app-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px 0 12px;
+  color: var(--nimbus-fg);
+}
+#nimbus-app-panel .app-head-icon {
+  display: grid;
+}
+#nimbus-app-panel .app-head-icon > * {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+#nimbus-app-panel .app-head-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+#nimbus-app-panel .app-head-space {
+  flex: 1;
+}
+#nimbus-app-panel .app-head-btn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nimbus-fg-2);
+}
+#nimbus-app-panel .app-head-btn:hover {
+  background: var(--nimbus-hover);
+  color: var(--nimbus-fg);
+}
+#nimbus-app-deck > browser {
+  background: #fff;
+}
+#nimbus-app-panel .app-grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 3;
+}
+:root[nimbus-resizing] {
+  cursor: ew-resize;
+}
+:root[nimbus-resizing] :is(#nimbus-app-deck, #tabbrowser-tabbox) {
+  pointer-events: none;
+}
+
+/* Adding an app. */
+#nimbus-app-adder .adder {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  padding: 14px;
+}
+#nimbus-app-adder .adder-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+#nimbus-app-adder .adder-input {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--nimbus-field);
+  box-shadow: inset 0 0 0 1px var(--nimbus-line);
+  color: var(--nimbus-fg);
+  font: inherit;
+}
+#nimbus-app-adder .adder-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--nimbus-fg-3);
+}
+#nimbus-app-adder .adder-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#nimbus-app-adder .adder-btn {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nimbus-hover);
+  color: var(--nimbus-fg);
+  font: inherit;
+  font-weight: 600;
+}
+#nimbus-app-adder .adder-btn.primary {
+  background: var(--nimbus-accent);
+  color: #fff;
+}
+
+/* ---- menus, popups and the find bar ------------------------------------------- */
+
+/* Popups are separate windows that can't blur what's behind them, so they get a
+   near-solid version of the glass, in the window's own tone. */
+:root[nimbus][nimbus-tone="light"] :is(menupopup, panel) {
+  color-scheme: light !important;
+  --nimbus-menu: rgb(250, 248, 243);
+}
+:root[nimbus][nimbus-tone="dark"] :is(menupopup, panel) {
+  color-scheme: dark !important;
+  --nimbus-menu: rgb(34, 31, 42);
+}
+:root[nimbus] :is(menupopup, panel) {
+  --panel-background-color: var(--nimbus-menu);
+  --panel-text-color: var(--nimbus-fg);
+  --panel-border-color: var(--nimbus-line);
+  --panel-border-radius: 12px;
+  --panel-box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 16px 36px -12px rgba(0, 0, 0, 0.32);
+  --menuitem-border-radius: 8px;
+  --arrowpanel-background: var(--nimbus-menu);
+  --arrowpanel-color: var(--nimbus-fg);
+  --arrowpanel-border-color: var(--nimbus-line);
+  --arrowpanel-border-radius: 14px;
+  --panel-item-hover-bgcolor: var(--nimbus-hover-solid);
+  --panel-item-active-bgcolor: var(--nimbus-press-solid);
+}
+:root[nimbus][nimbus-tone="light"] {
+  --nimbus-hover-solid: rgba(40, 52, 40, 0.07);
+  --nimbus-press-solid: rgba(40, 52, 40, 0.12);
+}
+:root[nimbus][nimbus-tone="dark"] {
+  --nimbus-hover-solid: rgba(255, 255, 255, 0.08);
+  --nimbus-press-solid: rgba(255, 255, 255, 0.14);
+}
+:root[nimbus] menupopup :is(menuitem, menu)[_moz-menuactive]:not([disabled]) {
+  color: var(--nimbus-fg) !important;
+  background-color: var(--nimbus-hover-solid) !important;
+}
+
+/* The find bar floats over the bottom of the page as a pill. */
+:root[nimbus] findbar {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  width: min(620px, calc(100% - 32px));
+  padding: 0 4px 0 8px !important;
+  border: 0 !important;
+  border-radius: 14px;
+  background: var(--nimbus-panel) !important;
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line), 0 18px 40px -16px rgba(0, 0, 0, 0.4) !important;
+  color: var(--nimbus-fg);
+  --findbar-border-top-width: 0px;
+}
+:root[nimbus] findbar .findbar-textbox {
+  border-radius: 9px !important;
+  background: var(--nimbus-field) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--nimbus-line) !important;
+}
+:root[nimbus] .browserContainer {
+  position: relative;
+}
+
+/* ---- consistency ------------------------------------------------------------ */
+
+/* One type family across the chrome and the Nimbus pages. */
+:root[nimbus] {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+/* The tab list fills the sidebar, and tabs line up with the address field. */
+:root[nimbus] #vertical-tabs {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+:root[nimbus] #tabbrowser-tabs[orient="vertical"] :is(.tab-background, #tabs-newtab-button) {
+  margin-inline: var(--nimbus-tab-inset, 6px) !important;
+}
+:root[nimbus] #tabbrowser-tabs .tab-background {
+  border-radius: 10px !important;
+}
+:root[nimbus] #nimbus-sidebar-head #urlbar:not([breakout-extend]) > .urlbar-background {
+  border-radius: 10px !important;
+}
+
+/* At rest the address field is just the address; the search engine switch
+   appears once you start typing. */
+:root[nimbus] #urlbar:not([focused], [open]) :is(#urlbar-searchmode-switcher, .searchmode-switcher) {
+  display: none !important;
+}
+
+/* The link and loading status: a small pill inside the page's corner instead
+   of a box glued to its edge. It still moves to the other corner when the
+   pointer comes near. */
+:root[nimbus] #statuspanel:not([hidden]) {
+  bottom: 12px;
+  left: 12px;
+  right: auto;
+  max-width: calc(60% - 24px);
+}
+:root[nimbus] #statuspanel[mirror]:not([hidden]) {
+  left: auto;
+  right: 12px;
+}
+:root[nimbus] #statuspanel-label {
+  margin: 0 !important;
+  padding: 5px 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background-color: var(--nimbus-panel) !important;
+  color: var(--nimbus-fg-2) !important;
+  color-scheme: inherit;
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line), 0 8px 22px -10px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+}
+
+/* Firefox's separator line between the toolbars and the page; the card's own
+   shadow does that job here. */
+:root[nimbus] .browserContainer {
+  border: 0 !important;
+}
+
+/* ---- workspaces ---------------------------------------------------------------
+   A row of colored chips above the tabs. The current workspace shows its name;
+   the others are a dot with an initial. */
+#nimbus-workspaces {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 2px 8px 6px;
+  -moz-window-dragging: no-drag;
+}
+#nimbus-workspaces[hidden] {
+  display: none;
+}
+#nimbus-workspaces .ws {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nimbus-fg-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s var(--nimbus-ease);
+}
+#nimbus-workspaces .ws:hover {
+  background: var(--nimbus-hover);
+}
+#nimbus-workspaces .ws-dot {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ws);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.5;
+  transition: opacity 0.2s var(--nimbus-ease);
+}
+#nimbus-workspaces .ws:hover .ws-dot {
+  opacity: 0.85;
+}
+#nimbus-workspaces .ws[aria-selected="true"] {
+  padding-inline-end: 11px;
+  background: color-mix(in srgb, var(--ws) 16%, transparent);
+  color: var(--nimbus-fg);
+  font-weight: 600;
+}
+#nimbus-workspaces .ws[aria-selected="true"] .ws-dot {
+  opacity: 1;
+}
+#nimbus-workspaces .ws:not([aria-selected="true"]) .ws-name {
+  display: none;
+}
+#nimbus-workspaces .ws-add {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-inline-start: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--nimbus-line);
+  color: var(--nimbus-fg-3);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+#nimbus-workspaces .ws-add:hover {
+  background: var(--nimbus-hover);
+  color: var(--nimbus-fg);
+}
+#nimbus-workspaces .ws-field {
+  width: 130px;
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nimbus-field);
+  box-shadow: inset 0 0 0 1.5px var(--nimbus-accent);
+  color: var(--nimbus-fg);
+  font: inherit;
+  font-size: 12px;
+}
+/* The compact rail stacks the dots. */
+:root[nimbus-layout="compact"] #nimbus-workspaces {
+  flex-direction: column;
+  padding: 4px 0 6px;
+}
+:root[nimbus-layout="compact"] #nimbus-workspaces .ws-name {
+  display: none;
+}
+:root[nimbus-layout="compact"] #nimbus-workspaces .ws[aria-selected="true"] {
+  padding-inline-end: 3px;
+}
+/* Across the top, at the start of the tab strip. */
+:root[nimbus-layout="top"] #nimbus-workspaces {
+  flex-wrap: nowrap;
+  padding: 0 6px 0 2px;
+}
+
+/* ---- link peek ----------------------------------------------------------------
+   A page in a card over this one, grown out of the link that was clicked. */
+#nimbus-peek {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 18, 28, 0.26);
+}
+#nimbus-peek[hidden] {
+  display: none;
+}
+#nimbus-peek .peek-card {
+  width: min(1120px, 84vw);
+  height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--nimbus-panel);
+  box-shadow: 0 0 0 1px var(--nimbus-line), 0 30px 80px -24px rgba(0, 0, 0, 0.55);
+}
+#nimbus-peek[opening] .peek-card {
+  animation: nimbus-peek-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes nimbus-peek-in {
+  from {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+}
+:root[nimbus-still] #nimbus-peek[opening] .peek-card {
+  animation: none;
+}
+#nimbus-peek .peek-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 6px 0 16px;
+  color: var(--nimbus-fg);
+}
+#nimbus-peek .peek-where {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#nimbus-peek .peek-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+}
+#nimbus-peek .peek-host {
+  color: var(--nimbus-fg-3);
+  font-size: 12px;
+}
+#nimbus-peek .peek-btn {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nimbus-fg-2);
+  cursor: pointer;
+}
+#nimbus-peek .peek-btn:hover {
+  background: var(--nimbus-hover);
+  color: var(--nimbus-fg);
+}
+#nimbus-peek .peek-frame {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+#nimbus-peek .peek-frame > browser {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---- notebook -----------------------------------------------------------------
+   Read later and notes, in a panel inside the page's right edge. */
+#nimbus-notebook-button {
+  list-style-image: url("chrome://browser/content/nimbus/notebook.svg");
+}
+#nimbus-notebook {
+  position: fixed;
+  z-index: 55;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--nimbus-panel);
+  color: var(--nimbus-fg);
+  box-shadow: 0 0 0 1px var(--nimbus-line), 0 24px 60px -20px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  animation: nimbus-notebook-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+#nimbus-notebook[hidden] {
+  display: none;
+}
+@keyframes nimbus-notebook-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+:root[nimbus-still] #nimbus-notebook {
+  animation: none;
+}
+#nimbus-notebook .nb-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 6px 10px;
+}
+#nimbus-notebook .nb-tabs {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+}
+#nimbus-notebook button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#nimbus-notebook .nb-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--nimbus-fg-2);
+  font-weight: 600;
+}
+#nimbus-notebook .nb-tab:hover {
+  background: var(--nimbus-hover);
+}
+#nimbus-notebook .nb-tab[aria-selected="true"] {
+  background: color-mix(in srgb, var(--nimbus-accent) 16%, transparent);
+  color: var(--nimbus-fg);
+}
+#nimbus-notebook .nb-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--nimbus-accent);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+#nimbus-notebook .nb-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 8px;
+  color: var(--nimbus-fg-3);
+}
+#nimbus-notebook .nb-icon:hover {
+  background: var(--nimbus-hover);
+  color: var(--nimbus-fg);
+}
+#nimbus-notebook .nb-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 10px 10px;
+  overflow-y: auto;
+}
+#nimbus-notebook .nb-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--nimbus-line);
+  font-weight: 600;
+}
+#nimbus-notebook .nb-action:hover:not([disabled]) {
+  background: var(--nimbus-hover);
+}
+#nimbus-notebook .nb-action[disabled] {
+  color: var(--nimbus-fg-3);
+  cursor: default;
+}
+#nimbus-notebook .nb-empty {
+  margin: 6px 4px;
+  color: var(--nimbus-fg-3);
+  line-height: 1.45;
+}
+#nimbus-notebook .nb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#nimbus-notebook .nb-item {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+#nimbus-notebook .nb-item:hover {
+  background: var(--nimbus-hover);
+}
+#nimbus-notebook .nb-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  text-align: start;
+}
+#nimbus-notebook .nb-fav {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 4px;
+}
+#nimbus-notebook .nb-letter {
+  display: grid;
+  place-items: center;
+  background: var(--nimbus-accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+#nimbus-notebook .nb-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#nimbus-notebook .nb-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+#nimbus-notebook .nb-meta {
+  color: var(--nimbus-fg-3);
+  font-size: 11.5px;
+}
+#nimbus-notebook .nb-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  background: var(--nimbus-field);
+  box-shadow: inset 0 0 0 1px var(--nimbus-line);
+}
+#nimbus-notebook .nb-note {
+  min-height: 70px;
+  padding: 10px 12px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--nimbus-fg);
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+}
+#nimbus-notebook .nb-note:focus {
+  outline: none;
+}
+#nimbus-notebook .nb-card:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--nimbus-accent);
+}
+#nimbus-notebook .nb-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 2px 12px;
+}
+
+/* ---- mouse gestures: which one ran ---------------------------------------- */
+#nimbus-gesture {
+  position: fixed;
+  top: 45%;
+  left: 50%;
+  z-index: 70;
+  translate: -50% -50%;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--nimbus-panel);
+  color: var(--nimbus-fg);
+  box-shadow: 0 0 0 1px var(--nimbus-line), 0 18px 40px -16px rgba(0, 0, 0, 0.5);
+  font-size: 15px;
+  font-weight: 600;
+  pointer-events: none;
+}
+#nimbus-gesture[hidden] {
+  display: none;
+}
+#nimbus-gesture[fading] {
+  animation: nimbus-gesture 900ms ease-out both;
+}
+@keyframes nimbus-gesture {
+  0% {
+    opacity: 0;
+    scale: 0.9;
+  }
+  15%,
+  60% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Firefox's sidebar panels (the AI chatbot, bookmarks, history) as a Nimbus
+   card beside the page. */
+:root[nimbus] #sidebar-box #sidebar {
+  border-radius: 12px !important;
+  overflow: clip;
+  background-color: var(--nimbus-panel) !important;
+  box-shadow: 0 0 0 1px var(--nimbus-line), var(--nimbus-card-shadow);
+}
+
+/* ---- import wizard --------------------------------------------------------------
+   import.mjs marks the box it opens in: a Nimbus card over a softened page,
+   instead of Firefox's dialog. The card is solid, since the page under a
+   dialog can't be blurred. */
+.dialogOverlay[topmost="true"]:has(> .dialogBox[nimbus-import]) {
+  background-color: color-mix(in srgb, var(--nimbus-paper) 48%, transparent);
+}
+.dialogBox[nimbus-import] {
+  outline: 0;
+  border-radius: 20px;
+  background: linear-gradient(var(--nimbus-panel), var(--nimbus-panel)), var(--nimbus-paper);
+  box-shadow: inset 0 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line), var(--nimbus-card-shadow);
+}
+:root[nimbus-shape="soft"] .dialogBox[nimbus-import] {
+  border-radius: 26px;
+}
+:root[nimbus-shape="crisp"] .dialogBox[nimbus-import] {
+  border-radius: 8px;
+}
+
+/* ---- Firefox's services Nimbus doesn't have ----------------------------------
+   Firefox View, Sync and its mobile bookmarks, sending a tab to another
+   device, Relay, and the Help entries for Mozilla's feedback, broken-site
+   reports and "switching devices" page. Hidden by id because Firefox shows
+   several of them again each time a menu opens. */
+:root[nimbus] :is(
+  #menu_openFirefoxView,
+  #firefox-view-button,
+  #menu_tabsSidebar,
+  #sync-tabs-menuitem,
+  #historyRemoteTabsPromo,
+  #bookmarksRemoteTabsPromo,
+  #menu_mobileBookmarks,
+  #sync-setup,
+  #sync-enable,
+  #sync-unverifieditem,
+  #sync-syncnowitem,
+  #sync-reauthitem,
+  #context_sendTabToDevice,
+  #context_sendTabToDeviceSeparator,
+  #context-sendlinktodevice,
+  #context-sep-sendlinktodevice,
+  #context-sendpagetodevice,
+  #context-sep-sendpagetodevice,
+  #share-panel-send-to-device,
+  #use-relay-mask,
+  #feedbackPage,
+  #appMenu_feedbackPage,
+  #help_reportBrokenSite,
+  #appMenu_help_reportBrokenSite,
+  #protections-popup-report-broken-site-button,
+  toolbarseparator[observes="cmd_reportBrokenSite"],
+  #helpSwitchDevice,
+  #appMenu_helpSwitchDevice,
+  #appMenu-nova-switch-device-promo
+) {
+  display: none !important;
+}
+/* In the hamburger's Help view, the line above About would sit next to the
+   one above the removed entries. */
+:root[nimbus] #PanelUI-helpView toolbarseparator:has(+ #appMenu_aboutName) {
+  display: none !important;
+}
+
+/* ---- Firefox's own panels, prompts and pages in the window ------------------- */
+
+/* Firefox draws its buttons, toggles, focus rings and cards from design tokens
+   that default to its purple. In this window they take the theme's accent and
+   Nimbus's shapes, the way look.css does for pages and dialogs. */
+:root[nimbus] {
+  --color-accent-primary: var(--nimbus-accent);
+  --color-accent-primary-hover: color-mix(in srgb, var(--nimbus-accent) 88%, var(--nimbus-fg));
+  --color-accent-primary-active: color-mix(in srgb, var(--nimbus-accent) 76%, var(--nimbus-fg));
+  --color-accent-primary-selected: var(--nimbus-accent);
+  --text-color-accent-primary-selected: var(--nimbus-on-accent, #fff);
+  --button-text-color-primary: var(--nimbus-on-accent, #fff);
+  --button-text-color-primary-hover: var(--nimbus-on-accent, #fff);
+  --button-text-color-primary-active: var(--nimbus-on-accent, #fff);
+  --focus-outline-color: var(--nimbus-accent);
+  --button-border-radius: 999px;
+  --button-background-color-primary-disabled: var(--nimbus-accent);
+  --button-background-color-destructive: #a8432c;
+  --button-background-color-destructive-hover: color-mix(in srgb, #a8432c 88%, var(--nimbus-fg));
+  --button-background-color-destructive-active: color-mix(in srgb, #a8432c 76%, var(--nimbus-fg));
+  --button-text-color-destructive: #fff;
+  --trustpanel-highlight-bg: color-mix(in srgb, var(--nimbus-accent) 14%, transparent);
+  --trustpanel-warning-bg: rgba(168, 67, 44, 0.12);
+  --trustpanel-graphic-bg: var(--nimbus-hover);
+  --trustpanel-inner-border: 1px solid color-mix(in srgb, var(--nimbus-accent) 22%, transparent);
+}
+
+/* The extensions panel with nothing in it: a cloud and a puzzle piece, "No
+   extensions yet", and the two ways on. */
+:root[nimbus] #unified-extensions-panel {
+  --panel-border-radius: 16px;
+  --panel-padding: 0px;
+}
+:root[nimbus] #unified-extensions-view {
+  width: 360px;
+}
+:root[nimbus] #unified-extensions-view .panel-header {
+  justify-content: flex-start;
+  padding: 18px 20px 0;
+}
+:root[nimbus] #unified-extensions-view .panel-header > h1 {
+  font-size: 15px;
+  font-weight: 600;
+  text-align: start;
+}
+:root[nimbus] #unified-extensions-view > toolbarseparator {
+  display: none;
+}
+:root[nimbus] #unified-extensions-empty-state {
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px 6px;
+  text-align: center;
+}
+:root[nimbus] #unified-extensions-empty-state > img {
+  width: 96px;
+  height: 72px;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  -moz-context-properties: fill, stroke;
+  fill: var(--nimbus-fg);
+  stroke: var(--nimbus-accent);
+}
+:root[nimbus] #unified-extensions-empty-state > h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+:root[nimbus] #unified-extensions-empty-state > description {
+  margin: 0;
+  padding: 0;
+  font-size: 13.5px;
+  color: var(--nimbus-fg-2);
+  text-align: center;
+}
+:root[nimbus] #unified-extensions-panel :is(#unified-extensions-discover-extensions, #unified-extensions-manage-extensions) {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 40px;
+  margin: 0 20px 10px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+:root[nimbus] #unified-extensions-panel #unified-extensions-discover-extensions {
+  margin-top: 4px;
+  background: var(--nimbus-accent);
+  color: var(--nimbus-on-accent, #fff);
+}
+:root[nimbus] #unified-extensions-panel #unified-extensions-manage-extensions {
+  box-shadow: inset 0 0 0 1px var(--nimbus-line);
+  background: var(--nimbus-glass-3);
+  margin-bottom: 20px;
+}
+:root[nimbus] #unified-extensions-panel #unified-extensions-discover-extensions + toolbarseparator {
+  display: none;
+}
+
+/* The site information panel: a tinted card for the shield, the connection in
+   the accent, and Nimbus's pills and rows. */
+:root[nimbus] #trustpanel-popup {
+  --panel-border-radius: 16px;
+}
+/* The header as designed: the site in bold, its connection under it in the accent. */
+:root[nimbus] #trustpanel-header-row {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 6px 12px 4px;
+}
+:root[nimbus] #trustpanel-popup-host {
+  font-size: 16px;
+  font-weight: 700;
+}
+:root[nimbus] #trustpanel-popup-connection {
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px;
+  background: none;
+  color: var(--nimbus-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+:root[nimbus] #trustpanel-graphic-section {
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--nimbus-line);
+}
+:root[nimbus] :is(#trustpanel-graphic-image, #trustpanel-graphic-image-legacy) {
+  width: 56px;
+  height: 56px;
+  fill: var(--nimbus-accent);
+}
+:root[nimbus] #trustpanel-popup[tracking-protection="warning"] :is(#trustpanel-graphic-image, #trustpanel-graphic-image-legacy) {
+  fill: #a8432c;
+}
+:root[nimbus] #trustpanel-popup[tracking-protection="disabled"] :is(#trustpanel-graphic-image, #trustpanel-graphic-image-legacy) {
+  fill: var(--nimbus-fg-3);
+}
+:root[nimbus] #trustpanel-header,
+:root[nimbus] .trustpanel-header {
+  font-weight: 600;
+}
+:root[nimbus] #trustpanel-popup toolbarbutton.subviewbutton {
+  border-radius: 10px;
+}
+
+/* Customize mode's overflow menu: the panel in the window's tone, and a cloud
+   in place of Firefox's dragon for dropping things on. */
+:root[nimbus][nimbus-tone="light"] #customization-panelWrapper {
+  color-scheme: light;
+  --panel-background-color: rgb(250, 248, 243);
+}
+:root[nimbus][nimbus-tone="dark"] #customization-panelWrapper {
+  color-scheme: dark;
+  --panel-background-color: rgb(34, 31, 42);
+}
+:root[nimbus] #customization-panelWrapper {
+  --panel-text-color: var(--nimbus-fg);
+  --panel-border-color: var(--nimbus-line);
+  --panel-border-radius: 16px;
+}
+:root[nimbus] #widget-overflow-fixed-list::before {
+  -moz-context-properties: fill, stroke;
+  fill: var(--nimbus-fg-3);
+  stroke: var(--nimbus-accent);
+}
+
+/* Dialogs over a tab, and Firefox's prompts: the cream card of the designs. */
+:root[nimbus][nimbus-tone="light"] {
+  --nimbus-solid: rgb(252, 250, 245);
+}
+:root[nimbus][nimbus-tone="dark"] {
+  --nimbus-solid: rgb(44, 40, 56);
+}
+:root[nimbus] {
+  --dialog-background-color: var(--nimbus-solid);
+  --dialog-border-color: var(--nimbus-line);
+  --dialog-border-radius: 18px;
+  --dialog-box-shadow: 0 24px 60px -20px rgba(40, 40, 30, 0.55);
+}

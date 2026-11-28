@@ -1,0 +1,339 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* ---- start-up cover -----------------------------------------------------------
+
+   Until Firefox's delayed start-up has run and Nimbus has painted, the window
+   is bare: black, with raw tab titles. The cover hides that from the first
+   frame. Normally it shows the last painting with the outline of the window;
+   the very first time, an intro over Sage's hills. nimbus.js draws it and
+   takes it away, and if that never happens it fades by itself. */
+
+#nimbus-cover {
+  --cover-paper: #f2ede3;
+  --cover-hill-1: #dcdfcf;
+  --cover-hill-2: #c2cbb0;
+  --cover-hill-3: #a1b18c;
+  --cover-hill-4: #7a9168;
+  --cover-ink: #1c2520;
+  --cover-shape: rgba(255, 255, 255, 0.46);
+  --cover-shape-strong: rgba(255, 255, 255, 0.7);
+  --cover-edge: rgba(255, 255, 255, 0.62);
+  --cover-shine: rgba(255, 255, 255, 0.55);
+  --cover-page: rgba(252, 251, 247, 0.9);
+  --cover-line: rgba(28, 37, 32, 0.08);
+  /* Sage's painting until this profile has kept one of its own. */
+  --cover-image: url("chrome://browser/content/nimbus/art/cover-sage.jpg");
+
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  overflow: hidden;
+  background-color: var(--cover-paper);
+  -moz-window-dragging: drag;
+  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  /* The last resort: gone after 15 s even if Nimbus never got to say so. */
+  animation: nimbus-cover-giveup 0.4s ease 15s forwards;
+}
+
+#nimbus-cover[tone="dark"] {
+  --cover-ink: #efedf5;
+  --cover-shape: rgba(255, 255, 255, 0.08);
+  --cover-shape-strong: rgba(255, 255, 255, 0.15);
+  --cover-edge: rgba(255, 255, 255, 0.1);
+  --cover-shine: rgba(255, 255, 255, 0.1);
+  --cover-page: rgba(30, 27, 40, 0.86);
+  --cover-line: rgba(255, 255, 255, 0.07);
+}
+
+/* Private windows always paint Night. */
+#nimbus-cover[private] {
+  --cover-image: url("chrome://browser/content/nimbus/art/cover-night.jpg");
+  --cover-paper: #1c1a24;
+  --cover-hill-1: #2c2740;
+  --cover-hill-2: #3a3154;
+  --cover-hill-3: #4a3e68;
+  --cover-hill-4: #5c4d7e;
+}
+
+#nimbus-cover[leaving] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#nimbus-cover[kind="intro"][leaving] {
+  transition-duration: 0.6s;
+}
+
+@keyframes nimbus-cover-giveup {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* The scene's paper and hills, then the painting over them once it has loaded
+   (a file in the profile or the app, so that's nearly at once). */
+#nimbus-cover > .cover-hills,
+#nimbus-cover > .cover-art {
+  position: absolute;
+  inset: 0;
+}
+
+#nimbus-cover > .cover-hills {
+  background-image:
+    radial-gradient(ellipse 52% 27% at 100% 100%, var(--cover-hill-4) 0 99.4%, transparent 100%),
+    radial-gradient(ellipse 80% 43% at 100% 100%, var(--cover-hill-3) 0 99.4%, transparent 100%),
+    radial-gradient(ellipse 100% 57% at 100% 100%, var(--cover-hill-2) 0 99.4%, transparent 100%),
+    radial-gradient(ellipse 112% 72% at 100% 100%, var(--cover-hill-1) 0 99.4%, transparent 100%);
+  background-repeat: no-repeat;
+}
+
+/* A glass theme's orbs stand in for the hills. */
+#nimbus-cover[paint="glass"] > .cover-hills {
+  background-image: var(--cover-backdrop);
+}
+
+#nimbus-cover > .cover-art {
+  background: var(--cover-image) center / cover no-repeat;
+}
+
+/* ---- the outline of the window ---------------------------------------------- */
+
+#nimbus-cover .sk {
+  position: absolute;
+  overflow: hidden;
+  background: var(--cover-shape);
+  box-shadow: inset 0 0 0 1px var(--cover-edge);
+  border-radius: 10px;
+}
+
+/* A soft light passing over the outline while Nimbus gets ready. It moves by
+   transform so it keeps going while start-up holds the main thread. */
+#nimbus-cover .sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, var(--cover-shine) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: nimbus-cover-shine 1.6s ease-in-out infinite;
+}
+
+#nimbus-cover[still] .sk::after {
+  animation: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nimbus-cover .sk::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@keyframes nimbus-cover-shine {
+  to { transform: translateX(100%); }
+}
+
+#nimbus-cover .sk.pill,
+#nimbus-cover .sk.dot { border-radius: 999px; }
+#nimbus-cover .sk.strong { background: var(--cover-shape-strong); }
+
+/* Top: workspaces and tabs in a row, the address bar under them, the apps
+   floating at the left edge, the page below. */
+#nimbus-cover[layout="top"] .ws { left: 12px; top: 12px; width: 88px; height: 32px; }
+#nimbus-cover[layout="top"] .tab1 { left: 122px; top: 12px; width: 196px; height: 32px; }
+#nimbus-cover[layout="top"] .tab2 { left: 330px; top: 12px; width: 168px; height: 32px; background: transparent; box-shadow: none; }
+#nimbus-cover[layout="top"] .tab2::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 40px;
+  top: 12px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--cover-shape-strong);
+}
+#nimbus-cover[layout="top"] .nav { left: 20px; top: 64px; width: 100px; height: 24px; background: transparent; box-shadow: none; }
+#nimbus-cover[layout="top"] .url { left: 140px; right: 138px; top: 60px; height: 32px; }
+#nimbus-cover[layout="top"] .rail { left: 14px; top: calc(50% - 40px); width: 36px; height: 188px; border-radius: 14px; }
+#nimbus-cover[layout="top"] .page { left: 58px; right: 10px; top: 104px; bottom: 10px; }
+
+/* Sidebar: everything in a column on the left, the page beside it. */
+#nimbus-cover[layout="sidebar"] .nav { left: 26px; top: 22px; width: 100px; height: 24px; background: transparent; box-shadow: none; }
+#nimbus-cover[layout="sidebar"] .url { left: 18px; width: 256px; top: 58px; height: 32px; }
+#nimbus-cover[layout="sidebar"] .ws { left: 18px; top: 100px; width: 88px; height: 26px; }
+#nimbus-cover[layout="sidebar"] .tab1 { left: 18px; top: 136px; width: 256px; height: 32px; border-radius: 8px; }
+#nimbus-cover[layout="sidebar"] .tab2 { left: 18px; top: 172px; width: 256px; height: 32px; border-radius: 8px; background: transparent; box-shadow: none; }
+#nimbus-cover[layout="sidebar"] .tab2::before {
+  content: "";
+  position: absolute;
+  left: 38px;
+  width: 140px;
+  top: 12px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--cover-shape-strong);
+}
+#nimbus-cover[layout="sidebar"] .rail { left: 18px; bottom: 20px; width: 160px; height: 36px; border-radius: 14px; }
+#nimbus-cover[layout="sidebar"] .page { left: 292px; right: 10px; top: 40px; bottom: 10px; }
+
+/* Compact: a thin column of icons. */
+#nimbus-cover[layout="compact"] .ws { left: 27px; top: 224px; width: 26px; height: 61px; }
+#nimbus-cover[layout="compact"] .tab1 { left: 24px; top: 296px; width: 32px; height: 32px; }
+#nimbus-cover[layout="compact"] .tab2 { left: 24px; top: 336px; width: 32px; height: 32px; }
+#nimbus-cover[layout="compact"] .nav { left: 20px; top: 18px; width: 40px; height: 190px; border-radius: 14px; }
+#nimbus-cover[layout="compact"] .url { display: none; }
+#nimbus-cover[layout="compact"] .rail { left: 22px; bottom: 20px; width: 36px; height: 160px; border-radius: 14px; }
+#nimbus-cover[layout="compact"] .page { left: 80px; right: 10px; top: 40px; bottom: 10px; }
+
+/* Hidden: just the page. */
+#nimbus-cover[layout="hidden"] :is(.ws, .tab1, .tab2, .nav, .url, .rail) { display: none; }
+#nimbus-cover[layout="hidden"] .page { left: 10px; right: 10px; top: 40px; bottom: 10px; }
+
+/* The three round buttons before the address bar. */
+#nimbus-cover .nav > i {
+  position: absolute;
+  top: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--cover-shape-strong);
+}
+#nimbus-cover .nav > i:nth-child(2) { left: 36px; }
+#nimbus-cover .nav > i:nth-child(3) { left: 72px; }
+#nimbus-cover[layout="compact"] .nav > i { left: 10px; }
+#nimbus-cover[layout="compact"] .nav > i:nth-child(2) { top: 38px; left: 10px; }
+#nimbus-cover[layout="compact"] .nav > i:nth-child(3) { top: 74px; left: 10px; }
+
+/* The page: a new tab's search box and sites over the painting, or the card
+   a web page sits in. */
+#nimbus-cover .page {
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+#nimbus-cover .page::after { display: none; }
+
+#nimbus-cover[page="web"] .page {
+  background: var(--cover-page);
+  box-shadow: 0 0 0 1px var(--cover-line), 0 20px 50px -24px rgba(30, 40, 30, 0.35);
+}
+
+#nimbus-cover .search {
+  left: calc(50% - 260px);
+  top: calc(50% - 168px);
+  width: 520px;
+  height: 44px;
+}
+
+#nimbus-cover .tiles {
+  position: absolute;
+  left: calc(50% - 198px);
+  top: calc(50% - 80px);
+  display: grid;
+  grid-template-columns: repeat(4, 48px);
+  gap: 60px 68px;
+}
+
+#nimbus-cover .tiles > .sk {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+#nimbus-cover[page="web"] :is(.search, .tiles) { display: none; }
+#nimbus-cover:not([page="web"]) .lines { display: none; }
+
+/* A web page's first lines: a heading and a few lines of text. */
+#nimbus-cover .lines {
+  position: absolute;
+  left: max(32px, calc(50% - 340px));
+  right: max(32px, calc(50% - 340px));
+  top: 56px;
+}
+
+#nimbus-cover .lines > .sk {
+  position: relative;
+  display: block;
+  height: 12px;
+  margin-bottom: 16px;
+  border-radius: 6px;
+  background: var(--cover-line);
+  box-shadow: none;
+}
+
+#nimbus-cover .lines > .sk:first-child { width: 58%; height: 28px; margin-bottom: 28px; border-radius: 8px; }
+#nimbus-cover .lines > .sk:nth-child(3) { width: 92%; }
+#nimbus-cover .lines > .sk:nth-child(5) { width: 74%; }
+
+#nimbus-cover:not([kind="skeleton"]) .cover-skeleton { display: none; }
+
+/* ---- the intro, the very first time ------------------------------------------ */
+
+#nimbus-cover:not([kind="intro"]) .cover-intro { display: none; }
+
+#nimbus-cover .cover-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding-bottom: 8vh;
+  color: var(--cover-ink);
+}
+
+#nimbus-cover .cover-intro > img {
+  width: 104px;
+  height: 104px;
+  filter: drop-shadow(0 18px 30px rgba(40, 60, 40, 0.28));
+  animation: nimbus-cover-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+#nimbus-cover .cover-intro > span {
+  font: 600 30px/1.1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  animation: nimbus-cover-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
+}
+
+#nimbus-cover .cover-intro > small {
+  font: 400 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  opacity: 0.62;
+  animation: nimbus-cover-fade 0.8s ease 0.9s both;
+}
+
+/* The painting washes in from below while the logo rises. */
+#nimbus-cover[kind="intro"] > .cover-art {
+  animation: nimbus-cover-wash 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes nimbus-cover-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes nimbus-cover-fade {
+  from { opacity: 0; }
+}
+
+@keyframes nimbus-cover-wash {
+  from { opacity: 0; transform: translateY(6%); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nimbus-cover .cover-intro > *,
+  #nimbus-cover[kind="intro"] > .cover-art {
+    animation: none;
+  }
+}
+
+#nimbus-cover[still] .cover-intro > *,
+#nimbus-cover[still][kind="intro"] > .cover-art {
+  animation: none;
+}

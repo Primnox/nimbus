@@ -1,0 +1,104 @@
+# Tabs of the same site share memory
+
+Nimbus runs all tabs of one site in one process, so they share what the site's pages have in common. Settings shows each open site with its memory and can put its background tabs to sleep. This page covers what the feature does, how it works, what it costs and how to check it. The research behind it is in [cross-tab-memory-research.md](cross-tab-memory-research.md).
+
+Status: in the source since 2026-11-03 (commit `497393a`). It hasn't been seen working in a build yet; `tools/test-sites.js` checks it on the Windows build.
+
+## What you see
+
+Settings, Tabs, **Memory and speed** has a new switch:
+
+- **Tabs of the same site share memory.** It's on by default. Turning it off goes back to Firefox's behaviour, which gives a site up to 4 processes. The change applies to tabs opened afterwards; tabs already open stay in their processes until they're reopened or reloaded into a new one.
+- It replaces "Pages that can run at once". That row set `dom.ipc.processCount`, which with Fission only sizes the shared process for pages whose site can't be worked out. It never controlled how many processes a site used.
+
+Settings, Tabs, **Memory by site** is a new card:
+
+- **What each line shows.** Each open site has a line with its tabs, the processes they run in, how many tabs are asleep, and the memory of those processes. The list is sorted by memory, refreshed every 5 seconds while Settings is in view, and stops at 12 sites.
+- **Where the memory figure comes from.** It's the one about:processes shows: commit size on Windows. A process that several sites share is split evenly between them, so nothing is counted twice.
+- **Sleep** puts the site's background tabs to sleep. They stay in the tab strip and load again when selected. These tabs stay awake:
+  - the tab in view;
+  - pinned tabs, split-view tabs and tabs playing sound or in picture-in-picture;
+  - tabs that would ask before closing, such as a half-written form;
+  - pages Firefox can't unload, like about: pages.
+- **Private windows aren't listed**, so their sites never show in a normal window.
+
+## How it works
+
+**The pref.** `firefox/browser/branding/nimbus/pref/firefox-branding.js` sets `dom.ipc.processCount.webIsolated` to 1; Firefox's own default is 4.
+
+**How Firefox places a tab.** When a tab opens, Gecko gives the page a remote type such as `webIsolated=https://chatgpt.com`. The container and private-window ids are part of it. Each remote type has its own pool of processes, and a new tab joins an existing process only when the pool has reached its limit (`ContentParent::MinTabSelect`). So with the limit at 4, two ChatGPT tabs get two processes, each building its own copy of the site's code, styles, fonts and images. With the limit at 1, they share one. Gecko reads the pref each time it places a tab, so the switch works without a restart.
+
+**What the site's tabs share in one process, and what stays per tab:**
+
+| Shared by the site's tabs | Kept for each tab |
+|---|---|
+| Script source text and bytecode | The page's DOM and layout |
+| Parsed stylesheets | The tab's JS zone: its objects and JIT code |
+| Downloaded and decoded images | Its own state (the conversation, the feed) |
+| Web fonts | |
+| The process itself and its JS engine | |
+
+The HTTP cache, network connections, the GPU process and video decoding were already shared by every tab.
+
+**What stays apart, as before:**
+
+- **Other sites.** They always run in their own processes. The site is Fission's security boundary, and this change doesn't cross it.
+- **Container tabs and private windows.** They have processes of their own, even for the same site, because those ids are part of the remote type.
+- **Pages that isolate themselves** (COOP+COEP) and sites with the JIT turned off. They get processes of their own too.
+
+**Memory by site** is `firefox/browser/nimbus/content/NimbusSites.sys.mjs`:
+
+- `snapshot()` groups every tab in normal windows by site (`Services.eTLD.getBaseDomain`; an IP address or `localhost` is its own site). It finds each awake tab's process (`currentWindowGlobal.osPid`) and adds up those processes' memory from `ChromeUtils.requestProcInfo()`. A tab with no `linkedPanel` is asleep.
+- `sleep(site)` calls `gBrowser.discardBrowser` for each background tab that `canSleep` allows. That's the call Firefox's own `TabUnloader` uses.
+- `group()` and `canSleep()` are plain functions, so they can be checked without a browser.
+
+The card is `sitesCard()` in `settings-browsing.mjs`, styled by `.memory-sites` and `.site-mem` in `settings.css`.
+
+## What it costs
+
+- **A busy tab can slow the site's other tabs.** They share one main thread. This is why Firefox picked 4 after a Nightly experiment comparing 1 with 4 ([bug 1727158](https://bugzilla.mozilla.org/show_bug.cgi?id=1727158)).
+- **A crash takes down all of that site's tabs**, not just one.
+- **Background tabs of a site lose some priority handling.** The process counts as in the foreground while any one of its tabs is selected, so Firefox can't lower the priority of the others.
+- **Sleeping a tab frees less** when its site shares a process. Only its own page goes; the shared process stays. In the Chromium chat-app test, a closed tab gave back 49 MB from a shared process against 93 MB from a process of its own.
+
+## What it saves
+
+These figures are from Chromium 153, not from Nimbus. Nimbus couldn't run where the measurements were taken. Section 10 of the research report has the details.
+
+| Test page | Tabs | A process per tab | One process for the site | Saved |
+|---|---|---|---|---|
+| Chat app, a different conversation per tab | 2 | 714 MB | 648 MB | 66 MB |
+| Chat app, a different conversation per tab | 8 | 1,349 MB | 857 MB | 492 MB (36%) |
+| Heavy video-site page | 10 | 1,414 MB | 969 MB | 445 MB (31%) |
+
+- **The second chat tab cost 44% less:** 83 MB in a shared process against 147 MB in a process of its own.
+- **It's the app that's duplicated, not the text.** The same conversation in every tab gave nearly the same figures.
+- **Expect Nimbus to save somewhat less than this.** Chromium's tabs in one process share one JS heap, while Gecko keeps a separate JS zone for each tab.
+- **Sleeping background tabs saves more still.** Closing 9 of 10 tabs (a stand-in for sleeping them) cut memory by 67%. Sharing and sleeping overlap: once the background tabs are asleep, the process setting matters little.
+
+## Checking it
+
+- `node tools/test-sites.js` drives the Windows build. It runs the browser from `NIMBUS_EXE`; `NIMBUS_PORT` and `NIMBUS_SITE_PORT` set its ports. It checks:
+  - the default;
+  - that three tabs of a local site land in one process;
+  - that Memory by site counts the site once;
+  - that Sleep sends the two background tabs to sleep;
+  - the Settings rows;
+  - that turning the switch off spreads new tabs over separate processes, and that turning it on again works.
+- `node tools/test-memory.js` measures memory with each process setting. To measure Nimbus on the same test pages as the Chromium figures:
+  ```
+  python -I notes/cross-tab-memory/gen_site.py site
+  python -I notes/cross-tab-memory/gen_chat.py site
+  python -m http.server 8123 --bind 0.0.0.0 --directory site
+  node tools/test-memory.js --sites "http://127.0.0.1:8123/chat.html?c=1"
+  ```
+- **By hand:** open two tabs of one site, then open `about:processes`. They should be under one process. Then compare with Settings, Tabs, Memory by site.
+
+## Next
+
+These are from the research, in order:
+
+1. **Sleep idle tabs on their own**, for example after a set time in the background. This was the biggest saving measured. `NimbusTabCleanup` closes idle tabs today; sleeping keeps them.
+2. **Free memory when a tab goes to the background:** `dom.memory.memory_pressure_on_background`. In the Chromium tests, a memory-pressure signal freed 15–24% in three of the four cases, and little in the chat app's shared process, which was already low.
+3. **Unload earlier on Windows.** Firefox unloads tabs only when less than 200 MB of commit space is left (`browser.low_commit_space_threshold_mb`).
+4. **Set the per-site limit from installed RAM**, as Chrome does. For example, 1 on small machines and 2 on large ones.

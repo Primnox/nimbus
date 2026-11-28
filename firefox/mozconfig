@@ -1,0 +1,17 @@
+# A full build: Gecko, SpiderMonkey and the rest are compiled here from the
+# source, instead of taken from Mozilla's prebuilt artifacts for the base
+# commit. mach downloads its own compilers and SDK into the mach state folder
+# (--enable-bootstrap), so no Visual Studio install is needed.
+ac_add_options --enable-bootstrap
+ac_add_options --enable-optimize
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --with-branding=browser/branding/nimbus
+# The app is Nimbus, not Firefox: nimbus.exe, the window and process names, and
+# with the vendor in browser/moz.configure, the data folder. The app ID stays
+# Firefox's, so Firefox add-ons still install.
+ac_add_options --with-app-basename=Nimbus
+# Nimbus updates itself from its own releases, and doesn't report to Mozilla.
+ac_add_options --disable-updater
+ac_add_options --disable-default-browser-agent
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/../obj

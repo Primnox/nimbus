@@ -1,0 +1,31 @@
+# Firefox and Mozilla names still in Nimbus, from tools/check-names.js --update.
+# Each fixed one comes off this list; nothing may be added to it.
+# What is left is kept on purpose (see tools/rebrand-strings.py for each reason):
+# - Firefox as a browser to import from, and Firefox for Android in remote debugging: other products.
+# - Developer console messages and DevTools pointing at developer.mozilla.org (MDN), support.mozilla.org,
+#   github.com/mozilla and profiler.firefox.com: real addresses, seen only by web developers.
+# - MOZILLA_OFFICIAL in about:glean (a build flag), ManufacturerID=Mozilla.org (the security module ID
+#   other software looks for) and about:mozilla, an Easter egg reached only by typing it.
+text  browser/localization/en-US/browser/migrationWizard.ftl  migration-wizard-migrator-display-name-mozilla-firefox  migration-wizard-migrator-display-name-mozilla-firefox = Firefox
+text  browser/localization/en-US/devtools/client/aboutdebugging.ftl  about-debugging-browser-version-too-old-fennec  about-debugging-browser-version-too-old-fennec = This version of Firefox cannot debug Firefox for Android (68). We recommend installing Firefox for Android Nightly on your phone for testing. <a>More details</a>
+text  browser/localization/en-US/devtools/client/aboutdebugging.ftl  about-debugging-browser-version-too-recent  about-debugging-browser-version-too-recent = The connected browser is more recent ({ $runtimeVersion }, buildID { $runtimeID }) than your { -brand-shorter-name } ({ $localVersion }, buildID { $localID }). This is an unsupported setup and may cause DevTools to fail. Please update Firefox. <a>Troubleshooting</a>
+text  browser/localization/en-US/devtools/client/aboutdebugging.ftl  about-debugging-setup-usb-step-enable-debug-firefox2  about-debugging-setup-usb-step-enable-debug-firefox2 = Enable USB Debugging in Firefox on the Android device.
+text  browser/localization/en-US/devtools/client/perftools.ftl  perftools-description-intro  Recordings launch <a>profiler.firefox.com</a> in a new tab. All data is stored
+text  browser/localization/en-US/devtools/client/perftools.ftl  perftools-intro-description  Recordings launch profiler.firefox.com in a new tab. All data is stored
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  DocumentReleaseCaptureWarning  Document.releaseCapture() is deprecated. Use Element.releasePointerCapture() instead. For more help https://developer.mozilla.org/docs/Web/API/Element/releasePointerCapture
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  DrawWindowCanvasRenderingContext2DWarning  Use of drawWindow method from CanvasRenderingContext2D is deprecated. Use tabs.captureTab extensions API instead https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/tabs/captureTab
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  EditContextCharacterBoundsWarning  EditContext.updateCharacterBounds() was not called synchronously in characterboundsupdate event listener. IME interface may move around unexpectedly for some users. More information: https://developer.mozilla.org/docs/Web/API/EditContext/updateCharacterBounds
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  ElementReleaseCaptureWarning  Element.releaseCapture() is deprecated. Use Element.releasePointerCapture() instead. For more help https://developer.mozilla.org/docs/Web/API/Element/releasePointerCapture
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  ElementSetCaptureWarning  Element.setCapture() is deprecated. Use Element.setPointerCapture() instead. For more help https://developer.mozilla.org/docs/Web/API/Element/setPointerCapture
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  MediaWMFNeeded  To play video formats %S, you need to install extra Microsoft software, see https://support.mozilla.org/kb/fix-video-audio-problems-firefox-windows
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  MediaWidevineNoWMF  Trying to play Widevine with no Windows Media Foundation. See https://support.mozilla.org/kb/fix-video-audio-problems-firefox-windows
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  PushMessageBadCryptoError  The ServiceWorker for scope â€˜%1$Sâ€™ failed to decrypt a push message. For help with encryption, please see https://developer.mozilla.org/docs/Web/API/Push_API/Using_the_Push_API#Encryption
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  SpeculationFailed2  An unbalanced tree was written using document.write() causing data from the network to be reparsed. More information: https://developer.mozilla.org/en-US/docs/Glossary/speculative_parsing
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  UseOfCaptureEventsWarning  Use of captureEvents() is deprecated. To upgrade your code, use the DOM 2 addEventListener() method. For more help https://developer.mozilla.org/docs/Web/API/EventTarget/addEventListener
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  UseOfReleaseEventsWarning  Use of releaseEvents() is deprecated. To upgrade your code, use the DOM 2 removeEventListener() method. For more help https://developer.mozilla.org/docs/Web/API/EventTarget/removeEventListener
+text  chrome/en-US/locale/en-US/global/dom/dom.properties  XSLTDeprecatedWarning  XSLT will be removed from this web browser soon. See https://github.com/mozilla/standards-positions/issues/1287
+text  chrome/en-US/locale/en-US/global/layout_errors.properties  ScrollLinkedEffectFound3  This site appears to use a scroll-linked positioning effect. This may not work well with asynchronous panning; see https://firefox-source-docs.mozilla.org/performance/scroll-linked_effects.html for further details and to join the discussion on related tools and features!
+text  chrome/en-US/locale/en-US/pipnss/pipnss.properties  ManufacturerID  Mozilla.org
+text  localization/en-US/toolkit/about/aboutGlean.ftl  about-glean-moz-official  about-glean-moz-official =<code>MOZILLA_OFFICIAL</code>: { $moz-official-define-value }
+text  localization/en-US/toolkit/about/aboutMozilla.ftl  about-mozilla-from-6-27  about-mozilla-from-6-27 = from <strong>The Book of Mozilla,</strong> 6:27
+text  localization/en-US/toolkit/about/aboutMozilla.ftl  about-mozilla-title-6-27  about-mozilla-title-6-27 = The Book of Mozilla, 6:27

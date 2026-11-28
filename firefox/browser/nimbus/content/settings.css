@@ -1,0 +1,624 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+html,
+body {
+  min-height: 100%;
+  background: transparent;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+:root[data-tone="light"] {
+  --card: rgba(252, 250, 245, 0.86);
+  --sep: rgba(31, 36, 32, 0.07);
+  --btn-line: rgba(31, 36, 32, 0.14);
+  --btn-bg: rgba(255, 255, 255, 0.9);
+  --switch-off: rgba(31, 36, 32, 0.22);
+  --seg-bg: rgba(31, 36, 32, 0.07);
+  --seg-on: #fff;
+  --nav-fg: rgba(31, 36, 32, 0.74);
+  --nav-on: rgba(255, 255, 255, 0.88);
+  --find-bg: rgba(255, 255, 255, 0.75);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%231f2420' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --red: rgba(168, 67, 44, 0.12);
+  --red-ink: #8f3622;
+  --green: rgba(91, 122, 82, 0.16);
+  --green-ink: #3f5a38;
+  --blue: rgba(74, 134, 181, 0.16);
+  --blue-ink: #2f6690;
+  --amber: rgba(196, 140, 40, 0.16);
+  --amber-ink: #7d5a12;
+}
+:root[data-tone="dark"] {
+  --card: rgba(34, 30, 44, 0.82);
+  --sep: rgba(255, 255, 255, 0.07);
+  --btn-line: rgba(255, 255, 255, 0.16);
+  --btn-bg: rgba(255, 255, 255, 0.08);
+  --switch-off: rgba(255, 255, 255, 0.2);
+  --seg-bg: rgba(255, 255, 255, 0.08);
+  --seg-on: rgba(255, 255, 255, 0.18);
+  --nav-fg: rgba(238, 236, 243, 0.76);
+  --nav-on: rgba(255, 255, 255, 0.14);
+  --find-bg: rgba(255, 255, 255, 0.1);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%23eeecf3' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --red: rgba(240, 147, 124, 0.16);
+  --red-ink: #f0937c;
+  --green: rgba(159, 211, 147, 0.16);
+  --green-ink: #9fd393;
+  --blue: rgba(124, 180, 225, 0.18);
+  --blue-ink: #8cc2ee;
+  --amber: rgba(230, 180, 90, 0.18);
+  --amber-ink: #e6b45a;
+}
+
+/* Glass themes: the cards turn to frosted panes, still solid enough to read
+   rows of settings over the brightest colors. */
+:root[data-shape="glass"][data-tone="light"] {
+  --card: rgba(255, 255, 255, 0.58);
+  --btn-bg: rgba(255, 255, 255, 0.72);
+  --nav-on: rgba(255, 255, 255, 0.62);
+}
+:root[data-shape="glass"][data-tone="dark"] {
+  --card: rgba(12, 16, 48, 0.56);
+}
+
+/* The left list: groups, then the sections in each. */
+.page {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 680px);
+  justify-content: center;
+  gap: 34px;
+  padding: 32px 28px 80px;
+}
+.toc {
+  position: sticky;
+  top: 32px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: calc(100vh - 56px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.toc h1 {
+  margin: 0 0 12px 12px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.toc-group {
+  margin: 10px 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.toc h1 + .toc-group {
+  margin-top: 6px;
+}
+.toc a {
+  padding: 6px 12px;
+  border-radius: var(--r-sm);
+  color: var(--nav-fg);
+  text-decoration: none;
+}
+.toc a:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.toc a.on {
+  background: var(--nav-on);
+  color: var(--fg);
+  font-weight: 600;
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--find-bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-2);
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+}
+.find input::placeholder {
+  color: var(--fg-2);
+}
+.sections {
+  display: flex;
+  flex-direction: column;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  scroll-margin-top: 24px;
+}
+.pane[hidden],
+[data-gone],
+[data-miss] {
+  display: none !important;
+}
+.pane-title {
+  display: none;
+  margin: 6px 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.finding .pane-title {
+  display: block;
+}
+
+/* A card: a title, then rows with a hairline between them. */
+.panel.glass {
+  padding: 0;
+  border-radius: var(--r-lg);
+  background: var(--card);
+}
+.panel h2 {
+  margin: 0;
+  padding: 14px 20px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.panel .lead {
+  margin: 0;
+  padding: 0 20px 6px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+}
+.panel .row {
+  box-sizing: border-box;
+  border-top: 1px solid var(--sep);
+}
+/* A permission with its icon is a plain 50px line, like the design's. */
+.row:has(> .perm-icon) {
+  min-height: 50px;
+  padding-block: 0;
+  gap: 12px;
+}
+.panel > h2 + .row,
+.panel > .row:first-child {
+  border-top: 0;
+}
+.panel .row-hint {
+  color: var(--fg-2);
+}
+.row > .row-text:empty {
+  display: none;
+}
+.row.slim {
+  min-height: 48px;
+  padding: 6px 20px;
+  gap: 12px;
+}
+.row.slim.empty {
+  color: var(--fg-2);
+}
+.slim > .soft,
+.languages .row-label {
+  flex: 1;
+}
+.soft {
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--fg-2);
+}
+.panel .switch {
+  width: 40px;
+  height: 22px;
+  background: var(--switch-off);
+  box-shadow: none;
+}
+.panel .switch::after {
+  width: 16px;
+  height: 16px;
+}
+.panel .switch[aria-checked="true"] {
+  background: var(--accent);
+}
+.panel .switch[aria-checked="true"]::after {
+  translate: 18px 0;
+}
+.panel .switch:disabled,
+.panel .select:disabled {
+  opacity: 0.5;
+}
+.panel .btn {
+  height: 34px;
+  padding: 0 16px;
+  background: var(--btn-bg);
+  box-shadow: none;
+  border: 1px solid var(--btn-line);
+  font-size: 13px;
+}
+.panel .btn:hover {
+  background: var(--hover);
+}
+.panel .btn.primary {
+  border-color: transparent;
+  background: var(--accent);
+}
+.panel select.select {
+  appearance: none;
+  height: 34px;
+  max-width: 300px;
+  padding: 0 34px 0 16px;
+  border: 1px solid var(--btn-line);
+  border-radius: 10px;
+  background: var(--btn-bg) var(--chevron) no-repeat right 12px center / 12px;
+  box-shadow: none;
+  font-size: 13.5px;
+}
+.segment {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--seg-bg);
+}
+.segment button {
+  appearance: none;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  font-size: 13px;
+  cursor: pointer;
+}
+.segment button[aria-checked="true"] {
+  background: var(--seg-on);
+  box-shadow: 0 1px 2px rgba(40, 40, 30, 0.15);
+  font-weight: 600;
+}
+.panel .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+.perm-icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.red,
+.badge.tone0 {
+  background: var(--red);
+  color: var(--red-ink);
+}
+.badge.green,
+.badge.tone1 {
+  background: var(--green);
+  color: var(--green-ink);
+}
+.badge.blue,
+.badge.tone2 {
+  background: var(--blue);
+  color: var(--blue-ink);
+}
+.badge.amber,
+.badge.gray {
+  background: var(--amber);
+  color: var(--amber-ink);
+}
+.badge.gray {
+  background: var(--seg-bg);
+  color: var(--fg-2);
+}
+.kind .badge {
+  width: 30px;
+  height: 30px;
+  font-size: 9.5px;
+}
+.kind {
+  min-height: 48px;
+  gap: 12px;
+}
+.kind .row-label {
+  flex: 1;
+}
+.languages,
+.site-list,
+.containers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.grip {
+  display: grid;
+  color: var(--fg-3);
+  cursor: grab;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+}
+.site-list .row-text,
+.containers .row-label {
+  flex: 1;
+}
+/* Memory by site: the figure beside each site, then its Sleep button, the
+   same width on every line so the figures line up. */
+.site-mem {
+  min-width: 64px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.memory-sites .btn {
+  min-width: 88px;
+}
+.memory-sites .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.memory-sites .btn:disabled:hover {
+  background: var(--btn-bg);
+}
+.apps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.app-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+}
+.app-row:hover {
+  background: var(--hover);
+}
+.app-row img,
+.app-row .letter {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 6px;
+}
+.app-row .letter {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font-size: 11px;
+  font-weight: 700;
+}
+.app-row .app-name {
+  font-weight: 600;
+}
+.app-row .app-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-3);
+  font-size: 12.5px;
+}
+.keys {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  padding: 4px 20px 14px;
+}
+.note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--fg-3);
+}
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 680px);
+  }
+  .toc {
+    display: none;
+  }
+}
+
+/* Workspaces: a swatch, the name, its painting. */
+.ws-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ws-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 170px 30px;
+  align-items: center;
+  gap: 10px;
+}
+.ws-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+/* Site tweaks. */
+.tweak-list,
+.tweak-add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tweak {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--glass-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tweak-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tweak-head .spacer {
+  flex: 1;
+}
+textarea.field.code {
+  height: auto;
+  min-height: 60px;
+  padding: 8px 10px;
+  resize: vertical;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+}
+.tweak-add .field {
+  flex: none;
+}
+
+/* Updates: what this copy runs and what's in its files, then the log. */
+:root[data-tone="light"] {
+  --problem: #a8432c;
+  --good: #3f6b3a;
+}
+:root[data-tone="dark"] {
+  --problem: #f0937c;
+  --good: #9fd393;
+}
+.update-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+.update-facts dt {
+  color: var(--fg-3);
+}
+.update-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.update-facts dd.problem {
+  color: var(--problem);
+  font-weight: 600;
+}
+.log-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.update-log {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-radius: var(--r-md);
+  background: var(--glass-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+}
+.update-log li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 12px;
+  border-left: 3px solid transparent;
+}
+.update-log li + li {
+  border-top: 1px solid var(--line);
+}
+.update-log time {
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.update-log span {
+  overflow-wrap: anywhere;
+}
+.update-log .log-problem {
+  border-left-color: var(--problem);
+}
+.update-log .log-problem span {
+  color: var(--problem);
+}
+.update-log .log-ok {
+  border-left-color: var(--good);
+}
+.update-log .log-empty {
+  display: block;
+  color: var(--fg-3);
+}
+
+/* Clock style cards: the real clock on a 520 by 200 stage, scaled to fit. */
+.clock-cards {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.clock-preview {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.clock-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 520px;
+  height: 200px;
+  zoom: 0.26;
+}
+/* Fixed sizes here, instead of the new tab's window-relative ones. */
+.clock-stage .clock {
+  font-size: 84px;
+}
+.clock-stage :is(.clock-glass, .clock-daylight, .clock-regulator) {
+  font-size: 0;
+}
+.clock-stage .clock-weight-digits {
+  font-size: 84px;
+}
+.clock-stage .clock-words-main {
+  font-size: 44px;
+}
+.clock-stage .clock-words-period {
+  font-size: 16px;
+}
+.clock-stage .clock-ink-svg {
+  height: 124px;
+}

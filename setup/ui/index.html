@@ -1,0 +1,430 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Nimbus Setup: one window over Sage's painting. build.rs fills in the
+     {{...}} values: the painting and logo as data URLs, the version and the
+     default install folder. The page talks to setup through window.ipc. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nimbus Setup</title>
+<style>
+  :root {
+    --paper: #efece4;
+    --ink: #26301f;
+    --ink-2: #4d5a45;
+    --ink-3: #7a8571;
+    --sage: #5f7d4f;
+    --sage-deep: #45603a;
+    --sage-soft: #a9bb98;
+    --glass: rgba(250, 248, 243, 0.62);
+    --line: rgba(60, 80, 50, 0.14);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+  }
+
+  /* The painting, breathing very slowly. */
+  #painting {
+    position: fixed;
+    inset: -3%;
+    background: var(--paper) url("{{COVER}}") center / cover no-repeat;
+    animation: breathe 26s ease-in-out infinite alternate;
+  }
+  @keyframes breathe {
+    from { transform: scale(1) translate(0, 0); }
+    to { transform: scale(1.04) translate(-1%, -0.6%); }
+  }
+  #petals { position: fixed; inset: 0; pointer-events: none; }
+
+  /* Title bar: drag anywhere along the top, two quiet buttons on the right. */
+  #titlebar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 8px;
+    z-index: 10;
+  }
+  .tb {
+    width: 40px; height: 30px;
+    border: 0; border-radius: 8px;
+    background: transparent;
+    color: var(--ink-2);
+    display: grid; place-items: center;
+    transition: background 0.2s;
+  }
+  .tb:hover { background: rgba(40, 60, 30, 0.08); }
+  .tb.close:hover { background: #c4493c; color: white; }
+  .tb:disabled { opacity: 0.3; pointer-events: none; }
+  .tb svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 1.3; fill: none; }
+
+  /* The content sits on the bare paper, upper left. */
+  main {
+    position: fixed;
+    left: 64px; top: 66px;
+    width: 400px;
+  }
+  .screen {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+    transition: opacity 0.6s var(--ease), transform 0.8s var(--ease);
+  }
+  .screen.on { opacity: 1; transform: none; pointer-events: auto; }
+
+  .logo {
+    display: block;
+    width: 84px; height: 84px;
+    filter: drop-shadow(0 12px 24px rgba(40, 70, 40, 0.22));
+    animation: rise 1.4s var(--ease) both;
+    transition: height 0.6s var(--ease), opacity 0.4s, margin 0.6s var(--ease);
+  }
+  /* With the options open, the logo steps aside to make room for them. */
+  #welcome.opts .logo { height: 0; opacity: 0; margin-bottom: -18px; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(24px) scale(0.92); }
+    to { opacity: 1; transform: none; }
+  }
+  h1 {
+    margin: 18px 0 2px;
+    font: 600 44px/1.05 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    letter-spacing: -0.025em;
+  }
+  .lead { margin: 8px 0 0; font-size: 16px; color: var(--ink-2); max-width: 330px; }
+  .meta { margin-top: 6px; font-size: 12px; color: var(--ink-3); letter-spacing: 0.02em; }
+
+  .actions { display: flex; align-items: center; gap: 18px; margin-top: 34px; }
+  .btn {
+    height: 46px;
+    padding: 0 30px;
+    border: 0;
+    border-radius: 999px;
+    font: 600 15px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    color: #fbfaf6;
+    background: linear-gradient(180deg, var(--sage) 0%, var(--sage-deep) 100%);
+    box-shadow: 0 10px 24px -10px rgba(50, 80, 40, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), filter 0.2s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 14px 28px -10px rgba(50, 80, 40, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25); filter: brightness(1.05); }
+  .btn:active { transform: translateY(1px) scale(0.99); }
+  .btn:focus-visible, .link:focus-visible, input:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px; }
+  .link {
+    border: 0; background: none; padding: 4px 2px;
+    color: var(--ink-2); font: inherit;
+    border-bottom: 1px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .link:hover { color: var(--ink); border-bottom-color: var(--line); }
+
+  /* Options fold out under the button, as a sheet of glass. */
+  #options {
+    margin-top: 22px;
+    padding: 0 18px;
+    max-height: 0;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--glass);
+    backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: inset 0 0 0 1px var(--line);
+    opacity: 0;
+    transition: max-height 0.6s var(--ease), opacity 0.4s, padding 0.6s var(--ease);
+  }
+  #options.open { max-height: 260px; opacity: 1; padding: 16px 18px; }
+  #options label.field { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 6px; }
+  #dir {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    font: 13px "Cascadia Mono", Consolas, monospace;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .checks { display: grid; gap: 8px; margin-top: 14px; }
+  .check { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
+  .check input { appearance: none; width: 18px; height: 18px; margin: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.8); box-shadow: inset 0 0 0 1.5px var(--sage-soft); display: grid; place-items: center; transition: background 0.2s, box-shadow 0.2s; }
+  .check input:checked { background: var(--sage); box-shadow: none; }
+  .check input:checked::after { content: ""; width: 9px; height: 5px; border: 2px solid white; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+
+  /* Installing: a wash of paint fills the line. */
+  .tip { margin: 10px 0 0; min-height: 44px; font-size: 15px; color: var(--ink-2); transition: opacity 0.5s; }
+  .bar {
+    position: relative;
+    margin-top: 30px;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(70, 95, 60, 0.12);
+    overflow: hidden;
+  }
+  .bar .wash {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #b9c9a6, #7f9b6b 55%, var(--sage-deep));
+    transition: width 0.5s var(--ease);
+  }
+  .bar .wash::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.45) 45%, transparent 70%);
+    background-size: 200% 100%;
+    animation: sheen 1.8s linear infinite;
+  }
+  @keyframes sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+  .percent { margin-top: 10px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+  .done-mark {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, #93ad7f, var(--sage-deep));
+    box-shadow: 0 16px 34px -12px rgba(50, 80, 40, 0.7);
+  }
+  .done-mark svg { width: 38px; height: 38px; stroke: white; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; }
+  .screen.on .done-mark svg { animation: draw 0.9s 0.25s var(--ease) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .error { color: #9a3b2f; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #painting, .logo, .bar .wash::after { animation: none; }
+    #petals { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="painting"></div>
+<canvas id="petals"></canvas>
+
+<div id="titlebar" data-drag>
+  <button class="tb" id="min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+  <button class="tb close" id="close" title="Close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+</div>
+
+<main>
+  <section class="screen on" id="welcome" data-drag>
+    <img class="logo" src="{{LOGO}}" alt="">
+    <h1>Nimbus</h1>
+    <p class="lead">A calm browser, painted for you.</p>
+    <p class="meta">Version {{VERSION}} &middot; by Primnox</p>
+    <div class="actions">
+      <button class="btn" id="install">Install</button>
+      <button class="link" id="toggle-options" aria-expanded="false">Options</button>
+    </div>
+    <div id="options" role="region" aria-label="Install options">
+      <label class="field" for="dir">Install to</label>
+      <input id="dir" spellcheck="false" value="{{DEFAULT_DIR}}">
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="desktop" checked> Add a desktop shortcut</label>
+        <label class="check"><input type="checkbox" id="taskbar" checked> Pin to the taskbar</label>
+        <label class="check"><input type="checkbox" id="launch" checked> Open Nimbus when it&rsquo;s ready</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="installing">
+    <img class="logo" src="{{LOGO}}" alt="">
+    <h1>Installing</h1>
+    <p class="tip" id="tip">Every theme is a watercolor painting, with its own motion and lettering.</p>
+    <div class="bar"><div class="wash" id="wash"></div></div>
+    <div class="percent" id="percent">0%</div>
+  </section>
+
+  <section class="screen" id="done">
+    <div class="done-mark"><svg viewBox="0 0 40 40"><path d="M10 21l7 7 13-15"/></svg></div>
+    <h1>Nimbus is ready</h1>
+    <p class="lead" id="ready-line">Say hello to your new browser.</p>
+    <div class="actions">
+      <button class="btn" id="open">Open Nimbus</button>
+      <button class="link" id="finish">Close</button>
+    </div>
+  </section>
+
+  <section class="screen" id="failed">
+    <img class="logo" src="{{LOGO}}" alt="">
+    <h1>That didn&rsquo;t work</h1>
+    <p class="lead error" id="why">Something went wrong.</p>
+    <div class="actions">
+      <button class="btn" id="retry">Try again</button>
+      <button class="link" id="give-up">Close</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  "use strict";
+  const send = (msg) => window.ipc.postMessage(JSON.stringify(msg));
+  const $ = (id) => document.getElementById(id);
+  let installing = false;
+
+  function show(id) {
+    for (const s of document.querySelectorAll(".screen")) {
+      s.classList.toggle("on", s.id === id);
+    }
+  }
+
+  // Dragging the window by its painting.
+  document.addEventListener("mousedown", (e) => {
+    if (e.button === 0 && e.target.closest("[data-drag]") && !e.target.closest("button, input, label, #options")) {
+      send({ type: "drag" });
+    }
+  });
+  $("min").onclick = () => send({ type: "minimize" });
+  $("close").onclick = () => send({ type: "close" });
+  $("finish").onclick = $("give-up").onclick = () => send({ type: "close" });
+
+  $("toggle-options").onclick = () => {
+    const open = $("options").classList.toggle("open");
+    $("welcome").classList.toggle("opts", open);
+    $("toggle-options").setAttribute("aria-expanded", String(open));
+  };
+
+  function start() {
+    installing = true;
+    $("close").disabled = true;
+    setProgress(0);
+    show("installing");
+    send({ type: "install", dir: $("dir").value.trim(), desktop: $("desktop").checked, taskbar: $("taskbar").checked });
+  }
+  $("install").onclick = start;
+  $("retry").onclick = () => { show("welcome"); setTimeout(start, 250); };
+  $("open").onclick = () => send({ type: "open" });
+
+  // Tips while it installs.
+  const tips = [
+    "Every theme is a watercolor painting, with its own motion and lettering.",
+    "Workspaces keep separate sets of tabs, each with its own painting.",
+    "Alt+click a link to peek at it in a floating card.",
+    "Tabs of the same site share memory, so they use less of it.",
+    "Ads and trackers are blocked from the start.",
+  ];
+  let tipIndex = 0;
+  setInterval(() => {
+    if (!installing) return;
+    const tip = $("tip");
+    tip.style.opacity = 0;
+    setTimeout(() => { tipIndex = (tipIndex + 1) % tips.length; tip.textContent = tips[tipIndex]; tip.style.opacity = 1; }, 500);
+  }, 4200);
+
+  function setProgress(p) {
+    const pct = Math.max(0, Math.min(100, Math.round(p * 100)));
+    $("wash").style.width = pct + "%";
+    $("percent").textContent = pct + "%";
+  }
+
+  // Messages from setup.
+  window.setup = {
+    progress: setProgress,
+    done(launch, updated) {
+      installing = false;
+      $("close").disabled = false;
+      if (updated) $("ready-line").textContent = "Your tabs, passwords and history are right where you left them.";
+      setProgress(1);
+      setTimeout(() => {
+        show("done");
+        if (launch && $("launch").checked) setTimeout(() => send({ type: "open", quiet: true }), 1400);
+      }, 450);
+    },
+    failed(message) {
+      installing = false;
+      $("close").disabled = false;
+      $("why").textContent = message;
+      show("failed");
+    },
+  };
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !installing) send({ type: "close" });
+  });
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // Petals drifting down across the painting, few and slow.
+  (function petals() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = $("petals");
+    const ctx = canvas.getContext("2d");
+    const colors = ["#c9d6b8", "#a9bb98", "#e8e2d2", "#8fa77c", "#f2efe6"];
+    let w, h, dpr;
+    const resize = () => {
+      dpr = window.devicePixelRatio || 1;
+      w = canvas.width = innerWidth * dpr;
+      h = canvas.height = innerHeight * dpr;
+      canvas.style.width = innerWidth + "px";
+      canvas.style.height = innerHeight + "px";
+    };
+    resize();
+    addEventListener("resize", resize);
+    const make = (anywhere) => {
+      const z = Math.random();
+      return {
+        x: Math.random() * w,
+        y: anywhere ? Math.random() * h : -20 * dpr,
+        z,
+        size: (4 + z * 9) * dpr,
+        speed: (0.18 + z * 0.55) * dpr,
+        drift: (Math.random() - 0.5) * 0.4 * dpr,
+        spin: Math.random() * Math.PI * 2,
+        spinSpeed: (Math.random() - 0.5) * 0.02,
+        sway: Math.random() * Math.PI * 2,
+        color: colors[(Math.random() * colors.length) | 0],
+        alpha: 0.35 + z * 0.45,
+      };
+    };
+    const petals = Array.from({ length: 22 }, () => make(true));
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(48, now - last) / 16.7;
+      last = now;
+      ctx.clearRect(0, 0, w, h);
+      for (const p of petals) {
+        p.sway += 0.012 * dt;
+        p.spin += p.spinSpeed * dt;
+        p.y += p.speed * dt;
+        p.x += (p.drift + Math.sin(p.sway) * 0.35 * dpr) * dt;
+        if (p.y > h + 30 * dpr) Object.assign(p, make(false));
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.spin);
+        ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(p.spin * 1.7)));
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+
+  // Enter does the main thing on each screen; focus stays where the user puts it.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.target.closest("button, input")) return;
+    if ($("welcome").classList.contains("on")) start();
+    else if ($("done").classList.contains("on")) send({ type: "open" });
+    else if ($("failed").classList.contains("on")) $("retry").click();
+  });
+</script>
+</body>
+</html>

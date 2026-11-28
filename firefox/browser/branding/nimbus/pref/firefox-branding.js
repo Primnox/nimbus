@@ -1,0 +1,151 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// This file contains branding-specific prefs.
+
+pref("startup.homepage_override_url", "");
+pref("startup.homepage_welcome_url", "");
+pref("startup.homepage_welcome_url.additional", "");
+// The time interval between checks for a new version (in seconds)
+pref("app.update.interval", 86400); // 24 hours
+// Give the user x seconds to react before showing the big UI. default=24 hours
+pref("app.update.promptWaitTime", 86400);
+// URL user can browse to manually if for some reason all update installation
+// attempts fail.
+pref("app.update.url.manual", "https://github.com/Primnox/nimbus/releases");
+// A default value for the "More information about this update" link
+// supplied in the "An update is available" page of the update wizard.
+pref("app.update.url.details", "https://github.com/Primnox/nimbus/releases");
+
+// The number of days a binary is permitted to be old
+// without checking for an update.  This assumes that
+// app.update.checkInstallTime is true.
+pref("app.update.checkInstallTime.days", 2);
+
+// Give the user x seconds to reboot before showing a badge on the hamburger
+// button. default=immediately
+pref("app.update.badgeWaitTime", 0);
+
+// Number of usages of the web console.
+// If this is less than 5, then pasting code into the web console is disabled
+pref("devtools.selfxss.count", 5);
+
+// Nimbus defaults.
+pref("sidebar.revamp", true);
+pref("sidebar.verticalTabs", false);
+pref("sidebar.visibility", "always-show");
+pref("sidebar.main.tools", "");
+pref("sidebar.expandOnHover", false);
+pref("browser.toolbars.bookmarks.visibility", "never");
+pref("browser.tabs.inTitlebar", 1);
+pref("browser.compactmode.show", true);
+pref("browser.newtabpage.activity-stream.showSponsored", false);
+pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+// No Pocket stories on Firefox's start page, in case a stock page is ever shown.
+pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+pref("browser.newtabpage.activity-stream.feeds.system.topstories", false);
+pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
+pref("browser.aboutwelcome.enabled", false);
+// No privacy notice tab or what's-new page opening by itself.
+pref("datareporting.policy.firstRunURL", "");
+pref("browser.startup.homepage_override.mstone", "ignore");
+// No "Open previous tabs?" bar; Settings has Continue where you left off.
+pref("browser.startup.couldRestoreSession.count", 2);
+pref("browser.shell.checkDefaultBrowser", false);
+
+// The painted scene: meadow, dune, tide, bloom, dusk, pine or auto.
+// Tabs across the top, as in Opera Air; Settings offers the sidebar layouts.
+pref("nimbus.layout", "top");
+pref("nimbus.scene", "meadow");
+pref("nimbus.motion", true);
+pref("nimbus.media.miniPlayer", true);
+pref("nimbus.media.tint", true);
+pref("nimbus.media.systemSessions", true);
+pref("nimbus.newtab", true);
+// Tabs of the same site share one process, so they share the site's code,
+// styles, fonts and images; each tab keeps its own page. Firefox's default
+// spreads them over up to 4 processes. Settings, Tabs has the switch.
+pref("dom.ipc.processCount.webIsolated", 1);
+pref("browser.startup.homepage", "chrome://browser/content/nimbus/newtab.html");
+
+// No AI features: no chatbot sidebar or "Ask an AI chatbot" menus, no AI link
+// previews or tab group suggestions, no Smart Window, no AI image
+// descriptions in PDFs, no speech recognition, and no AI for extensions. Page
+// translation stays; it runs on this computer.
+pref("browser.ai.control.sidebarChatbot", "blocked");
+pref("browser.ai.control.linkPreviewKeyPoints", "blocked");
+pref("browser.ai.control.smartTabGroups", "blocked");
+pref("browser.ai.control.smartWindow", "blocked");
+pref("browser.ai.control.pdfjsAltText", "blocked");
+pref("browser.ai.control.speechRecognition", "blocked");
+pref("browser.ml.chat.enabled", false);
+pref("browser.ml.chat.page", false);
+pref("browser.ml.chat.menu", false);
+pref("browser.ml.chat.shortcuts", false);
+pref("browser.ml.chat.sidebar", false);
+pref("browser.ml.linkPreview.enabled", false);
+pref("browser.ml.pageAssist.enabled", false);
+pref("browser.tabs.groups.smart.enabled", false);
+pref("browser.tabs.groups.smart.userEnabled", false);
+pref("browser.smartwindow.enabled", false);
+pref("pdfjs.enableAltText", false);
+pref("extensions.ml.enabled", false);
+
+// No Firefox account, Sync, Relay or "More from Mozilla": the sign-in buttons
+// and promos, the Sync pane, the Mozilla products page in Settings and the
+// Relay email mask stay out of the menus and panels. Error pages keep their
+// plain look without Firefox's illustrations.
+pref("identity.fxaccounts.enabled", false);
+pref("identity.fxaccounts.toolbar.pxiToolbarEnabled", false);
+pref("browser.preferences.moreFromMozilla", false);
+pref("browser.netError.illustration.enabled", false);
+pref("signon.firefoxRelay.feature", "disabled");
+
+// Help links. Firefox builds every "Learn more" link as this prefix plus a
+// topic, like "private-browsing-myths", and Nimbus has no page for any topic.
+// After the # the topic is only an anchor: each link opens the Nimbus website,
+// never a missing page, and the topic never leaves this computer. Feedback and
+// bug reports go to the issues page. The privacy notice link is empty, which
+// hides it in Settings: there is no Primnox privacy notice to point at.
+pref("app.support.baseURL", "https://primnox.github.io/nimbus/#");
+pref("app.feedback.baseURL", "https://github.com/Primnox/nimbus/issues");
+pref("toolkit.datacollection.infoURL", "");
+
+// Nothing is reported to Mozilla: no usage or health data, telemetry pings,
+// studies or experiments, and no recommendations built from them. Crash
+// reports stay on this computer unless you choose to send one.
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("datareporting.policy.dataSubmissionEnabled", false);
+pref("datareporting.usage.uploadEnabled", false);
+pref("toolkit.telemetry.enabled", false);
+pref("toolkit.telemetry.unified", false);
+pref("toolkit.telemetry.archive.enabled", false);
+pref("toolkit.telemetry.server", "");
+pref("toolkit.telemetry.shutdownPingSender.enabled", false);
+pref("toolkit.telemetry.shutdownPingSender.enabledFirstSession", false);
+pref("toolkit.telemetry.firstShutdownPing.enabled", false);
+pref("toolkit.telemetry.newProfilePing.enabled", false);
+pref("toolkit.telemetry.updatePing.enabled", false);
+pref("toolkit.telemetry.bhrPing.enabled", false);
+pref("toolkit.coverage.opt-out", true);
+pref("toolkit.coverage.endpoint.base", "");
+pref("app.shield.optoutstudies.enabled", false);
+pref("app.normandy.enabled", false);
+pref("app.normandy.api_url", "");
+pref("messaging-system.rsexperimentloader.enabled", false);
+pref("browser.ping-centre.telemetry", false);
+pref("browser.newtabpage.activity-stream.telemetry", false);
+pref("browser.newtabpage.activity-stream.feeds.telemetry", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false);
+pref("browser.discovery.enabled", false);
+pref("extensions.htmlaboutaddons.recommendations.enabled", false);
+pref("browser.search.serpEventTelemetryCategorization.enabled", false);
+pref("dom.private-attribution.submission.enabled", false);
+pref("browser.urlbar.quicksuggest.enabled", false);
+pref("browser.vpn_promo.enabled", false);
+pref("default-browser-agent.enabled", false);
+pref("browser.crashReports.unsubmittedCheck.enabled", false);
+pref("browser.crashReports.unsubmittedCheck.autoSubmit2", false);
+pref("browser.tabs.crashReporting.sendReport", false);

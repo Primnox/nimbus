@@ -1,0 +1,20 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Injected into <sidebar-main>: Nimbus keeps the sidebar to tabs, so the tool
+   launcher buttons and their splitter are hidden. */
+.buttons-wrapper,
+.tools-and-extensions,
+.bottom-actions,
+moz-splitter,
+splitter,
+hr {
+  display: none !important;
+}
+.wrapper {
+  /* Firefox sizes this to its own launcher width; Nimbus sizes the sidebar. */
+  width: 100% !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}

@@ -1,0 +1,122 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The new tab clock styles (clocks.mjs), on the new tab and in Settings. */
+
+.clock {
+  user-select: none;
+  font-size: clamp(40px, min(8vw, 11vh), 84px);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- glass --- */
+.clock-glass {
+  width: min(520px, 100%);
+  font-size: 0;
+}
+.clock-glass-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.clock-glass-orb {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+html:not([data-still]) .clock-glass-orb {
+  animation: glass-drift 18s ease-in-out infinite alternate;
+}
+@keyframes glass-drift {
+  0% { translate: 0 0; }
+  50% { translate: 90px -20px; }
+  100% { translate: -70px 24px; }
+}
+
+/* --- daylight --- */
+.clock-daylight {
+  width: min(520px, 100%);
+  max-height: 200px;
+  font-size: 0;
+}
+.clock-daylight-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* --- weight --- */
+.clock-weight {
+  text-align: center;
+}
+.clock-weight-digits {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(40px, min(8vw, 11vh), 84px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.clock-weight-bar {
+  width: 120px;
+  height: 3px;
+  margin: 10px auto 0;
+  border-radius: 1.5px;
+  background: var(--fg-3);
+  opacity: 0.3;
+  overflow: hidden;
+}
+.clock-weight-fill {
+  height: 100%;
+  border-radius: 1.5px;
+  background: var(--accent);
+}
+
+/* --- ink --- */
+.clock-ink {
+  display: flex;
+  justify-content: center;
+  font-size: 0;
+}
+.clock-ink-svg {
+  display: block;
+  height: clamp(60px, min(12vw, 16vh), 150px);
+  width: auto;
+  overflow: visible;
+}
+
+/* --- words --- */
+.clock-words {
+  text-align: center;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+/* .clock's em letter-spacing is fixed at its own big size, so reset it here. */
+.clock-words-main {
+  font-size: clamp(28px, min(4.8vw, 6vh), 44px);
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--fg);
+}
+.clock-words-period {
+  margin-top: 4px;
+  letter-spacing: 0.01em;
+  font-size: 14px;
+  color: var(--fg-2);
+}
+
+/* --- regulator --- */
+.clock-regulator {
+  width: min(420px, 100%);
+  max-height: 200px;
+  font-size: 0;
+}
+.clock-regulator-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}

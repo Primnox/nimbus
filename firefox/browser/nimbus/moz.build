@@ -1,0 +1,6 @@
+# Nimbus: the calm shell, painted scenes and media player on top of Firefox.
+
+JAR_MANIFESTS += ["jar.mn"]
+
+# The window and taskbar icon, found by the window's icon="main-window".
+FINAL_TARGET_FILES.chrome.icons.default += ["icons/main-window.ico"]

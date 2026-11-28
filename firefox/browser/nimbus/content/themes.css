@@ -1,0 +1,299 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* How each theme moves and looks beyond its painting. nimbus.js sets these on
+   the window from the theme: nimbus-feel (motion), nimbus-shape (corners,
+   outlines, shadows) and nimbus-type (lettering). */
+
+/* ---- feel: how things arrive ------------------------------------------------- */
+
+/* One entrance, tuned per feel: where things come from, how blurred or bright
+   they start, how long they take and the curve they follow. */
+@keyframes nimbus-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--in-x, 0px), var(--in-y, 0px)) scale(var(--in-s, 1));
+    filter: blur(var(--in-blur, 0px)) brightness(var(--in-b, 1));
+  }
+}
+/* Switching tabs uses the same motion at half strength. */
+@keyframes nimbus-switch {
+  from {
+    opacity: 0.55;
+    transform: translate(calc(var(--in-x, 0px) * 0.5), calc(var(--in-y, 0px) * 0.5)) scale(calc(1 - (1 - var(--in-s, 1)) * 0.3));
+    filter: blur(calc(var(--in-blur, 0px) * 0.5)) brightness(calc(1 + (var(--in-b, 1) - 1) * 0.5));
+  }
+}
+
+:root[nimbus] {
+  --feel-dur: 420ms;
+  --feel-ease: cubic-bezier(0.22, 0.8, 0.22, 1);
+  --feel-anim: nimbus-in;
+  --in-y: 6px;
+}
+:root[nimbus-feel="breeze"] {
+  --feel-dur: 480ms;
+  --feel-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --in-y: 0px;
+  --in-s: 0.92;
+}
+:root[nimbus-feel="drift"] {
+  --feel-dur: 380ms;
+  --feel-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --in-y: 0px;
+  --in-x: -16px;
+}
+:root[nimbus-feel="night"] {
+  --feel-dur: 560ms;
+  --feel-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --in-y: 0px;
+  --in-blur: 8px;
+}
+:root[nimbus-feel="flow"] {
+  --feel-dur: 480ms;
+  --feel-ease: cubic-bezier(0.45, 0, 0.2, 1);
+  --in-y: 0px;
+  --in-s: 1.04;
+  --in-blur: 3px;
+}
+:root[nimbus-feel="airy"] {
+  --feel-dur: 620ms;
+  --feel-ease: cubic-bezier(0.2, 0.9, 0.3, 1.08);
+  --in-y: 14px;
+  --in-s: 0.98;
+}
+:root[nimbus-feel="spark"] {
+  --feel-dur: 240ms;
+  --feel-ease: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --in-y: 0px;
+  --in-s: 0.9;
+  --in-b: 1.8;
+}
+/* Liquid: things swell in out of a blur, overshoot a touch and settle, like a
+   drop finding its shape. */
+:root[nimbus-feel="liquid"] {
+  --feel-dur: 600ms;
+  --feel-ease: cubic-bezier(0.3, 1.3, 0.45, 1);
+  --in-y: 4px;
+  --in-s: 0.95;
+  --in-blur: 6px;
+}
+
+/* What arrives: new tabs, the floating command bar, an app's panel. */
+:root[nimbus] #tabbrowser-tabs .tabbrowser-tab[fadein]:not([pinned]) > .tab-stack,
+:root[nimbus] #nimbus-sidebar-head #urlbar:is([focused], [open]) > :is(.urlbar-background, .urlbar-input-container),
+:root[nimbus] #urlbar[breakout-extend] > .urlbar-background,
+:root[nimbus] #nimbus-app-panel:not([hidden]) {
+  animation: var(--feel-anim) var(--feel-dur) var(--feel-ease) both;
+}
+/* Switching tabs. */
+:root[nimbus] #tabbrowser-tabpanels[nimbus-switch] > .deck-selected {
+  animation: nimbus-switch calc(var(--feel-dur) * 0.8) var(--feel-ease) both;
+}
+:root[nimbus-still] :is(#tabbrowser-tabs .tabbrowser-tab > .tab-stack, #urlbar > *, #nimbus-app-panel, #tabbrowser-tabpanels > *) {
+  animation: none !important;
+}
+
+/* ---- feel: hovers and the current tab -------------------------------------- */
+
+:root[nimbus] :is(#tabbrowser-tabs .tab-background, #nimbus-apps .app, .toolbarbutton-1 > .toolbarbutton-icon) {
+  transition: background-color calc(var(--feel-dur) * 0.5) var(--feel-ease), box-shadow calc(var(--feel-dur) * 0.5) var(--feel-ease), transform calc(var(--feel-dur) * 0.5) var(--feel-ease) !important;
+}
+/* Breeze and Airy lift what's under the pointer. */
+:root:is([nimbus-feel="breeze"], [nimbus-feel="airy"]) :is(#nimbus-apps .app:hover, #tabbrowser-tabs .tabbrowser-tab:hover .tab-background) {
+  transform: translateY(-1.5px);
+}
+:root[nimbus-feel="airy"] #nimbus-apps .app:hover {
+  box-shadow: 0 8px 18px -8px rgba(30, 60, 120, 0.45);
+}
+/* Drift marks things with an accent edge. */
+:root[nimbus-feel="drift"] #tabbrowser-tabs .tabbrowser-tab:is(:hover, [selected]) .tab-background {
+  box-shadow: inset 3px 0 0 var(--nimbus-accent) !important;
+}
+:root[nimbus-feel="drift"][nimbus-layout="top"] #tabbrowser-tabs .tabbrowser-tab:is(:hover, [selected]) .tab-background {
+  box-shadow: inset 0 -2px 0 var(--nimbus-accent) !important;
+}
+/* Night and Spark glow in the accent. */
+:root:is([nimbus-feel="night"], [nimbus-feel="spark"]) :is(#nimbus-apps .app:hover, #tabbrowser-tabs .tabbrowser-tab:hover .tab-background) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nimbus-accent) 45%, transparent), 0 0 18px -4px var(--nimbus-accent) !important;
+}
+:root:is([nimbus-feel="night"], [nimbus-feel="spark"]) #tabbrowser-tabs .tabbrowser-tab[selected] .tab-background {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nimbus-accent) 55%, transparent), 0 0 22px -6px var(--nimbus-accent) !important;
+}
+/* Flow fills with the accent, like ink in water. */
+:root[nimbus-feel="flow"] :is(#nimbus-apps .app:hover, #tabbrowser-tabs .tabbrowser-tab:not([selected]):hover .tab-background) {
+  background: color-mix(in srgb, var(--nimbus-accent) 16%, transparent) !important;
+}
+:root[nimbus-feel="flow"] #tabbrowser-tabs .tabbrowser-tab[selected] .tab-background {
+  background: color-mix(in srgb, var(--nimbus-accent) 18%, var(--nimbus-glass-3)) !important;
+}
+/* Liquid catches the light on what's under the pointer, and gives a little
+   when pressed. */
+:root[nimbus-feel="liquid"] :is(#nimbus-apps .app:hover, #tabbrowser-tabs .tabbrowser-tab:not([selected]):hover .tab-background) {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 58%) !important;
+  box-shadow: inset 1px 1px 0 var(--nimbus-edge), inset 0 0 0 1px var(--nimbus-line) !important;
+}
+:root[nimbus-feel="liquid"] :is(#nimbus-apps .app:active, .toolbarbutton-1:active > .toolbarbutton-icon) {
+  transform: scale(0.92);
+}
+
+/* ---- shape: corners, outlines and shadows ---------------------------------- */
+
+/* Soft: round everything, and apps become bubbles. */
+:root[nimbus-shape="soft"] #tabbrowser-tabbox,
+:root[nimbus-shape="soft"] #nimbus-app-panel {
+  border-radius: 20px !important;
+}
+:root[nimbus-shape="soft"] #tabbrowser-tabs .tab-background {
+  border-radius: 16px !important;
+}
+:root[nimbus-shape="soft"] #sidebar-container::before {
+  border-radius: 26px !important;
+}
+:root[nimbus-shape="soft"] :is(#nav-bar-customization-target, #nav-bar > .nimbus-mini, .nimbus-mini, #nimbus-sidebar-head #urlbar > .urlbar-background) {
+  border-radius: 20px !important;
+}
+:root[nimbus-shape="soft"] #nimbus-apps .app {
+  border-radius: 50%;
+}
+
+/* Crisp: tight corners. */
+:root[nimbus-shape="crisp"] :is(#tabbrowser-tabbox, #nimbus-app-panel, #sidebar-container::before) {
+  border-radius: 7px !important;
+}
+:root[nimbus-shape="crisp"] :is(#tabbrowser-tabs .tab-background, #nav-bar-customization-target, .nimbus-mini, #nimbus-apps .app, #nimbus-sidebar-head #urlbar > .urlbar-background) {
+  border-radius: 5px !important;
+}
+
+/* Glass: clear panes over vivid color, frosted harder and more saturated than
+   the other shapes, lit along the top and left edges and dim along the
+   others, with a sheen of light across them. Light glass is clearer; dark
+   glass is tinted deep so pale text holds over the brightest glows. */
+:root[nimbus][nimbus-shape="glass"][nimbus-tone="light"] {
+  --nimbus-glass: rgba(255, 255, 255, 0.2);
+  --nimbus-glass-2: rgba(255, 255, 255, 0.32);
+  --nimbus-glass-3: rgba(255, 255, 255, 0.58);
+  --nimbus-edge: rgba(255, 255, 255, 0.85);
+  --nimbus-rim: rgba(255, 255, 255, 0.3);
+  --nimbus-hover: rgba(255, 255, 255, 0.3);
+  --nimbus-press: rgba(255, 255, 255, 0.48);
+  --nimbus-field: rgba(255, 255, 255, 0.3);
+  --nimbus-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 45%);
+  --nimbus-frost: blur(36px) saturate(1.7) brightness(1.05);
+}
+:root[nimbus][nimbus-shape="glass"][nimbus-tone="dark"] {
+  --nimbus-glass: rgba(8, 12, 40, 0.3);
+  --nimbus-glass-2: rgba(255, 255, 255, 0.09);
+  --nimbus-glass-3: rgba(255, 255, 255, 0.18);
+  --nimbus-edge: rgba(255, 255, 255, 0.3);
+  --nimbus-rim: rgba(255, 255, 255, 0.08);
+  --nimbus-hover: rgba(255, 255, 255, 0.1);
+  --nimbus-press: rgba(255, 255, 255, 0.17);
+  --nimbus-field: rgba(255, 255, 255, 0.08);
+  --nimbus-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 45%);
+  --nimbus-frost: blur(36px) saturate(1.6);
+}
+:root[nimbus-shape="glass"] {
+  --nimbus-lit: inset 1px 1px 0 var(--nimbus-edge), inset -1px -1px 0 var(--nimbus-rim);
+}
+:root[nimbus-shape="glass"] #sidebar-container::before {
+  border-radius: 22px !important;
+  background: var(--nimbus-sheen), var(--nimbus-glass);
+  backdrop-filter: var(--nimbus-frost);
+  box-shadow: var(--nimbus-lit), var(--nimbus-shadow);
+}
+:root[nimbus-shape="glass"] #tabbrowser-tabbox {
+  border-radius: 16px !important;
+}
+:root[nimbus-shape="glass"] :is(#tabbrowser-tabpanels, .browserSidebarContainer, .browserContainer, .browserStack) {
+  border-radius: 16px !important;
+}
+:root[nimbus-shape="glass"] #nimbus-app-panel {
+  border-radius: 18px;
+}
+/* Above the base rules for vertical and top tabs, which are more specific. */
+:root[nimbus][nimbus-shape="glass"] #tabbrowser-tabs .tab-background {
+  border-radius: 12px !important;
+}
+:root[nimbus-shape="glass"] #tabbrowser-tabs .tabbrowser-tab[selected] .tab-background {
+  background-image: var(--nimbus-sheen) !important;
+  box-shadow: var(--nimbus-lit), 0 6px 18px -10px rgba(0, 0, 0, 0.35) !important;
+}
+:root[nimbus-shape="glass"] .nimbus-mini {
+  border-radius: 18px;
+  background-image: var(--nimbus-sheen);
+  box-shadow: var(--nimbus-lit), 0 10px 30px -16px rgba(0, 0, 0, 0.4);
+}
+:root[nimbus-shape="glass"] #nimbus-sidebar-head #urlbar:not([breakout-extend]) > .urlbar-background {
+  border-radius: 14px !important;
+  box-shadow: inset 1px 1px 0 var(--nimbus-rim), inset 0 0 0 1px var(--nimbus-line) !important;
+}
+/* The floating command bar stays near solid, so what it lists reads, but
+   takes the glass's lit edge and sheen. */
+:root[nimbus-shape="glass"] #nimbus-sidebar-head #urlbar:is([focused], [open]) > .urlbar-background,
+:root[nimbus-shape="glass"][nimbus-layout="top"] #urlbar[breakout-extend] > .urlbar-background {
+  border-radius: 20px !important;
+  background: var(--nimbus-sheen), var(--nimbus-panel) !important;
+  box-shadow: var(--nimbus-lit), 0 34px 90px -24px rgba(0, 0, 0, 0.5) !important;
+}
+:root[nimbus-shape="glass"] .urlbarView {
+  border-radius: 20px;
+}
+/* With tabs on top, the bar and the now-playing pill are panes of their own. */
+:root[nimbus-shape="glass"][nimbus-layout="top"] #nav-bar-customization-target,
+:root[nimbus-shape="glass"][nimbus-layout="top"] #nav-bar > .nimbus-mini {
+  border-radius: 16px;
+  background: var(--nimbus-sheen), var(--nimbus-glass-2);
+  backdrop-filter: var(--nimbus-frost);
+  box-shadow: var(--nimbus-lit), 0 10px 30px -18px rgba(0, 0, 0, 0.35);
+}
+:root[nimbus-shape="glass"] #nimbus-apps .app {
+  border-radius: 12px;
+}
+
+/* ---- type ------------------------------------------------------------------ */
+
+:root[nimbus-type="serif"] :is(.tab-label, .nimbus-mini .mini-title, #nimbus-app-panel .app-head-name) {
+  font-family: Georgia, "Times New Roman", serif !important;
+}
+
+/* ---- the theme's moving layer ----------------------------------------------- */
+
+#nimbus-atmo .atmo-ambient {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#nimbus-atmo .atmo-ambient[hidden] {
+  display: none;
+}
+
+/* Your own wallpaper: a soft scrim at the top keeps the toolbars readable over
+   any picture. */
+#nimbus-atmo .atmo-scene.custom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--nimbus-wall-scrim, rgba(255, 255, 255, 0.28)) 0, transparent 22%);
+  pointer-events: none;
+}
+:root[nimbus-tone="dark"] #nimbus-atmo .atmo-scene.custom::after {
+  --nimbus-wall-scrim: rgba(0, 0, 0, 0.35);
+}
+
+/* Depth: the painting shifts a little with the pointer (the effects shift
+   more, in ambient.mjs), and the closest petals drift over the page itself. */
+#nimbus-atmo .atmo-scene {
+  transform: translate3d(calc(var(--nimbus-px, 0) * -14px), calc(var(--nimbus-py, 0) * -9px), 0) scale(1.03);
+}
+#nimbus-front {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+#nimbus-front[hidden] {
+  display: none;
+}

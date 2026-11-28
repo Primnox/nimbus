@@ -1,0 +1,228 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Firefox's import wizard as a Nimbus page. pages.css gives the tokens; the
+   :host rules reach inside the wizard, and the rest is the dialog page. */
+
+:root {
+  --paper: #faf8f3;
+  --text-color: var(--fg);
+  --text-color-deemphasized: var(--fg-3);
+  --link-color: var(--accent);
+  --link-color-hover: var(--accent);
+  --link-color-active: var(--accent);
+  --focus-outline-color: var(--accent);
+  --title-font: var(--font);
+  background: var(--paper);
+}
+:root[data-tone="dark"] {
+  --paper: #221e2c;
+}
+:root[data-type="serif"] {
+  --title-font: Georgia, "Times New Roman", serif;
+}
+body {
+  padding: 26px 28px 24px;
+}
+/* Over a tab, the glass card behind the page is the background. */
+:root[subdialog] {
+  background: transparent;
+}
+
+/* ---- inside the wizard ------------------------------------------------------ */
+
+:host {
+  color: var(--fg);
+  font-family: var(--font);
+  accent-color: var(--accent);
+  --resource-type-label-margin-block: 12px 0;
+  --resource-type-label-margin-inline: 0;
+
+  /* Firefox's buttons take their look from these. */
+  --button-min-height: var(--h-control);
+  --button-border: 0;
+  --button-border-radius: var(--r-pill);
+  --button-padding: 0 18px;
+  --button-font-weight: 600;
+  --button-background-color: var(--glass-2);
+  --button-background-color-hover: color-mix(in srgb, var(--fg) 7%, var(--glass-2));
+  --button-background-color-active: color-mix(in srgb, var(--fg) 13%, var(--glass-2));
+  --button-background-color-disabled: var(--glass-2);
+  --button-text-color: var(--fg);
+  --button-text-color-hover: var(--fg);
+  --button-text-color-active: var(--fg);
+  --button-background-color-primary: var(--accent);
+  --button-background-color-primary-hover: color-mix(in srgb, var(--accent) 88%, var(--fg));
+  --button-background-color-primary-active: color-mix(in srgb, var(--accent) 78%, var(--fg));
+  --button-background-color-primary-disabled: var(--accent);
+  --button-text-color-primary: var(--on-accent, #fff);
+  --button-text-color-primary-hover: var(--on-accent, #fff);
+  --button-text-color-primary-active: var(--on-accent, #fff);
+  --button-text-color-primary-disabled: var(--on-accent, #fff);
+  --button-border-color-primary: transparent;
+  --button-border-color-primary-hover: transparent;
+  --button-border-color-primary-active: transparent;
+  --button-opacity-disabled: 0.45;
+  --button-background-color-menu-hover: var(--hover);
+  --button-text-color-menu-hover: var(--fg);
+  --button-background-color-menu-active: color-mix(in srgb, var(--fg) 12%, transparent);
+  --button-text-color-menu-active: var(--fg);
+}
+
+:host h1 {
+  margin: 0 0 18px;
+  font-family: var(--title-font);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+:host .text-deemphasized {
+  color: var(--fg-3);
+}
+
+/* The browser to import from. */
+:host #browser-profile-selector {
+  width: 100%;
+  min-height: 60px;
+  margin: 0;
+  padding: 10px 14px 10px 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--glass-2);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+  color: var(--fg);
+  text-align: start;
+  transition: box-shadow 0.2s var(--ease);
+}
+:host #browser-profile-selector:hover,
+:host #browser-profile-selector[open] {
+  background: var(--glass-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), var(--shadow);
+}
+:host #browser-profile-selector:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:host .migrator-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+}
+:host .migrator-description {
+  gap: 1px;
+  margin-inline-start: 12px;
+}
+:host #migrator-name {
+  font-weight: 600;
+}
+:host #profile-name {
+  font-size: 12px;
+  text-transform: none;
+  color: var(--fg-3);
+}
+:host .dropdown-icon {
+  fill: var(--fg-2);
+  margin-inline-end: 0;
+}
+
+/* Its list. */
+:host panel {
+  color-scheme: inherit;
+  --panel-background-color: var(--paper);
+  --panel-text-color: var(--fg);
+  --panel-border-color: var(--line);
+  --panel-border-radius: var(--r-md);
+}
+:host panel-list {
+  --panel-list-padding-block: 6px;
+}
+:host panel-item::part(button) {
+  margin-inline: 6px;
+  padding-block: 10px;
+  border-radius: var(--r-sm);
+}
+:host panel-item.selected {
+  background: transparent;
+  color: inherit;
+}
+:host panel-item.selected::part(button) {
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* What to bring over. */
+:host .resource-selection-preamble {
+  margin-block-start: 18px;
+}
+:host .resource-selection-details {
+  margin-block-start: 12px;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+:host .resource-selection-details > summary,
+:host details:not([open]) summary {
+  margin: 0;
+  padding: 12px 14px;
+  row-gap: 2px;
+  border-radius: var(--r-md);
+}
+:host .resource-selection-details > summary:hover {
+  background: var(--hover);
+}
+:host .selected-data-header {
+  font-weight: 600;
+}
+:host .selected-data {
+  font-size: 12.5px;
+}
+:host .expand-collapse-icon,
+:host details[open] .expand-collapse-icon {
+  content: url("chrome://global/skin/icons/arrow-down.svg");
+  margin-inline-end: 0;
+  fill: var(--fg-2);
+  transition: rotate 0.2s var(--ease);
+}
+:host details[open] .expand-collapse-icon {
+  rotate: 180deg;
+}
+:host #resource-type-list {
+  margin: 0;
+  padding: 0 14px 14px;
+}
+:host div[name="page-selection"][show-import-all] .resource-selection-details {
+  padding-inline-start: 0;
+}
+
+:host .buttons {
+  margin-block-start: 24px;
+}
+:host .buttons > button:not(.primary) {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* While the browsers are being found. */
+:host .loading-block {
+  background: var(--line);
+  border-radius: var(--r-md);
+  opacity: 1;
+}
+
+/* Importing. */
+:host .resource-progress {
+  gap: 8px;
+}
+:host .resource-progress-group:not([hidden]) {
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--glass-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+:host .progress-icon:is([state="success"], [state="info"]) {
+  fill: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host .progress-icon[state="loading"] {
+    background-image: conic-gradient(transparent, var(--accent));
+  }
+}

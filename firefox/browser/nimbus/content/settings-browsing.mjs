@@ -1,0 +1,531 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// The Browsing panes of Settings: search and startup, tabs, languages and
+// accessibility, plus the extra Media switches. Each control is bound to the
+// pref Firefox's own settings page uses, so the two always agree.
+
+import { h, text, button, card, lead, switchRow, choiceRow, actionRow, dialogButton, openDialog, glyph, watch, whenForgotten, chromeWin, CLEAR } from "chrome://browser/content/nimbus/settings-ui.mjs";
+
+const { NimbusSites, SHARE_PREF } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusSites.sys.mjs");
+
+const d = document;
+const DIALOGS = "chrome://browser/content/preferences/dialogs/";
+
+// ---- search and startup ----
+
+export function searchCards({ engineRow, privateEngineRow, defaultBrowserRow, importBrowser }) {
+  const suggest = (id, label, pref, hint) => switchRow({ id: `address.${id}`, label, hint, pref });
+  return [
+    card(
+      "Search",
+      engineRow,
+      switchRow({ id: "search.private", label: "Another search engine in private windows", hint: "Chosen below once this is on.", pref: "browser.search.separatePrivateDefault.enabled" }),
+      privateEngineRow,
+      switchRow({ id: "search.suggest", label: "Suggest searches as you type", pref: "browser.search.suggest.enabled" }),
+      switchRow({ id: "search.suggestPrivate", label: "Suggest searches in private windows", pref: "browser.search.suggest.enabled.private" })
+    ),
+    card(
+      "Address bar",
+      lead("What the address field offers when you type."),
+      suggest("history", "Browsing history", "browser.urlbar.suggest.history"),
+      suggest("bookmark", "Bookmarks", "browser.urlbar.suggest.bookmark"),
+      suggest("openpage", "Open tabs", "browser.urlbar.suggest.openpage"),
+      suggest("topsites", "Sites you visit most", "browser.urlbar.suggest.topsites"),
+      suggest("engines", "Search engine shortcuts", "browser.urlbar.suggest.engines", "Type a search engine's name to search with it."),
+      suggest("recent", "Recent searches", "browser.urlbar.suggest.recentsearches"),
+      suggest("searches", "Search suggestions", "browser.urlbar.suggest.searches", "Suggestions from your search engine, among the results."),
+      suggest("first", "Search suggestions above history", "browser.urlbar.showSearchSuggestionsFirst")
+    ),
+    card(
+      "Startup and import",
+      switchRow({
+        id: "startup.restore",
+        label: "Continue where you left off",
+        hint: "Reopen your tabs and windows when Nimbus starts.",
+        states: [
+          { value: true, prefs: { "browser.startup.page": 3 } },
+          { value: false, prefs: { "browser.startup.page": 1 } },
+        ],
+      }),
+      actionRow({ label: "Import from another browser", hint: "Bookmarks, passwords and history from Chrome, Edge and others.", button: "Import", onclick: importBrowser }),
+      defaultBrowserRow
+    ),
+  ];
+}
+
+// ---- tabs ----
+
+function containerColor(color) {
+  return { blue: "#37adff", turquoise: "#00c79a", green: "#51cd00", yellow: "#ffcb00", orange: "#ff9f00", red: "#ff613d", pink: "#ff4bda", purple: "#af51f5", toolbar: "#808080" }[color] || "#808080";
+}
+
+function containersCard() {
+  const { ContextualIdentityService } = ChromeUtils.importESModule("moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs");
+  const list = h(d, "div", { class: "containers" });
+  const open = (id) => {
+    const identity = id
+      ? { ...ContextualIdentityService.getPublicIdentityFromId(id), name: ContextualIdentityService.getUserContextLabel(id) }
+      : { name: "", icon: ContextualIdentityService.containerIcons[0], color: ContextualIdentityService.containerColors[0] };
+    return [`${DIALOGS}containers.xhtml`, undefined, { userContextId: id, identity }];
+  };
+  const draw = () => {
+    const rows = ContextualIdentityService.getPublicIdentities().map((identity) => {
+      const id = identity.userContextId;
+      const edit = button("Edit", () => openDialog(...open(id)));
+      edit.dataset.dialog = `${DIALOGS}containers.xhtml`;
+      return h(
+        d,
+        "div",
+        { class: "row slim", "data-container": String(id) },
+        h(d, "span", { class: "dot", style: { background: containerColor(identity.color) } }),
+        h(d, "span", { class: "row-label", text: ContextualIdentityService.getUserContextLabel(id) }),
+        edit,
+        h(d, "button", { class: "icon-btn", title: `Delete ${identity.name}`, "aria-label": `Delete ${ContextualIdentityService.getUserContextLabel(id)}`, onclick: () => removeContainer(id) }, glyph("x"))
+      );
+    });
+    list.replaceChildren(...rows);
+  };
+  const removeContainer = (id) => {
+    const count = ContextualIdentityService.countContainerTabs(id);
+    if (count && !Services.prompt.confirm(chromeWin, "Delete this container?", `${count} open tab${count === 1 ? "" : "s"} in it will close.`)) {
+      return;
+    }
+    ContextualIdentityService.closeContainerTabs(id);
+    ContextualIdentityService.remove(id);
+  };
+  const topics = ["contextual-identity-created", "contextual-identity-updated", "contextual-identity-deleted"];
+  const obs = { observe: draw };
+  topics.forEach((t) => Services.obs.addObserver(obs, t));
+  whenForgotten(() => topics.forEach((t) => Services.obs.removeObserver(obs, t)));
+  draw();
+  return card(
+    "Containers",
+    switchRow({
+      id: "tabs.containers",
+      label: "Container tabs",
+      hint: "Tabs with their own cookies, so one site's sign-ins stay apart from another's.",
+      pref: "privacy.userContext.enabled",
+      set: (on) => {
+        const open = ContextualIdentityService.getPublicIdentities().reduce((n, i) => n + ContextualIdentityService.countContainerTabs(i.userContextId), 0);
+        if (!on && open && !Services.prompt.confirm(chromeWin, "Turn off container tabs?", `${open} open tab${open === 1 ? "" : "s"} in a container will close.`)) {
+          return;
+        }
+        if (!on) {
+          ContextualIdentityService.closeContainerTabs();
+        }
+        Services.prefs.setBoolPref("privacy.userContext.enabled", on);
+      },
+    }),
+    list,
+    actionRow({
+      id: "tabs.containers.add",
+      buttons: [
+        ["Add a container", () => openDialog(...open()), false, { dialog: `${DIALOGS}containers.xhtml` }],
+        dialogButton("Sites in containers", `${DIALOGS}siteContainer.xhtml`),
+      ],
+    })
+  );
+}
+
+export function tabsCards({ cleanupRow, prefRow }) {
+  return [
+    card(
+      "Tabs",
+      cleanupRow,
+      prefRow("Mouse gestures", "Hold the right button and draw: left for back, right for forward, down for a new tab, down then right to close the tab, up then down to reload.", "nimbus.gestures", false),
+      prefRow("Peek at links with Alt+click", "The link opens in a floating card over the page. Right-click a link for the same.", "nimbus.peek", true),
+      prefRow("Close the window with its last tab", null, "browser.tabs.closeWindowWithLastTab", true),
+      switchRow({ id: "tabs.warnClose", label: "Warn before closing several tabs", pref: "browser.tabs.warnOnClose" }),
+      switchRow({ id: "tabs.warnQuit", label: "Warn before quitting with Ctrl+Q", pref: "browser.warnOnQuitShortcut" }),
+      switchRow({
+        id: "tabs.links",
+        label: "Open links in tabs instead of new windows",
+        states: [
+          { value: true, prefs: { "browser.link.open_newwindow": 3 } },
+          { value: false, prefs: { "browser.link.open_newwindow": 2 } },
+        ],
+      }),
+      switchRow({ id: "tabs.switch", label: "Switch to a new tab right away", hint: "Off opens links in the background.", pref: "browser.tabs.loadInBackground", invert: true }),
+      switchRow({ id: "tabs.ctrlTab", label: "Ctrl+Tab goes through tabs in the order you used them", pref: "browser.ctrlTab.sortByRecentlyUsed" }),
+      switchRow({ id: "tabs.previews", label: "Preview a tab when you point at it", pref: "browser.tabs.hoverPreview.enabled" }),
+      switchRow({ id: "tabs.thumbnails", label: "Show a picture of the page in the preview", pref: "browser.tabs.hoverPreview.showThumbnails" }),
+      switchRow({ id: "tabs.taskbar", label: "Show tab previews in the Windows taskbar", pref: "browser.taskbar.previews.enable" })
+    ),
+    containersCard(),
+    card(
+      "Memory and speed",
+      prefRow("Put tabs to sleep when memory runs low", "Sleeping tabs reload when you return to them.", "browser.tabs.unloadOnLowMemory", true),
+      // Firefox runs each site's tabs in up to 4 processes of their own, each
+      // with its own copy of the site's code, styles, fonts and images. One
+      // process lets the tabs share them; each tab keeps its own page.
+      switchRow({
+        id: "perf.sharePerSite",
+        label: "Tabs of the same site share memory",
+        hint: "They run in one process and share the site's code, styles and images. A busy tab can slow the site's other tabs. Applies to tabs opened from now on.",
+        states: [
+          { value: true, prefs: { [SHARE_PREF]: 1 } },
+          { value: false, prefs: { [SHARE_PREF]: 4 } },
+        ],
+      }),
+      switchRow({ id: "perf.recommended", label: "Use the recommended performance settings", hint: "Nimbus picks for this computer. Turn off to choose below.", pref: "browser.preferences.defaultPerformanceSettings.enabled" }),
+      switchRow({
+        id: "perf.gpu",
+        label: "Use the graphics card when it helps",
+        pref: "layers.acceleration.disabled",
+        invert: true,
+        visible: () => !Services.prefs.getBoolPref("browser.preferences.defaultPerformanceSettings.enabled", true),
+        watch: ["browser.preferences.defaultPerformanceSettings.enabled"],
+      })
+    ),
+    sitesCard(),
+  ];
+}
+
+// ---- memory by site ----
+
+const MB = 1024 * 1024;
+
+function sizeOf(bytes) {
+  return bytes >= 1024 * MB ? `${(bytes / (1024 * MB)).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / MB))} MB`;
+}
+
+function plural(n, one, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+// Each open site with its tabs, its processes and their memory, redrawn every
+// few seconds while Settings is in view. A site's background tabs can be put
+// to sleep from here; they load again when selected.
+function sitesCard() {
+  const list = h(d, "div", { class: "site-list memory-sites" });
+  let drawing = false;
+  const draw = async () => {
+    if (drawing) {
+      return;
+    }
+    drawing = true;
+    try {
+      const sites = (await NimbusSites.snapshot()).slice(0, 12);
+      if (!sites.length) {
+        list.replaceChildren(h(d, "div", { class: "row slim empty", text: "No sites are open." }));
+        return;
+      }
+      list.replaceChildren(
+        ...sites.map((s) => {
+          const parts = [plural(s.tabs, "tab")];
+          if (s.processes) {
+            parts.push(plural(s.processes, "process", "processes"));
+          }
+          if (s.asleep) {
+            parts.push(`${s.asleep} asleep`);
+          }
+          const sleep = button(s.sleepable ? `Sleep ${s.sleepable}` : "Sleep", () => {
+            NimbusSites.sleep(s.site);
+            draw();
+            // A process takes a moment to give its memory back.
+            setTimeout(draw, 1500);
+          });
+          sleep.disabled = !s.sleepable;
+          sleep.title = s.sleepable ? `Put ${plural(s.sleepable, "background tab")} of ${s.site} to sleep` : "No background tabs of this site can sleep";
+          return h(
+            d,
+            "div",
+            { class: "row slim", "data-site": s.site },
+            text(s.site, parts.join(", ")),
+            h(d, "span", { class: "site-mem", text: s.processes ? sizeOf(s.memory) : "Asleep" }),
+            sleep
+          );
+        })
+      );
+    } finally {
+      drawing = false;
+    }
+  };
+  const timer = setInterval(() => d.visibilityState === "visible" && draw(), 5000);
+  whenForgotten(() => clearInterval(timer));
+  draw();
+  return card(
+    "Memory by site",
+    lead("Open sites, their tabs and the memory their pages use, as in about:processes. Sleeping a site's background tabs frees most of it, and they load again when you select them. Private windows aren't listed."),
+    list
+  );
+}
+
+// ---- languages ----
+
+function languageName(code) {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "language", languageDisplay: "standard" }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
+// Until someone sets it, the pref's default is kept in a locale file, and
+// reading it as plain text gives the file's name. Without the file, the
+// languages the web sees are the ones to show.
+function languagesNow() {
+  if (Services.prefs.prefHasUserValue("intl.accept_languages")) {
+    return Services.prefs.getStringPref("intl.accept_languages");
+  }
+  try {
+    return Services.prefs.getComplexValue("intl.accept_languages", Ci.nsIPrefLocalizedString).data;
+  } catch {
+    return Services.locale.webExposedLocales.join(", ");
+  }
+}
+
+function acceptedLanguages() {
+  return languagesNow()
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+function saveLanguages(list) {
+  Services.prefs.setStringPref("intl.accept_languages", list.join(", "));
+}
+
+function websiteLanguages() {
+  const ol = h(d, "ol", { class: "languages", "aria-label": "Languages for websites" });
+  const draw = () => {
+    const langs = acceptedLanguages();
+    let dragged = -1;
+    const move = (from, to) => {
+      const next = [...acceptedLanguages()];
+      if (to < 0 || to >= next.length || from === to) {
+        return;
+      }
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      saveLanguages(next);
+    };
+    ol.replaceChildren(
+      ...langs.map((code, i) => {
+        const li = h(
+          d,
+          "li",
+          { class: "row slim", draggable: "true", tabindex: "0", "data-language": code },
+          h(d, "span", { class: "grip" }, glyph("grip")),
+          h(d, "span", { class: "row-label", text: languageName(code) }),
+          h(d, "button", { class: "icon-btn", title: `Remove ${languageName(code)}`, "aria-label": `Remove ${languageName(code)}`, onclick: () => saveLanguages(acceptedLanguages().filter((x) => x !== code)) }, glyph("x"))
+        );
+        li.addEventListener("dragstart", (e) => {
+          dragged = i;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", code);
+        });
+        li.addEventListener("dragover", (e) => e.preventDefault());
+        li.addEventListener("drop", (e) => {
+          e.preventDefault();
+          move(dragged, i);
+        });
+        li.addEventListener("keydown", (e) => {
+          if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+            e.preventDefault();
+            move(i, i + (e.key === "ArrowUp" ? -1 : 1));
+          }
+        });
+        return li;
+      })
+    );
+  };
+  watch(["intl.accept_languages"], draw);
+  draw();
+  return ol;
+}
+
+// The languages Nimbus's own menus can use: the ones installed.
+function interfaceLanguageRow() {
+  const available = [...Services.locale.availableLocales];
+  const requested = Services.locale.requestedLocales[0] || Services.locale.appLocaleAsBCP47;
+  const names = available.map((code) => ({ value: code, label: languageName(code), prefs: { "intl.locale.requested": code } }));
+  return choiceRow({
+    id: "languages.interface",
+    label: "Menus and messages in",
+    hint: available.length > 1 ? "Nimbus restarts to switch." : `${languageName(available[0] || requested)} is the only language installed.`,
+    aria: "Nimbus's language",
+    options: names.length ? names : [{ value: requested, label: languageName(requested), prefs: { "intl.locale.requested": requested } }],
+    // An empty request follows the system, which is the first language here.
+    get: () => Math.max(0, names.findIndex((n) => n.value === (Services.locale.requestedLocales[0] || Services.locale.appLocaleAsBCP47))),
+    states: [],
+    watch: ["intl.locale.requested"],
+    set: async (o) => {
+      Services.prefs.setStringPref("intl.locale.requested", o.value);
+      const restart = Services.prompt.confirm(chromeWin, "Restart Nimbus?", "Nimbus restarts to show its menus in this language.");
+      if (restart) {
+        Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
+      }
+    },
+  });
+}
+
+export function languagesCards() {
+  return [
+    card("Nimbus's language", interfaceLanguageRow()),
+    card(
+      "Languages for websites",
+      lead("Sites that have several use the first one they offer. Drag to reorder."),
+      websiteLanguages(),
+      actionRow({ id: "languages.add", buttons: [dialogButton("Add a language", `${DIALOGS}languages.xhtml`)] })
+    ),
+    card(
+      "Dates and numbers",
+      switchRow({ id: "languages.regional", label: "Format them the way Windows does", hint: "Dates, times and numbers follow your Windows region, not Nimbus's language.", pref: "intl.regional_prefs.use_os_locales" })
+    ),
+    card(
+      "Spelling and translation",
+      switchRow({
+        id: "languages.spelling",
+        label: "Check spelling as you type",
+        states: [
+          { value: true, prefs: { "layout.spellcheckDefault": 1 } },
+          { value: false, prefs: { "layout.spellcheckDefault": 0 } },
+        ],
+        extra: [button("Dictionaries", () => chromeWin.BrowserAddonUI.openAddonsMgr("addons://list/dictionary"))],
+      }),
+      switchRow({
+        id: "languages.translate",
+        label: "Offer to translate pages",
+        hint: "Translation happens on this PC; pages aren't sent anywhere. Each language's model is downloaded once.",
+        pref: "browser.translations.automaticallyPopup",
+      }),
+      actionRow({ label: "Languages never to translate", buttons: [dialogButton("Manage", `${DIALOGS}translations.xhtml`)] })
+    ),
+  ];
+}
+
+// ---- accessibility ----
+
+const GROUP = () => Services.locale.fontLanguageGroup;
+
+function fontOptions() {
+  const group = GROUP();
+  const type = Services.prefs.getCharPref(`font.default.${group}`, "serif");
+  const pref = `font.name.${type}.${group}`;
+  const enumerator = Cc["@mozilla.org/gfx/fontenumerator;1"].createInstance(Ci.nsIFontEnumerator);
+  let fonts = enumerator.EnumerateFonts(group, type);
+  let fallback = enumerator.getDefaultFont(group, type);
+  if (!fonts.length) {
+    fonts = enumerator.EnumerateFonts(group, "");
+    fallback = enumerator.getDefaultFont(group, "");
+  }
+  return [{ value: "", label: fallback ? `${fallback} (default)` : "Default", prefs: { [pref]: "" } }, ...fonts.map((f) => ({ value: f, label: f, prefs: { [pref]: f } }))];
+}
+
+async function zoomRow() {
+  const win = chromeWin;
+  const { ZoomManager, ZoomUI } = win;
+  let now = Math.round((await ZoomUI.getGlobalValue()) * 100);
+  const values = ZoomManager.zoomValues.map((v) => Math.round(v * 100));
+  return choiceRow({
+    id: "access.zoom",
+    label: "Zoom pages to",
+    hint: "Ctrl and + or − changes one site at a time.",
+    aria: "Default zoom",
+    options: values.map((v) => ({ value: v, label: `${v}%`, prefs: {} })),
+    get: () => Math.max(0, values.indexOf(now)),
+    states: [],
+    set: async (o) => {
+      now = o.value;
+      // The default zoom lives in content prefs, for private windows too.
+      const cps2 = Cc["@mozilla.org/content-pref/service;1"].getService(Ci.nsIContentPrefService2);
+      await new Promise((resolve, reject) => cps2.setGlobal(win.FullZoom.name, o.value / 100, Cu.createLoadContext(), { handleCompletion: resolve, handleError: reject }));
+    },
+  });
+}
+
+// The font and its size are one line, as the design draws them.
+function fontRow(sizes, group) {
+  const sizeRow = choiceRow({
+    id: "access.fontSize",
+    label: "Text size",
+    aria: "Default size",
+    options: sizes.map((n) => ({ value: n, label: String(n), prefs: { [`font.size.variable.${group}`]: n } })),
+  });
+  const row = choiceRow({ id: "access.font", label: "Pages use", aria: "Default font", options: fontOptions(), sample: 3 });
+  row.append(sizeRow.querySelector("select"));
+  return row;
+}
+
+export async function accessibilityCards() {
+  const group = GROUP();
+  const sizes = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 40, 44, 48, 56, 64, 72];
+  const smallest = [0, 9, 10, 12, 14, 16, 18, 20, 24];
+  const colors = [
+    { value: 0, label: "Match Windows", prefs: { "browser.display.document_color_use": 0 } },
+    { value: 1, label: "The page's own", prefs: { "browser.display.document_color_use": 1 } },
+    { value: 2, label: "My colors", prefs: { "browser.display.document_color_use": 2 } },
+  ];
+  return [
+    card(
+      "Size",
+      await zoomRow(),
+      switchRow({ id: "access.zoomText", label: "Zoom text only", hint: "Images stay their size.", pref: "browser.zoom.full", invert: true }),
+      choiceRow({
+        id: "access.smallest",
+        label: "Smallest text",
+        hint: "Text smaller than this is made bigger.",
+        options: smallest.map((n) => ({ value: n, label: n ? `${n}` : "None", prefs: { [`font.minimum-size.${group}`]: n } })),
+      })
+    ),
+    card(
+      "Fonts",
+      fontRow(sizes, group),
+      switchRow({
+        id: "access.siteFonts",
+        label: "Let sites pick their own fonts",
+        hint: "Turned off, every page uses the font above.",
+        states: [
+          { value: true, prefs: { "browser.display.use_document_fonts": 1 } },
+          { value: false, prefs: { "browser.display.use_document_fonts": 0 } },
+        ],
+      }),
+      actionRow({ label: "Fonts for each script, and more", buttons: [dialogButton("Advanced", `${DIALOGS}fonts.xhtml`, [], { features: "resizable=no" })] })
+    ),
+    card(
+      "Seeing and moving around",
+      choiceRow({ id: "access.colors", label: "Page colors", hint: "\"Match Windows\" follows high contrast when it's on.", options: colors }),
+      actionRow({ label: "Text and link colors", hint: "Used when page colors are \"My colors\".", buttons: [dialogButton("Choose colors", `${DIALOGS}colors.xhtml`, [], { features: "resizable=no" })] }),
+      switchRow({ id: "access.caret", label: "Move through pages with a cursor", hint: "Like in a document. F7 turns it on and off.", pref: "accessibility.browsewithcaret" }),
+      switchRow({ id: "access.typeahead", label: "Search as you type", hint: "Typing on a page finds the text.", pref: "accessibility.typeaheadfind" }),
+      switchRow({
+        id: "access.motion",
+        label: "Less motion",
+        hint: "Follows Windows' animation setting. Also stills the painting.",
+        states: [
+          { value: true, prefs: { "ui.prefersReducedMotion": 1, "nimbus.motion": false } },
+          { value: false, prefs: { "ui.prefersReducedMotion": CLEAR, "nimbus.motion": true } },
+        ],
+        // The painting can also be stilled from Appearance.
+        get: () => Services.prefs.getIntPref("ui.prefersReducedMotion", 0) === 1 || !Services.prefs.getBoolPref("nimbus.motion", true),
+        set: (on) => {
+          if (on) {
+            Services.prefs.setIntPref("ui.prefersReducedMotion", 1);
+          } else {
+            Services.prefs.clearUserPref("ui.prefersReducedMotion");
+          }
+          Services.prefs.setBoolPref("nimbus.motion", !on);
+        },
+        watch: ["ui.prefersReducedMotion", "nimbus.motion"],
+      }),
+      switchRow({ id: "access.underline", label: "Always underline links", pref: "layout.css.always_underline_links" }),
+      switchRow({ id: "access.smooth", label: "Smooth scrolling", pref: "general.smoothScroll" }),
+      switchRow({ id: "access.autoscroll", label: "Scroll with the middle button", hint: "Click the wheel and move the mouse.", pref: "general.autoScroll" }),
+      switchRow({ id: "access.osk", label: "Show the touch keyboard when needed", pref: "ui.osk.enabled" }),
+      switchRow({ id: "access.refresh", label: "Ask before a page reloads or redirects itself", pref: "accessibility.blockautorefresh" })
+    ),
+  ];
+}
+
+// ---- media, beyond Nimbus's own switches ----
+
+export function mediaRows() {
+  return [
+    switchRow({ id: "media.drm", label: "Play protected video", hint: "Netflix and others. Nimbus gets the Widevine module from Google the first time a site asks.", aria: "Play DRM-controlled content", pref: "media.eme.enabled" }),
+    switchRow({ id: "media.pip", label: "Picture-in-picture button on videos", pref: "media.videocontrols.picture-in-picture.video-toggle.enabled" }),
+    switchRow({ id: "media.pipSwitch", label: "Pop a video out when you switch tabs", pref: "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled" }),
+    switchRow({ id: "media.keys", label: "Play and pause with media keys", hint: "On the keyboard or a headset.", pref: "media.hardwaremediakeys.enabled" }),
+  ];
+}

@@ -1,0 +1,13 @@
+[package]
+name = "nimbus-setup"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde_json = "1.0.154"
+tao = "0.38.0"
+windows-sys = { version = "0.61.2", features = ["Win32_UI_Shell", "Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_System_Com", "Win32_Graphics_Dwm", "Win32_System_Registry"] }
+wry = "0.58.1"
+
+[build-dependencies]
+embed-resource = "3.0.12"

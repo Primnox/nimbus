@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; img-src chrome: data:; style-src chrome: 'unsafe-inline'; script-src chrome:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Downloads</title>
+    <link rel="icon" href="chrome://browser/skin/downloads/downloads.svg" />
+    <link rel="stylesheet" href="chrome://browser/content/nimbus/pages.css" />
+    <link rel="stylesheet" href="chrome://browser/content/nimbus/downloads.css" />
+    <script type="module" src="chrome://browser/content/nimbus/downloads.mjs"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <h1>Downloads</h1>
+        <label class="search">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"></circle><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>
+          <span class="sr">Search downloads</span>
+          <input id="search" type="search" placeholder="Search downloads" autocomplete="off" />
+        </label>
+        <button id="open-folder" class="pill" type="button">Open folder</button>
+        <button id="clear" class="pill" type="button">Clear list</button>
+      </header>
+      <p id="private-note" class="note" hidden>Anyone using this device can see these files, even after you close every private window.</p>
+      <main id="groups"></main>
+      <div id="empty" class="empty glass" hidden>
+        <span class="empty-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 18 18"><path d="M9 3v8m-3.5-3.5L9 11l3.5-3.5M3.5 14.5h11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span>
+        <p id="empty-title" class="empty-title">No downloads yet</p>
+        <p id="empty-text" class="empty-text">Files you download show up here, with their progress.</p>
+      </div>
+      <footer class="foot">
+        <span id="where"></span>
+        <button id="settings" class="link" type="button">Download settings</button>
+      </footer>
+    </div>
+    <div id="menu" class="menu glass" role="menu" hidden></div>
+  </body>
+</html>
