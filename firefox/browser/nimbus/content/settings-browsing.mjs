@@ -7,8 +7,9 @@
 // pref Firefox's own settings page uses, so the two always agree.
 
 import { h, text, button, card, lead, switchRow, choiceRow, actionRow, dialogButton, openDialog, glyph, watch, whenForgotten, chromeWin, CLEAR } from "chrome://browser/content/nimbus/settings-ui.mjs";
-import { webContentLocales } from "moz-src:///intl/locale/webContentLocales.mjs";
 
+// Not a plain import: this page only takes those from chrome: addresses.
+const { webContentLocales } = ChromeUtils.importESModule("moz-src:///intl/locale/webContentLocales.mjs");
 const { NimbusSites, SHARE_PREF, putToSleep, sizeText } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusSites.sys.mjs");
 
 const d = document;
