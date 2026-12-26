@@ -1133,6 +1133,7 @@ var gNimbus = {
         return String(uri).startsWith("chrome://browser/content/nimbus/") ? "Nimbus" : pretty.call(this, uri);
       };
     }
+    this.previewMemory(tabs, document.querySelector("#tab-preview-panel .tab-preview-text-container"));
     const { PageThumbs } = ChromeUtils.importESModule("resource://gre/modules/PageThumbs.sys.mjs");
     if (!PageThumbs.nimbusPainted) {
       PageThumbs.nimbusPainted = true;
@@ -1146,6 +1147,32 @@ var gNimbus = {
         return capture.call(this, browser, canvas);
       };
     }
+  },
+
+  // Under the address, the card says how much memory the tab uses.
+  previewMemory(tabs, text) {
+    if (!text) {
+      return;
+    }
+    const { NimbusSites, sizeText } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusSites.sys.mjs");
+    const line = document.createElement("div");
+    line.className = "tab-preview-memory";
+    line.hidden = true;
+    text.append(line);
+    let shown = null;
+    tabs.addEventListener("TabHoverStart", async (e) => {
+      const tab = e.target;
+      if (shown !== tab) {
+        line.hidden = true;
+      }
+      shown = tab;
+      const use = await NimbusSites.ofTab(tab);
+      // The pointer may be on another tab by now.
+      if (shown === tab) {
+        line.textContent = use ? (use.asleep ? "Asleep" : `${sizeText(use.memory)} of memory`) : "";
+        line.hidden = !use;
+      }
+    });
   },
 
   // Draws the part of the painting that sits behind the top of a see-through

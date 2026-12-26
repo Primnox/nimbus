@@ -385,6 +385,27 @@ body {
 .memory-sites .btn {
   min-width: 88px;
 }
+/* A site's tabs, under its line and set in from it. */
+.row.slim.one-tab {
+  min-height: 40px;
+  padding: 2px 20px 2px 40px;
+}
+.one-tab .row-label {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.one-tab .row-text {
+  min-width: 0;
+}
+.one-tab .site-mem {
+  font-weight: 400;
+}
+.memory-total {
+  font-variant-numeric: tabular-nums;
+}
 .memory-sites .btn:disabled {
   opacity: 0.45;
   cursor: default;

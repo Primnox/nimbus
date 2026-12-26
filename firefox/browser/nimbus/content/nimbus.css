@@ -2322,3 +2322,10 @@
   --dialog-border-radius: 18px;
   --dialog-box-shadow: 0 24px 60px -20px rgba(40, 40, 30, 0.55);
 }
+
+/* How much memory a tab uses, in the card that shows when you point at it. */
+.tab-preview-memory {
+  margin-top: 2px;
+  color: var(--text-color-deemphasized);
+  font-variant-numeric: tabular-nums;
+}

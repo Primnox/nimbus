@@ -2,7 +2,7 @@
 
 Nimbus runs all tabs of one site in one process, so they share what the site's pages have in common. Settings shows each open site with its memory and can put its background tabs to sleep. This page covers what the feature does, how it works, what it costs and how to check it. The research behind it is in [cross-tab-memory-research.md](cross-tab-memory-research.md).
 
-Status: in the source since 2026-11-03 (commit `497393a`). It hasn't been seen working in a build yet; `tools/test-sites.js` checks it on the Windows build.
+Status: in the source since 2026-11-03 (commit `497393a`). Memory for each tab and sleeping by itself came with 1.0.13.
 
 ## What you see
 
@@ -11,11 +11,15 @@ Settings, Tabs, **Memory and speed** has a new switch:
 - **Tabs of the same site share memory.** It's on by default. Turning it off goes back to Firefox's behaviour, which gives a site up to 4 processes. The change applies to tabs opened afterwards; tabs already open stay in their processes until they're reopened or reloaded into a new one.
 - It replaces "Pages that can run at once". That row set `dom.ipc.processCount`, which with Fission only sizes the shared process for pages whose site can't be worked out. It never controlled how many processes a site used.
 
-Settings, Tabs, **Memory by site** is a new card:
+- **Put tabs to sleep when you haven't used them for** an hour, or another time from 15 minutes to 12 hours, or never. Besides the tabs the Sleep buttons leave awake (below), tabs on a call or sharing the screen, tabs still loading, and sites allowed to send notifications stay awake: a sleeping mail or chat tab couldn't tell you anything.
 
-- **What each line shows.** Each open site has a line with its tabs, the processes they run in, how many tabs are asleep, and the memory of those processes. The list is sorted by memory, refreshed every 5 seconds while Settings is in view, and stops at 12 sites.
-- **Where the memory figure comes from.** It's the one about:processes shows: commit size on Windows. A process that several sites share is split evenly between them, so nothing is counted twice.
-- **Sleep** puts the site's background tabs to sleep. They stay in the tab strip and load again when selected. These tabs stay awake:
+Settings, Tabs, **Memory by site and tab** is a new card:
+
+- **The first line** says how much memory Nimbus uses in all, and how much of it is the tabs'.
+- **What each line shows.** Each open site has a line with its tabs, the processes they run in, how many tabs are asleep, and their memory. Under a site with several tabs, each tab has a line of its own. The list is sorted by memory, refreshed every 5 seconds while Settings is in view, and stops at 12 sites and 10 tabs of a site.
+- **Where the figures come from.** Each tab's page is weighed in its own process: its scripts' data, its elements and its styles. What a process holds besides its pages, like the site's code and images, is split evenly between the tabs using it. So the tabs add up to what about:processes shows (commit size on Windows), and nothing is counted twice. A frame from another site, like an embedded video, counts for the tab it's in.
+- **Pointing at a tab** shows its memory in the card that opens.
+- **Sleep** puts one tab, a site's background tabs, or all of them to sleep. What's typed and how far the page is scrolled are saved first. They stay in the tab strip and load again when selected. These tabs stay awake:
   - the tab in view;
   - pinned tabs, split-view tabs and tabs playing sound or in picture-in-picture;
   - tabs that would ask before closing, such as a half-written form;
@@ -46,10 +50,10 @@ The HTTP cache, network connections, the GPU process and video decoding were alr
 - **Container tabs and private windows.** They have processes of their own, even for the same site, because those ids are part of the remote type.
 - **Pages that isolate themselves** (COOP+COEP) and sites with the JIT turned off. They get processes of their own too.
 
-**Memory by site** is `firefox/browser/nimbus/content/NimbusSites.sys.mjs`:
+**Memory by site and tab** is `firefox/browser/nimbus/content/NimbusSites.sys.mjs`:
 
-- `snapshot()` groups every tab in normal windows by site (`Services.eTLD.getBaseDomain`; an IP address or `localhost` is its own site). It finds each awake tab's process (`currentWindowGlobal.osPid`) and adds up those processes' memory from `ChromeUtils.requestProcInfo()`. A tab with no `linkedPanel` is asleep.
-- `sleep(site)` calls `gBrowser.discardBrowser` for each background tab that `canSleep` allows. That's the call Firefox's own `TabUnloader` uses.
+- `usage()` groups every tab in normal windows by site (`Services.eTLD.getBaseDomain`; an IP address or `localhost` is its own site). It weighs each awake tab's pages with `nsIMemoryReporterManager.sizeOfTab`, through a small actor in the page's process (`NimbusMemoryChild`), and divides the processes' memory from `ChromeUtils.requestProcInfo()` between them. A page's weight is kept for 30 seconds, because weighing a big page takes a moment. A tab with no `linkedPanel` is asleep.
+- `putToSleep(tab)` calls `gBrowser.prepareDiscardBrowser`, which saves the tab's state, and then `gBrowser.discardBrowser`, the way Firefox's own `TabUnloader` does. `sleep(site)` does that for each background tab that `canSleep` allows, and `NimbusTabCleanup.doze()` once a minute for the tabs that have gone unused long enough.
 - `group()` and `canSleep()` are plain functions, so they can be checked without a browser.
 
 The card is `sitesCard()` in `settings-browsing.mjs`, styled by `.memory-sites` and `.site-mem` in `settings.css`.
@@ -98,7 +102,5 @@ These figures are from Chromium 153, not from Nimbus. Nimbus couldn't run where 
 
 These are from the research, in order:
 
-1. **Sleep idle tabs on their own**, for example after a set time in the background. This was the biggest saving measured. `NimbusTabCleanup` closes idle tabs today; sleeping keeps them.
-2. **Free memory when a tab goes to the background:** `dom.memory.memory_pressure_on_background`. In the Chromium tests, a memory-pressure signal freed 15–24% in three of the four cases, and little in the chat app's shared process, which was already low.
-3. **Unload earlier on Windows.** Firefox unloads tabs only when less than 200 MB of commit space is left (`browser.low_commit_space_threshold_mb`).
-4. **Set the per-site limit from installed RAM**, as Chrome does. For example, 1 on small machines and 2 on large ones.
+1. **Free memory when a tab goes to the background:** `dom.memory.memory_pressure_on_background`. In the Chromium tests, a memory-pressure signal freed 15–24% in three of the four cases, and little in the chat app's shared process, which was already low.
+2. **Set the per-site limit from installed RAM**, as Chrome does. For example, 1 on small machines and 2 on large ones.

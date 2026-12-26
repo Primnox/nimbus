@@ -2,16 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Sites and the memory they use. Groups every open tab by site, finds the
-// processes its pages run in and adds up their memory, the figure
-// about:processes shows. Tabs of one site share a process when
-// dom.ipc.processCount.webIsolated is 1, Nimbus's default, so a site's memory
-// is mostly one process however many of its tabs are open. Private windows
-// are left out: their sites never show in a normal window.
+// Sites, their tabs and the memory they use. Each tab's page is weighed in its
+// own process (NimbusMemoryChild), and what a process holds besides its pages,
+// like the site's code, styles and images, is split evenly between the tabs
+// using it, so the tabs add up to what about:processes shows. Tabs of one site
+// share a process when dom.ipc.processCount.webIsolated is 1, Nimbus's default.
+// Private windows are left out: their sites never show in a normal window.
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
 export const SHARE_PREF = "dom.ipc.processCount.webIsolated";
@@ -48,93 +49,173 @@ export function canSleep(tab) {
   );
 }
 
-// Groups tabs by site and adds up the memory of the processes they use. A
-// process that several sites' tabs use (the shared "web" process, for pages
-// whose site couldn't be worked out) is split evenly between them, so no
-// memory is counted twice.
-//   tabs:  [{ site, asleep, pid, sleepable }]
+// Divides the processes' memory between the tabs and groups the tabs by site.
+// A tab gets what its own pages weigh, plus an even share of the rest of each
+// process it uses.
+//   tabs:  [{ site, title, asleep, sleepable, pid, own }], own a Map from each
+//          process the tab has pages in to what they weigh there, in bytes
 //   procs: [{ pid, memory }]
 export function group(tabs, procs) {
-  const memory = new Map(procs.map((p) => [p.pid, p.memory]));
-  const sitesOfPid = new Map();
+  const processes = new Map(procs.map((p) => [p.pid, { memory: p.memory, own: 0, tabs: 0 }]));
+  for (const t of tabs) {
+    for (const [pid, bytes] of t.own) {
+      const p = processes.get(pid);
+      if (p) {
+        p.own += bytes;
+        p.tabs++;
+      }
+    }
+  }
   const sites = new Map();
   for (const t of tabs) {
     if (!t.site) {
       continue;
     }
-    let s = sites.get(t.site);
-    if (!s) {
-      s = { site: t.site, tabs: 0, asleep: 0, sleepable: 0, pids: new Set() };
-      sites.set(t.site, s);
-    }
-    s.tabs++;
-    if (t.asleep) {
-      s.asleep++;
-    } else if (t.pid && memory.has(t.pid)) {
-      s.pids.add(t.pid);
-      if (!sitesOfPid.has(t.pid)) {
-        sitesOfPid.set(t.pid, new Set());
+    let memory = 0;
+    for (const [pid, bytes] of t.own) {
+      const p = processes.get(pid);
+      if (p) {
+        memory += p.own > p.memory ? (bytes / p.own) * p.memory : bytes + (p.memory - p.own) / p.tabs;
       }
-      sitesOfPid.get(t.pid).add(t.site);
     }
-    if (t.sleepable) {
-      s.sleepable++;
+    if (!sites.has(t.site)) {
+      sites.set(t.site, { site: t.site, tabs: 0, asleep: 0, sleepable: 0, pids: new Set(), memory: 0, list: [] });
     }
+    const s = sites.get(t.site);
+    s.tabs++;
+    s.asleep += t.asleep ? 1 : 0;
+    s.sleepable += t.sleepable ? 1 : 0;
+    s.memory += memory;
+    if (processes.has(t.pid)) {
+      s.pids.add(t.pid);
+    }
+    s.list.push({ tab: t.tab, title: t.title, asleep: t.asleep, sleepable: t.sleepable, memory: Math.round(memory) });
   }
   return [...sites.values()]
-    .map((s) => ({
-      site: s.site,
-      tabs: s.tabs,
-      asleep: s.asleep,
-      sleepable: s.sleepable,
-      processes: s.pids.size,
-      memory: Math.round([...s.pids].reduce((n, pid) => n + memory.get(pid) / sitesOfPid.get(pid).size, 0)),
-    }))
+    .map(({ pids, ...s }) => ({ ...s, processes: pids.size, memory: Math.round(s.memory), list: s.list.sort((a, b) => b.memory - a.memory) }))
     .sort((a, b) => b.memory - a.memory || b.tabs - a.tabs || a.site.localeCompare(b.site));
 }
 
-function* windows() {
+const MB = 1024 * 1024;
+
+export function sizeText(bytes) {
+  return bytes >= 1024 * MB ? `${(bytes / (1024 * MB)).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / MB))} MB`;
+}
+
+function* tabsToList() {
   for (const win of Services.wm.getEnumerator("navigator:browser")) {
     if (!win.closed && win.gBrowser && !lazy.PrivateBrowsingUtils.isWindowPrivate(win)) {
-      yield win;
+      yield* win.gBrowser.tabs;
     }
   }
 }
 
-function describe(tab) {
+// Weighing walks through everything a page holds, which on a big one takes a
+// moment, so a weight is good for half a minute. A page too busy to answer
+// counts as nothing of its own and still gets its share of the process.
+const weights = new WeakMap();
+const FRESH = 30_000;
+const PATIENCE = 2000;
+
+async function weigh(page) {
+  const known = weights.get(page);
+  if (known && Date.now() - known.at < FRESH) {
+    return known.bytes;
+  }
+  let bytes = 0;
+  try {
+    bytes = (await Promise.race([page.getActor("NimbusMemory").sendQuery("Nimbus:Weigh"), new Promise((r) => lazy.setTimeout(r, PATIENCE, 0))])) || 0;
+  } catch {
+    // Not a web page, or gone in the meantime.
+  }
+  weights.set(page, { at: Date.now(), bytes });
+  return bytes;
+}
+
+async function describe(tab) {
   const browser = tab.linkedBrowser;
   const asleep = !tab.linkedPanel;
+  const own = new Map();
   let pid = 0;
-  if (!asleep && browser && browser.isRemoteBrowser) {
-    pid = browser.browsingContext?.currentWindowGlobal?.osPid || 0;
+  if (!asleep && browser && browser.isRemoteBrowser && browser.browsingContext) {
+    pid = browser.browsingContext.currentWindowGlobal?.osPid || 0;
+    // The page itself, and each frame that runs in another process than the
+    // page around it, like an embedded video.
+    const roots = browser.browsingContext
+      .getAllBrowsingContextsInSubtree()
+      .filter((c) => c.currentWindowGlobal?.osPid > 0 && c.currentWindowGlobal.osPid !== c.parent?.currentWindowGlobal?.osPid)
+      .map((c) => c.currentWindowGlobal);
+    await Promise.all(
+      roots.map(async (page) => {
+        const { osPid } = page;
+        const bytes = await weigh(page);
+        own.set(osPid, (own.get(osPid) || 0) + bytes);
+      })
+    );
   }
-  return { site: siteOf(browser && browser.currentURI), asleep, pid, sleepable: canSleep(tab) };
+  return { tab, title: tab.label, site: siteOf(browser && browser.currentURI), asleep, sleepable: canSleep(tab), pid, own };
+}
+
+let registered = false;
+
+async function measure(tabs) {
+  if (!registered) {
+    registered = true;
+    ChromeUtils.registerWindowActor("NimbusMemory", {
+      child: { esModuleURI: "chrome://browser/content/nimbus/NimbusMemoryChild.sys.mjs" },
+      matches: ["http://*/*", "https://*/*"],
+      allFrames: true,
+      safeForUntrustedWebProcess: true,
+    });
+  }
+  const described = await Promise.all(tabs.map(describe));
+  const info = await ChromeUtils.requestProcInfo();
+  return { info, sites: group(described, info.children.map((c) => ({ pid: c.pid, memory: c.memory }))) };
+}
+
+// Puts a tab to sleep: the page goes, the tab stays and loads again when
+// selected. What's typed and how far the page is scrolled are saved first.
+// Returns whether it went.
+export async function putToSleep(tab) {
+  const { gBrowser } = tab.ownerDocument.defaultView;
+  try {
+    await gBrowser.prepareDiscardBrowser(tab);
+  } catch {}
+  // It may have been selected or closed while that ran.
+  return canSleep(tab) && gBrowser.discardBrowser(tab);
 }
 
 export const NimbusSites = {
-  // Every open site in normal windows, most memory first.
+  // Every open site in normal windows, most memory first, each with its tabs.
   async snapshot() {
-    const tabs = [];
-    for (const win of windows()) {
-      for (const tab of win.gBrowser.tabs) {
-        tabs.push(describe(tab));
-      }
-    }
-    const info = await ChromeUtils.requestProcInfo();
-    return group(tabs, info.children.map((c) => ({ pid: c.pid, memory: c.memory })));
+    return (await this.usage()).sites;
   },
 
-  // Puts the site's background tabs to sleep. They stay in the tab strip and
-  // load again when selected. Returns how many went to sleep.
-  sleep(site) {
-    let n = 0;
-    for (const win of windows()) {
-      for (const tab of win.gBrowser.tabs) {
-        if (canSleep(tab) && siteOf(tab.linkedBrowser.currentURI) === site && win.gBrowser.discardBrowser(tab)) {
-          n++;
-        }
-      }
+  // The same, with all the memory Nimbus uses and how much of it is the tabs'.
+  async usage() {
+    const { info, sites } = await measure([...tabsToList()]);
+    return {
+      sites,
+      total: info.memory + info.children.reduce((n, c) => n + c.memory, 0),
+      tabs: sites.reduce((n, s) => n + s.memory, 0),
+    };
+  },
+
+  // What one tab uses, or null when it isn't a web page. Only the tabs of its
+  // site are weighed, the ones it shares a process with.
+  async ofTab(tab) {
+    const site = siteOf(tab.linkedBrowser?.currentURI);
+    if (!site) {
+      return null;
     }
-    return n;
+    const { sites } = await measure([...new Set([tab, ...tabsToList()])].filter((t) => siteOf(t.linkedBrowser?.currentURI) === site));
+    return sites[0]?.list.find((t) => t.tab === tab) || null;
+  },
+
+  // Puts the background tabs of a site to sleep, or of every site. Returns how
+  // many went.
+  async sleep(site = null) {
+    const tabs = [...tabsToList()].filter((t) => canSleep(t) && (!site || siteOf(t.linkedBrowser.currentURI) === site));
+    return (await Promise.all(tabs.map(putToSleep))).filter(Boolean).length;
   },
 };

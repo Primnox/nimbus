@@ -8,7 +8,7 @@
 
 import { h, text, button, card, lead, switchRow, choiceRow, actionRow, dialogButton, openDialog, glyph, watch, whenForgotten, chromeWin, CLEAR } from "chrome://browser/content/nimbus/settings-ui.mjs";
 
-const { NimbusSites, SHARE_PREF } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusSites.sys.mjs");
+const { NimbusSites, SHARE_PREF, putToSleep, sizeText } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusSites.sys.mjs");
 
 const d = document;
 const DIALOGS = "chrome://browser/content/preferences/dialogs/";
@@ -156,6 +156,19 @@ export function tabsCards({ cleanupRow, prefRow }) {
     containersCard(),
     card(
       "Memory and speed",
+      choiceRow({
+        id: "perf.sleep",
+        label: "Put tabs to sleep when you haven't used them for",
+        hint: "A sleeping tab gives its memory back and loads again when you select it. Pinned tabs, tabs playing sound or on a call, half-written forms and sites that send you notifications stay awake.",
+        options: [
+          [0, "Never"],
+          [15, "15 minutes"],
+          [30, "30 minutes"],
+          [60, "An hour"],
+          [180, "3 hours"],
+          [720, "12 hours"],
+        ].map(([value, label]) => ({ value, label, prefs: { "nimbus.tabs.sleepMinutes": value } })),
+      }),
       prefRow("Put tabs to sleep when memory runs low", "Sleeping tabs reload when you return to them.", "browser.tabs.unloadOnLowMemory", true),
       // Firefox runs each site's tabs in up to 4 processes of their own, each
       // with its own copy of the site's code, styles, fonts and images. One
@@ -183,23 +196,31 @@ export function tabsCards({ cleanupRow, prefRow }) {
   ];
 }
 
-// ---- memory by site ----
-
-const MB = 1024 * 1024;
-
-function sizeOf(bytes) {
-  return bytes >= 1024 * MB ? `${(bytes / (1024 * MB)).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / MB))} MB`;
-}
+// ---- memory by site and tab ----
 
 function plural(n, one, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-// Each open site with its tabs, its processes and their memory, redrawn every
-// few seconds while Settings is in view. A site's background tabs can be put
-// to sleep from here; they load again when selected.
+// All the memory Nimbus uses, then each open site and each of its tabs with
+// theirs, redrawn every few seconds while Settings is in view. Background tabs
+// can be put to sleep from here, one, a site's or all; they load again when
+// selected.
+const MOST_SITES = 12;
+const MOST_TABS = 10;
+
 function sitesCard() {
   const list = h(d, "div", { class: "site-list memory-sites" });
+  const total = h(d, "span", { class: "row-label memory-total" });
+  const split = h(d, "span", { class: "row-hint" });
+  // Runs, then shows the result; a process takes a moment to give its memory back.
+  const then = async (sleep) => {
+    await sleep;
+    draw();
+    setTimeout(draw, 1500);
+  };
+  const all = button("Sleep all", () => then(NimbusSites.sleep()));
+  const line = (site, name, about, memory, sleep) => h(d, "div", { class: `row slim${site ? "" : " one-tab"}`, ...(site ? { "data-site": site } : {}) }, text(name, about), h(d, "span", { class: "site-mem", text: memory }), sleep);
   let drawing = false;
   const draw = async () => {
     if (drawing) {
@@ -207,13 +228,19 @@ function sitesCard() {
     }
     drawing = true;
     try {
-      const sites = (await NimbusSites.snapshot()).slice(0, 12);
+      const usage = await NimbusSites.usage();
+      const sites = usage.sites.slice(0, MOST_SITES);
+      total.textContent = `Nimbus is using ${sizeText(usage.total)}`;
+      split.textContent = usage.tabs ? `${sizeText(usage.tabs)} for your tabs, ${sizeText(usage.total - usage.tabs)} for the browser itself.` : "";
+      const sleepable = usage.sites.reduce((n, s) => n + s.sleepable, 0);
+      all.disabled = !sleepable;
+      all.title = sleepable ? `Put ${plural(sleepable, "background tab")} to sleep` : "No background tabs can sleep";
       if (!sites.length) {
         list.replaceChildren(h(d, "div", { class: "row slim empty", text: "No sites are open." }));
         return;
       }
       list.replaceChildren(
-        ...sites.map((s) => {
+        ...sites.flatMap((s) => {
           const parts = [plural(s.tabs, "tab")];
           if (s.processes) {
             parts.push(plural(s.processes, "process", "processes"));
@@ -221,22 +248,22 @@ function sitesCard() {
           if (s.asleep) {
             parts.push(`${s.asleep} asleep`);
           }
-          const sleep = button(s.sleepable ? `Sleep ${s.sleepable}` : "Sleep", () => {
-            NimbusSites.sleep(s.site);
-            draw();
-            // A process takes a moment to give its memory back.
-            setTimeout(draw, 1500);
-          });
+          const sleep = button(s.sleepable ? `Sleep ${s.sleepable}` : "Sleep", () => then(NimbusSites.sleep(s.site)));
           sleep.disabled = !s.sleepable;
           sleep.title = s.sleepable ? `Put ${plural(s.sleepable, "background tab")} of ${s.site} to sleep` : "No background tabs of this site can sleep";
-          return h(
-            d,
-            "div",
-            { class: "row slim", "data-site": s.site },
-            text(s.site, parts.join(", ")),
-            h(d, "span", { class: "site-mem", text: s.processes ? sizeOf(s.memory) : "Asleep" }),
-            sleep
-          );
+          const rows = [line(s.site, s.site, parts.join(", "), s.processes ? sizeText(s.memory) : "Asleep", sleep)];
+          // The site's line says it all for a single tab.
+          if (s.tabs > 1) {
+            for (const t of s.list.slice(0, MOST_TABS)) {
+              const one = button("Sleep", () => then(putToSleep(t.tab)));
+              one.disabled = !t.sleepable;
+              rows.push(line(null, t.title, null, t.asleep ? "Asleep" : sizeText(t.memory), one));
+            }
+            if (s.list.length > MOST_TABS) {
+              rows.push(h(d, "div", { class: "row slim one-tab empty", text: `and ${plural(s.list.length - MOST_TABS, "more tab", "more tabs")}` }));
+            }
+          }
+          return rows;
         })
       );
     } finally {
@@ -247,8 +274,9 @@ function sitesCard() {
   whenForgotten(() => clearInterval(timer));
   draw();
   return card(
-    "Memory by site",
-    lead("Open sites, their tabs and the memory their pages use, as in about:processes. Sleeping a site's background tabs frees most of it, and they load again when you select them. Private windows aren't listed."),
+    "Memory by site and tab",
+    lead("What each open site and tab uses. Tabs of one site share its code, styles and images, and that part is split evenly between them. A sleeping tab gives its memory back and loads again when you select it. Private windows aren't listed."),
+    h(d, "div", { class: "row" }, h(d, "span", { class: "row-text" }, total, split), all),
     list
   );
 }

@@ -9,7 +9,9 @@ glass sidebar, over a watercolor painting that changes with the theme.
 - A notebook for pages to read later and quick notes
 - Split view, tab groups and built-in ad blocking
 - One player for whatever is playing, in a tab or in another app
-- Tabs of the same site share memory, and Settings shows memory by site
+- Tabs you haven't used for an hour go to sleep and give their memory back
+- Tabs of the same site share memory, and Settings shows what each site and tab
+  uses
 
 ## Download
 
@@ -88,7 +90,10 @@ throwaway profile in the temp folder.
 
 ```
 node tools/test-fullscreen.js
+node tools/test-adblock.js
 node tools/test-youtube-adblock.js
+node tools/test-sleep.js
+node tools/test-sites.js
 node tools/test-sidebar-overflow.js
 node tools/test-move-profiles.js
 ```
