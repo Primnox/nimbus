@@ -2125,6 +2125,8 @@
   #help_reportBrokenSite,
   #appMenu_help_reportBrokenSite,
   #protections-popup-report-broken-site-button,
+  #appMenu-report-broken-site-button,
+  .report-broken-site-item,
   toolbarseparator[observes="cmd_reportBrokenSite"],
   #helpSwitchDevice,
   #appMenu_helpSwitchDevice,

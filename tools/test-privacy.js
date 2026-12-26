@@ -44,10 +44,10 @@ const isReporting = (url) => {
     console.error('    servers: ' + [...new Set(hosts.map(([h]) => new URL(h).hostname))].join(' '));
 
     const state = await m.run(`const p = Services.prefs; let cr = null; try { const r = Services.appinfo.QueryInterface(Ci.nsICrashReporter); cr = { enabled: r.crashReporterEnabled, submit: r.crashReporterEnabled ? r.submitReports : null }; } catch (e) { cr = String(e); }
-      return { updater: AppConstants.MOZ_UPDATER, agent: !!AppConstants.MOZ_DEFAULT_BROWSER_AGENT, upload: p.getBoolPref('datareporting.healthreport.uploadEnabled'), submission: p.getBoolPref('datareporting.policy.dataSubmissionEnabled'), studies: p.getBoolPref('app.shield.optoutstudies.enabled'), normandy: p.getBoolPref('app.normandy.enabled'), crash: cr };`);
+      return { updater: AppConstants.MOZ_UPDATER, agent: !!AppConstants.MOZ_DEFAULT_BROWSER_AGENT, upload: p.getBoolPref('datareporting.healthreport.uploadEnabled'), submission: p.getBoolPref('datareporting.policy.dataSubmissionEnabled'), studies: p.getBoolPref('app.shield.optoutstudies.enabled'), rollouts: p.getBoolPref('nimbus.rollouts.enabled'), crash: cr };`);
     check("Firefox's own updater is gone", state.updater === false, JSON.stringify(state));
     check('the default browser agent is gone', state.agent === false);
-    check('usage reporting, studies and experiments are off', !state.upload && !state.submission && !state.studies && !state.normandy);
+    check('usage reporting, studies and experiments are off', !state.upload && !state.submission && !state.studies && !state.rollouts);
     check('the crash reporter will not send reports by itself', state.crash && state.crash.submit === false, JSON.stringify(state.crash));
 
     // Nimbus's own updater still answers.

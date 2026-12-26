@@ -67,11 +67,11 @@ const visible = (sel) => `(() => { const el = document.querySelector(${JSON.stri
       await m.screenshot(`D:/nimbus-fx/shots/builtin-container-${l}.png`);
     }
 
-    // No AI: every AI switch is off, the chatbot sidebar won't open (from code
+    // No AI: every AI switch is off, also one a new Firefox brings, the chatbot sidebar won't open (from code
     // or from what its shortcut runs), and selected text has no "Ask an AI
     // chatbot" item.
-    const ai = await m.run(`const p = Services.prefs; return { chat: p.getBoolPref('browser.ml.chat.enabled'), chatbot: p.getStringPref('browser.ai.control.sidebarChatbot'), smartWindow: p.getStringPref('browser.ai.control.smartWindow'), preview: p.getBoolPref('browser.ml.linkPreview.enabled'), smartGroups: p.getBoolPref('browser.tabs.groups.smart.enabled'), extensions: p.getBoolPref('extensions.ml.enabled') };`);
-    check('every AI feature is switched off', !ai.chat && ai.chatbot === 'blocked' && ai.smartWindow === 'blocked' && !ai.preview && !ai.smartGroups && !ai.extensions, JSON.stringify(ai));
+    const ai = await m.run(`const p = Services.prefs; return { chat: p.getBoolPref('browser.ml.chat.enabled'), chatbot: p.getStringPref('browser.ai.control.sidebarChatbot'), smartWindow: p.getStringPref('browser.ai.control.smartWindow'), preview: p.getBoolPref('browser.ml.linkPreview.enabled'), smartGroups: p.getBoolPref('browser.tabs.groups.smart.enabled'), widgets: p.getBoolPref('extensions.widgets.generated.enabled'), toolbar: p.getBoolPref('browser.smartwindow.actionsToolbar.enabled'), open: p.getChildList('browser.ai.control.').filter((n) => !/\\.(default|translations)$/.test(n) && p.getStringPref(n) !== 'blocked') };`);
+    check('every AI feature is switched off', !ai.chat && ai.chatbot === 'blocked' && ai.smartWindow === 'blocked' && !ai.preview && !ai.smartGroups && !ai.widgets && !ai.toolbar && ai.open.length === 0, JSON.stringify(ai));
     await m.runAsync(`const done = arguments[arguments.length - 1]; SidebarController.show('viewGenaiChatSidebar').then(() => done(true), () => done(false));`);
     await m.wait(800);
     await m.run(`try { SidebarController.toggle('viewGenaiChatSidebar'); } catch {}`);

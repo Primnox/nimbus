@@ -58,6 +58,9 @@ CHANGES = [
     # Onboarding: Nimbus isn't backed by the Mozilla Foundation.
     (f"{B}/newtab/onboarding.ftl", ", backed by the Mozilla Foundation. With your support, we’re working", ". We’re working", 2),
     # Settings and policies.
+    (f"{B}/aiFeatures.ftl", " For your privacy, Mozilla can’t access your widgets.", "", 1),
+    (f"{T}/firefoxlabs/features.ftl", " For your privacy, Mozilla can’t access your widgets.", "", 1),
+    (f"{B}/preferences/containers.ftl", "Example: blog.mozilla.org", "Example: blog.example.org", 1),
     (f"{B}/preferences/preferences.ftl", "Retrieve suggestions from Mozilla as you type", "Retrieve online suggestions as you type", 1),
     (f"{B}/preferences/connection.ftl", "Example: .mozilla.org,", "Example: .example.org,", 1),
     (f"{B}/policies/policies-descriptions.ftl", "Disable the Firefox Screenshots feature.", "Disable the Screenshots feature.", 1),
@@ -81,6 +84,8 @@ CHANGES = [
     # The uninstaller's last page; its checkbox opens Nimbus's issues page.
     ("browser/locales/en-US/installer/custom.ftl", "= Tell Mozilla why you uninstalled", "= Tell us why you uninstalled", 1),
     # Product names other features use.
+    (f"{T}/branding/brandings.ftl", "[sentence] Mozilla account", "[sentence] account", 1),
+    (f"{T}/branding/brandings.ftl", "*[title] Mozilla Account", "*[title] Account", 1),
     (f"{T}/branding/brandings.ftl", "= Firefox Enterprise", "= { -brand-short-name } for business", 1),
     (f"{T}/branding/brandings.ftl", "= Mozilla Monitor", "= Monitor", 1),
     (f"{T}/branding/brandings.ftl", "= Mozilla Thunderbird", "= Thunderbird", 1),

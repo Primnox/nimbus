@@ -39,7 +39,6 @@ pref("sidebar.main.tools", "");
 pref("sidebar.expandOnHover", false);
 pref("browser.toolbars.bookmarks.visibility", "never");
 pref("browser.tabs.inTitlebar", 1);
-pref("browser.compactmode.show", true);
 pref("browser.newtabpage.activity-stream.showSponsored", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 // No Pocket stories on Firefox's start page, in case a stock page is ever shown.
@@ -77,7 +76,7 @@ pref("browser.startup.homepage", "chrome://browser/content/nimbus/newtab.html");
 
 // No AI features: no chatbot sidebar or "Ask an AI chatbot" menus, no AI link
 // previews or tab group suggestions, no Smart Window, no AI image
-// descriptions in PDFs, no speech recognition, and no AI for extensions. Page
+// descriptions in PDFs, no speech recognition, and no made-up widgets. Page
 // translation stays; it runs on this computer.
 pref("browser.ai.control.sidebarChatbot", "blocked");
 pref("browser.ai.control.linkPreviewKeyPoints", "blocked");
@@ -96,7 +95,9 @@ pref("browser.tabs.groups.smart.enabled", false);
 pref("browser.tabs.groups.smart.userEnabled", false);
 pref("browser.smartwindow.enabled", false);
 pref("pdfjs.enableAltText", false);
-pref("extensions.ml.enabled", false);
+pref("browser.ai.control.generatedWidgets", "blocked");
+pref("extensions.widgets.generated.enabled", false);
+pref("browser.smartwindow.actionsToolbar.enabled", false);
 
 // No Firefox account, Sync, Relay or "More from Mozilla": the sign-in buttons
 // and promos, the Sync pane, the Mozilla products page in Settings and the
@@ -137,8 +138,8 @@ pref("toolkit.telemetry.bhrPing.enabled", false);
 pref("toolkit.coverage.opt-out", true);
 pref("toolkit.coverage.endpoint.base", "");
 pref("app.shield.optoutstudies.enabled", false);
-pref("app.normandy.enabled", false);
-pref("app.normandy.api_url", "");
+// Mozilla's own way to change settings from afar, which also starts with "nimbus".
+pref("nimbus.rollouts.enabled", false);
 pref("messaging-system.rsexperimentloader.enabled", false);
 pref("browser.ping-centre.telemetry", false);
 pref("browser.newtabpage.activity-stream.telemetry", false);

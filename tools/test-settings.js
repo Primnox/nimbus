@@ -213,7 +213,7 @@ async function dialogs(m) {
     return win.nimbusSettings.registry.dialogs.map((x) => [x.id, x.url, x.pane]);`);
   check('the page lists its dialog buttons', Array.isArray(found) && found.length >= 20, `${found && found.length}`);
   const urls = new Set(Array.isArray(found) ? found.map((f) => f[1]) : []);
-  for (const need of ['permissions.xhtml', 'certManager.xhtml', 'siteDataSettings.xhtml', 'sanitize_v2.xhtml', 'manageAddresses.xhtml', 'manageCreditCards.xhtml', 'fonts.xhtml', 'colors.xhtml', 'connection.xhtml', 'languages.xhtml', 'containers.xhtml', 'translations.xhtml', 'sitePermissions.xhtml', 'changemp.xhtml']) {
+  for (const need of ['permissions.xhtml', 'certManager.xhtml', 'siteDataSettings.xhtml', 'sanitize_v2.xhtml', 'manageAddresses.xhtml', 'manageCreditCards.xhtml', 'fonts.xhtml', 'colors.xhtml', 'connection.xhtml', 'containers.xhtml', 'sitePermissions.xhtml', 'changemp.xhtml']) {
     const has = [...urls].some((u) => u.endsWith(need)) || need === 'sitePermissions.xhtml';
     check(`there is a button for ${need}`, has);
   }
@@ -341,6 +341,25 @@ async function custom(m) {
     await wait(300);
     out.langs.push(Services.prefs.getStringPref('intl.accept_languages'));
 
+    // Adding one puts it first, and it's no longer offered.
+    const adding = doc.querySelector('[data-setting="languages.add"]');
+    adding.querySelector('select').value = 'fr';
+    adding.querySelector('button').click();
+    await wait(300);
+    out.langs.push(Services.prefs.getStringPref('intl.accept_languages'), [...adding.querySelectorAll('option')].filter((o) => o.value === 'fr').length, adding.querySelectorAll('option').length);
+    // What the translation panel was told to leave alone, and taking it back.
+    const never = () => [...doc.querySelectorAll('.never-translated .row-label')].map((x) => x.textContent).join();
+    const { TranslationsParent } = ChromeUtils.importESModule('resource://gre/actors/TranslationsParent.sys.mjs');
+    TranslationsParent.toggleNeverTranslateLanguagePref('de');
+    TranslationsParent.setNeverTranslateSiteByOrigin(true, 'https://example.com');
+    await wait(300);
+    out.never = [never()];
+    for (let i = 0; i < 2; i++) {
+      doc.querySelector('.never-translated .icon-btn').click();
+      await wait(200);
+      out.never.push(never());
+    }
+
     // Less motion writes both Windows' own switch and the painting's.
     win.nimbusSettings.show('accessibility');
     const less = doc.querySelector('[data-setting="access.motion"] .switch');
@@ -382,6 +401,8 @@ async function custom(m) {
   check('tracking protection writes the level; Custom shows its own card, the others hide it', r && r.strict === 'strict' && r.customCard === true && r.standard[0] === 'standard' && r.standard[1] === true, JSON.stringify(r && [r.strict, r.customCard, r.standard]));
   check('cookies and site data say how much and across how many sites', r && /across/.test(r.stored), JSON.stringify(r && r.stored));
   check('before anything is set, the website languages show the default by name, whatever language the PC has', r && r.defaultLanguage && /^[A-Z][a-z]+( \(.+\))?$/.test(r.defaultLanguage[0]), JSON.stringify(r && r.defaultLanguage));
+  check('a language can be added, first in the list', r && r.langs && r.langs[3] === 'fr, hi, en' && r.langs[4] === 0 && r.langs[5] > 50, JSON.stringify(r && r.langs));
+  check("languages and sites that are never translated are listed, and can be taken off", r && r.never && r.never[0] === 'German,example.com' && r.never[1] === 'example.com' && r.never[2] === '', JSON.stringify(r && r.never));
   check('website languages list, reorder with Alt+Up and remove', r && r.langs && r.langs[0] === 'en-US,en,hi' && r.langs[1] === 'en-US, hi, en' && r.langs[2] === 'hi, en', JSON.stringify(r && r.langs));
   check('Less motion sets the reduced-motion pref and stills the painting, and undoes both', r && r.motion && r.motion[0] === 1 && r.motion[1] === false && r.motionOff[0] === false && r.motionOff[1] === true, JSON.stringify(r && [r.motion, r.motionOff]));
   check('a kind of file stores what Nimbus does with it, in the handler service', r && r.pdf && r.pdf[0] === true && r.pdf[1] === false && r.kinds >= 4, JSON.stringify(r && [r.pdf, r.kinds]));

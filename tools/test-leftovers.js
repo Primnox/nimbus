@@ -338,7 +338,7 @@ async function menus(m) {
       await wait(600);
     }
     PanelUI.hide();
-    const gone = ['appMenu_help_reportBrokenSite', 'appMenu_feedbackPage', 'appMenu-nova-switch-device-promo'].map((id) => [id, !!document.getElementById(id), document.getElementById(id) ? !shown(document.getElementById(id), document.documentElement) : null]);
+    const gone = ['appMenu-report-broken-site-button', 'appMenu_feedbackPage', 'appMenu-nova-switch-device-promo'].map((id) => [id, !!document.getElementById(id), document.getElementById(id) ? !shown(document.getElementById(id), document.documentElement) : null]);
     return { found, seen, gone };`);
   const burgerLeft = burger && burger.found ? Object.values(burger.found).flat() : ['no result'];
   check('the hamburger and its Help, History, Bookmarks and More Tools views have none of them', burgerLeft.length === 0, JSON.stringify(burger && burger.found));

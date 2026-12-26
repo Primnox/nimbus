@@ -18,7 +18,7 @@ BEGIN
       VALUE "FileDescription", "Nimbus Setup"
       VALUE "FileVersion", "@VERSION@"
       VALUE "InternalName", "nimbus-setup"
-      VALUE "LegalCopyright", "\251 Primnox and contributors; available under the MPL 2 license."
+      VALUE "LegalCopyright", L"\x00A9 Primnox and contributors; available under the MPL 2 license."
       VALUE "LegalTrademarks", "Nimbus is a trademark of Primnox."
       VALUE "OriginalFilename", "Primnox-Nimbus-Setup.exe"
       VALUE "ProductName", "Nimbus"

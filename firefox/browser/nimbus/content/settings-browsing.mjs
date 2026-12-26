@@ -7,6 +7,7 @@
 // pref Firefox's own settings page uses, so the two always agree.
 
 import { h, text, button, card, lead, switchRow, choiceRow, actionRow, dialogButton, openDialog, glyph, watch, whenForgotten, chromeWin, CLEAR } from "chrome://browser/content/nimbus/settings-ui.mjs";
+import { webContentLocales } from "moz-src:///intl/locale/webContentLocales.mjs";
 
 const { NimbusSites, SHARE_PREF, putToSleep, sizeText } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusSites.sys.mjs");
 
@@ -364,6 +365,48 @@ function websiteLanguages() {
   return ol;
 }
 
+// Any of the languages Firefox knows websites by.
+function addLanguageRow() {
+  const select = h(d, "select", { class: "select", "aria-label": "Language to add" });
+  const add = button("Add", () => saveLanguages([select.value, ...acceptedLanguages()]));
+  const draw = () => {
+    const have = new Set(acceptedLanguages().map((x) => x.toLowerCase()));
+    const names = webContentLocales.filter((code) => !have.has(code.toLowerCase())).map((code) => [code, languageName(code)]);
+    names.sort((a, b) => a[1].localeCompare(b[1]));
+    select.replaceChildren(...names.map(([value, name]) => h(d, "option", { value, text: name })));
+  };
+  watch(["intl.accept_languages"], draw);
+  draw();
+  const row = h(d, "div", { class: "row" }, text("Add a language", "It goes first in the list."), select, add);
+  row.dataset.setting = "languages.add";
+  return row;
+}
+
+// The languages and sites the translation panel was told to leave alone, each
+// with a way to take that back.
+function neverTranslated() {
+  const { TranslationsParent } = ChromeUtils.importESModule("resource://gre/actors/TranslationsParent.sys.mjs");
+  const label = text("Never translated", "Nothing yet. The translation panel's menu can leave out a language or a site.");
+  const list = h(d, "div", { class: "site-list never-translated" });
+  const line = (name, undo) => {
+    const again = `Offer to translate ${name} again`;
+    return h(d, "div", { class: "row slim" }, text(name), h(d, "button", { class: "icon-btn", title: again, "aria-label": again, onclick: undo }, glyph("x")));
+  };
+  const draw = () => {
+    const lines = [
+      ...[...TranslationsParent.getNeverTranslateLanguages()].map((code) => line(languageName(code), () => TranslationsParent.toggleNeverTranslateLanguagePref(code))),
+      ...TranslationsParent.listNeverTranslateSites().map((origin) => line(origin.replace(/^https?:\/\//, ""), () => TranslationsParent.setNeverTranslateSiteByOrigin(false, origin))),
+    ];
+    list.replaceChildren(...lines);
+    label.querySelector(".row-hint").toggleAttribute("data-gone", lines.length > 0);
+  };
+  watch(["browser.translations.neverTranslateLanguages"], draw);
+  Services.obs.addObserver(draw, "perm-changed");
+  whenForgotten(() => Services.obs.removeObserver(draw, "perm-changed"));
+  draw();
+  return [h(d, "div", { class: "row" }, label), list];
+}
+
 // The languages Nimbus's own menus can use: the ones installed.
 function interfaceLanguageRow() {
   const available = [...Services.locale.availableLocales];
@@ -396,7 +439,7 @@ export function languagesCards() {
       "Languages for websites",
       lead("Sites that have several use the first one they offer. Drag to reorder."),
       websiteLanguages(),
-      actionRow({ id: "languages.add", buttons: [dialogButton("Add a language", `${DIALOGS}languages.xhtml`)] })
+      addLanguageRow()
     ),
     card(
       "Dates and numbers",
@@ -419,7 +462,7 @@ export function languagesCards() {
         hint: "Translation happens on this PC; pages aren't sent anywhere. Each language's model is downloaded once.",
         pref: "browser.translations.automaticallyPopup",
       }),
-      actionRow({ label: "Languages never to translate", buttons: [dialogButton("Manage", `${DIALOGS}translations.xhtml`)] })
+      ...neverTranslated()
     ),
   ];
 }
