@@ -5,16 +5,26 @@
 // Runs in the page's process. As a page starts, it holds the page's parsing
 // until the lists' scriptlets for the site have run in it, so they act before
 // any of the page's own scripts: on YouTube they strip the ads out of the
-// player's data and keep the site from noticing. Once the page has loaded, it
-// tells the parent which classes and ids the page uses and applies the hiding
-// rules it sends back.
+// player's data and keep the site from noticing. The hiding rules that hold for
+// the whole site go in at the same time, so ad boxes never flash up. Then it
+// tells the parent which classes, ids and links the page uses, and goes on
+// doing so for what the page adds later, and applies the rules it sends back.
 
+// The most names the parent takes in one message.
 const LIMIT = 4000;
+// How long additions to the page gather before they're looked at.
+const PAUSE = 250;
+// Past this many waiting elements it's cheaper to look at the page again.
+const MAX_WAITING = 1000;
+// A page that makes up names without end is only asked about this many.
+const MAX_SEEN = 30_000;
+const NAMED = "[id], [class], a[href]";
 
 // Compiled scriptlets, by their code, for this process. Pages of one site
-// get the same code, so they share the compiled copy.
+// get the same code, so they share the compiled copy. YouTube's is a quarter of
+// a megabyte and a process holds one site, so a few are enough.
 const compiled = new Map();
-const COMPILED_MAX = 32;
+const COMPILED_MAX = 6;
 
 function state() {
   try {
@@ -55,32 +65,40 @@ function compile(code) {
 
 export class NimbusAdblockChild extends JSWindowActorChild {
   handleEvent(event) {
-    if (event.type === "DOMDocElementInserted") {
-      this.scriptlets(event.target);
+    const win = this.contentWindow;
+    const doc = this.document;
+    if (!win || !doc || !/^https?:/.test(doc.URL) || !blockingOn(win)) {
       return;
     }
-    if (event.type === "DOMContentLoaded") {
-      this.cosmetics();
+    if (event.type === "DOMDocElementInserted" && event.target === doc) {
+      this.start(win, doc);
+    } else if (event.type === "DOMContentLoaded" && event.target === doc) {
+      this.follow(win, doc);
     }
   }
 
-  scriptlets(doc) {
-    const win = this.contentWindow;
-    if (!win || doc !== this.document || !/^https?:/.test(doc.URL) || !blockingOn(win)) {
-      return;
-    }
+  // The page is gone, and what belonged to it can't be reached any more.
+  didDestroy() {
+    this.observer = null;
+    this.waiting = null;
+  }
+
+  start(win, doc) {
     const url = doc.URL;
     const run = (async () => {
-      const code = await this.sendQuery("Nimbus:Scriptlets", { url });
-      if (!code) {
+      const found = await this.sendQuery("Nimbus:Start", { url });
+      if (!found) {
         return;
       }
-      const script = await compile(code);
+      const script = found.code && (await compile(found.code));
       // The page may have gone while the code was on its way.
       if (this.contentWindow !== win || this.document !== doc) {
         return;
       }
-      script.executeInGlobal(win, { reportExceptions: false });
+      if (script) {
+        script.executeInGlobal(win, { reportExceptions: false });
+      }
+      this.hide(found.styles);
     })().catch((e) => {
       if (e && e.name !== "AbortError") {
         console.error("Nimbus: scriptlets failed", e);
@@ -91,39 +109,104 @@ export class NimbusAdblockChild extends JSWindowActorChild {
     } catch {}
   }
 
-  async cosmetics() {
-    const doc = this.document;
-    if (!doc || !doc.documentElement || !/^https?:/.test(doc.URL)) {
+  // As the browser's own rules, not the page's, so nothing the page says about
+  // its boxes wins over them.
+  hide(styles) {
+    if (!styles || !this.contentWindow) {
       return;
     }
-    const classes = new Set();
-    const ids = new Set();
-    const hrefs = new Set();
-    let seen = 0;
-    for (const el of doc.querySelectorAll("[id], [class], a[href]")) {
-      if (++seen > LIMIT) {
+    try {
+      this.contentWindow.windowUtils.loadSheetUsingURIString(`data:text/css;charset=utf-8,${encodeURIComponent(styles)}`, Ci.nsIDOMWindowUtils.USER_SHEET);
+    } catch {}
+  }
+
+  // Looks at the page as it is now, then at what's added or renamed in it.
+  follow(win, doc) {
+    if (this.observer) {
+      return;
+    }
+    this.seen = { classes: new Set(), ids: new Set(), hrefs: new Set() };
+    this.fresh = { classes: [], ids: [], hrefs: [] };
+    this.waiting = new Set();
+    this.look(doc.querySelectorAll(NAMED));
+    this.ask(doc.URL);
+    this.observer = new win.MutationObserver((records) => this.gather(win, doc, records));
+    this.observer.observe(doc, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "id"] });
+  }
+
+  gather(win, doc, records) {
+    if (!this.waiting) {
+      return;
+    }
+    for (const r of records) {
+      if (this.waiting.size > MAX_WAITING) {
         break;
       }
-      if (el.id) {
-        ids.add(el.id);
-      }
-      for (const c of el.classList) {
-        classes.add(c);
-      }
-      if (el.localName === "a" && hrefs.size < 600) {
-        hrefs.add(el.href);
+      if (r.type === "attributes") {
+        this.waiting.add(r.target);
+      } else {
+        for (const node of r.addedNodes) {
+          if (node.nodeType === 1) {
+            this.waiting.add(node);
+          }
+        }
       }
     }
-    let styles = "";
-    try {
-      styles = await this.sendQuery("Nimbus:Cosmetics", { url: doc.URL, classes: [...classes], ids: [...ids], hrefs: [...hrefs] });
-    } catch {
+    if (this.waiting.size && !this.timer) {
+      this.timer = win.setTimeout(() => {
+        this.timer = 0;
+        this.catchUp(doc);
+      }, PAUSE);
+    }
+  }
+
+  catchUp(doc) {
+    if (!this.waiting || this.document !== doc) {
       return;
     }
-    if (styles && this.contentWindow) {
+    const waiting = this.waiting;
+    this.waiting = new Set();
+    if (waiting.size > MAX_WAITING) {
+      this.look(doc.querySelectorAll(NAMED));
+    } else {
+      for (const el of waiting) {
+        this.look([el]);
+        this.look(el.querySelectorAll(NAMED));
+      }
+    }
+    this.ask(doc.URL);
+  }
+
+  // Notes the names the parent hasn't been asked about yet.
+  look(elements) {
+    const { classes, ids, hrefs } = this.seen;
+    const note = (kind, seen, name) => {
+      if (name && seen.size < MAX_SEEN && !seen.has(name)) {
+        seen.add(name);
+        this.fresh[kind].push(name);
+      }
+    };
+    for (const el of elements) {
+      note("ids", ids, el.id);
+      for (const c of el.classList) {
+        note("classes", classes, c);
+      }
+      if (el.localName === "a" && hrefs.size < 2000) {
+        note("hrefs", hrefs, el.href);
+      }
+    }
+  }
+
+  async ask(url) {
+    const { classes, ids, hrefs } = this.fresh;
+    while (classes.length || ids.length || hrefs.length) {
+      const names = { url, classes: classes.splice(0, LIMIT), ids: ids.splice(0, LIMIT), hrefs: hrefs.splice(0, LIMIT) };
       try {
-        this.contentWindow.windowUtils.loadSheetUsingURIString(`data:text/css;charset=utf-8,${encodeURIComponent(styles)}`, Ci.nsIDOMWindowUtils.AUTHOR_SHEET);
-      } catch {}
+        this.hide(await this.sendQuery("Nimbus:Cosmetics", names));
+      } catch {
+        // The page has gone.
+        return;
+      }
     }
   }
 }

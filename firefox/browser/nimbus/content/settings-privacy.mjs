@@ -9,6 +9,8 @@
 
 import { h, button, card, lead, switchRow, choiceRow, segmentRow, actionRow, dialogButton, dialogControl, openDialog, glyph, watch, whenForgotten, chromeWin } from "chrome://browser/content/nimbus/settings-ui.mjs";
 
+const { NimbusAdblock } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusAdblock.sys.mjs");
+
 const d = document;
 const DIALOGS = "chrome://browser/content/preferences/dialogs/";
 const PERMISSIONS = `${DIALOGS}permissions.xhtml`;
@@ -34,6 +36,35 @@ function exceptionCount(type) {
 }
 
 const sites = (n) => `${n} site${n === 1 ? "" : "s"}`;
+
+// How fresh the ad blocking lists are, and a way to fetch them now.
+function listsRow() {
+  const ago = () => {
+    const minutes = Math.round((Date.now() - NimbusAdblock.listsAt) / 60_000);
+    const [n, unit] = minutes < 60 ? [minutes, "minute"] : minutes < 48 * 60 ? [Math.round(minutes / 60), "hour"] : [Math.round(minutes / 1440), "day"];
+    return n < 1 ? "just now" : `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  };
+  const hint = () => {
+    if (!NimbusAdblock.enabled()) {
+      return "Ad blocking is off.";
+    }
+    if (NimbusAdblock.refreshing) {
+      return "Getting the newest lists…";
+    }
+    const have = NimbusAdblock.engine ? `Updated ${ago()}.` : "No lists yet, so ads aren't blocked.";
+    return NimbusAdblock.failures ? `${have} The lists couldn't be reached; Nimbus will try again by itself.` : `${have} Nimbus gets new ones every day.`;
+  };
+  const row = actionRow({ id: "privacy.ads.lists", label: "Ad blocking lists", hint, button: "Update now", onclick: () => NimbusAdblock.refresh(), watch: ["nimbus.adblock"] });
+  const redraw = () => {
+    row.querySelector("button").disabled = !NimbusAdblock.enabled() || !!NimbusAdblock.refreshing;
+    row.querySelector(".row-hint").textContent = hint();
+  };
+  watch(["nimbus.adblock"], redraw);
+  Services.obs.addObserver(redraw, "nimbus-adblock-lists");
+  whenForgotten(() => Services.obs.removeObserver(redraw, "nimbus-adblock-lists"));
+  redraw();
+  return row;
+}
 
 function protectionRows(allowedSites, adblockHint) {
   const customCard = card(
@@ -80,6 +111,7 @@ function protectionRows(allowedSites, adblockHint) {
     card(
       "Ads and trackers",
       switchRow({ id: "privacy.ads", label: "Block ads", hint: adblockHint, pref: "nimbus.adblock", default: true, watch: ["nimbus.adblock.count"] }),
+      listsRow(),
       allowedSites,
       segmentRow({
         id: "privacy.tracking",

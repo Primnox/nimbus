@@ -174,13 +174,16 @@ const check = (name, ok, info = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${n
     const list = handles.value || handles;
     await m.send('WebDriver:SwitchToWindow', { handle: list[list.length - 1] });
     const probe = (url) => m.runAsync(`const done = arguments[arguments.length - 1]; fetch(arguments[0], { mode: 'no-cors', cache: 'no-store' }).then(() => done('loaded'), () => done('blocked'));`, [url], 'content');
-    const ad = await probe('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js');
+    // One that is only ever stopped; scripts like Google's ad tag get a stand-in,
+    // which loads (test-adblock.js checks those).
+    const AD = 'https://googleads.g.doubleclick.net/pagead/id';
+    const ad = await probe(AD);
     const normal = await probe('https://www.iana.org/favicon.ico');
     check('ad request blocked', ad === 'blocked', ad);
     check('normal request loads', normal === 'loaded', normal);
     check('blocked count goes up', await m.runAsync(`const done = arguments[arguments.length - 1]; const { NimbusAdblock } = ChromeUtils.importESModule('chrome://browser/content/nimbus/NimbusAdblock.sys.mjs'); done(NimbusAdblock.count > 0);`));
     await m.runAsync(`const done = arguments[arguments.length - 1]; const { NimbusAdblock } = ChromeUtils.importESModule('chrome://browser/content/nimbus/NimbusAdblock.sys.mjs'); NimbusAdblock.setAllowed('example.com', true); done(true);`);
-    check('allowed site loads ads', (await probe('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js')) === 'loaded');
+    check('allowed site loads ads', (await probe(AD)) === 'loaded');
     await m.runAsync(`const done = arguments[arguments.length - 1]; const { NimbusAdblock } = ChromeUtils.importESModule('chrome://browser/content/nimbus/NimbusAdblock.sys.mjs'); NimbusAdblock.setAllowed('example.com', false); done(true);`);
     check('engine cached in the profile', await m.runAsync(`const done = arguments[arguments.length - 1]; IOUtils.exists(PathUtils.join(PathUtils.profileDir, 'nimbus-adblock.bin')).then(done);`));
     check('context menu item added', await run(`return !!document.getElementById('nimbus-context-allow-ads');`));

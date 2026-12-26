@@ -8,7 +8,7 @@ includes or builds on the following.
 | [Firefox](https://github.com/mozilla-firefox/firefox) (Mozilla and contributors) | built from the commit in `patches/BASE`, changed by `patches/firefox.patch` | MPL 2.0, with the third-party licenses listed in `about:license` |
 | [Ghostery adblocker](https://github.com/ghostery/adblocker) 2.20.3, with `@ghostery/adblocker-content`, `adblocker-extended-selectors` and `url-parser` (Ghostery GmbH) | bundled in `firefox/browser/nimbus/content/adblocker.bundle.mjs` | MPL 2.0 |
 | `@remusao/guess-url-type`, `small` and `smaz` (Rémi Berson) | in the same bundle | MPL 2.0 |
-| [tldts-experimental](https://github.com/remusao/tldts) 7.5.5 (Thomas Parisot, Rémi Berson) | in the same bundle | MIT, [licenses/tldts-experimental-MIT.txt](licenses/tldts-experimental-MIT.txt) |
+| [tldts-experimental](https://github.com/remusao/tldts) 7.6.10 (Thomas Parisot, Rémi Berson) | in the same bundle | MIT, [licenses/tldts-experimental-MIT.txt](licenses/tldts-experimental-MIT.txt) |
 | [parsel](https://github.com/LeaVerou/parsel) (Lea Verou) | in the same bundle, license text beside the code | MIT |
 | [Syne](https://gitlab.com/bonjour-monde/fonderie/syne-typeface) (The Syne Project Authors) | embedded in the wordmark SVGs | SIL OFL 1.1, [licenses/Syne-OFL-1.1.txt](licenses/Syne-OFL-1.1.txt) |
 | wry, tao, serde_json, windows-sys, embed-resource and their dependencies | Rust libraries of `setup/`, fetched by cargo (versions in `setup/Cargo.lock`) | MIT or Apache 2.0, as each states |

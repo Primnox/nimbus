@@ -18,7 +18,7 @@ const VIDEOS = ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.yout
     }
     console.log('engine ready:', ready);
     const count = await m.run(`const { NimbusAdblock } = ChromeUtils.importESModule('chrome://browser/content/nimbus/NimbusAdblock.sys.mjs');
-      return typeof NimbusAdblock.scriptlets === 'function' ? NimbusAdblock.scriptlets({ url: arguments[0] }, null).split('(function () {').length - 1 : 'no scriptlets method';`, [VIDEOS[0]]);
+      return NimbusAdblock.start({ url: arguments[0] }, null).code.split('(function () {').length - 1;`, [VIDEOS[0]]);
     console.log('scriptlets for a watch page:', count);
     await m.run(`
       window.__nimbusErrors = [];

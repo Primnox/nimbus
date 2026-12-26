@@ -6,27 +6,18 @@ import { NimbusAdblock } from "chrome://browser/content/nimbus/NimbusAdblock.sys
 
 export class NimbusAdblockParent extends JSWindowActorParent {
   receiveMessage(msg) {
-    if (!msg.data) {
-      return "";
-    }
-    if (msg.name === "Nimbus:Scriptlets") {
-      try {
-        return NimbusAdblock.scriptlets({ url: String(msg.data.url || "") }, this.browsingContext);
-      } catch (e) {
-        console.error("Nimbus: scriptlets failed", e);
-        return "";
-      }
-    }
-    if (msg.name !== "Nimbus:Cosmetics") {
-      return "";
-    }
-    const { url, classes, ids, hrefs } = msg.data;
+    const { url, classes, ids, hrefs } = msg.data || {};
     const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 4000) : []);
     try {
-      return NimbusAdblock.cosmetics({ url: String(url || ""), classes: list(classes), ids: list(ids), hrefs: list(hrefs) }, this.browsingContext);
+      if (msg.name === "Nimbus:Start") {
+        return NimbusAdblock.start({ url: String(url || "") }, this.browsingContext);
+      }
+      if (msg.name === "Nimbus:Cosmetics") {
+        return NimbusAdblock.cosmetics({ url: String(url || ""), classes: list(classes), ids: list(ids), hrefs: list(hrefs) }, this.browsingContext);
+      }
     } catch (e) {
-      console.error("Nimbus: cosmetic filters failed", e);
-      return "";
+      console.error(`Nimbus: ad blocking failed for a page (${msg.name})`, e);
     }
+    return null;
   }
 }

@@ -7,7 +7,9 @@ const os = require('node:os');
 const { spawn } = require('node:child_process');
 
 const OBJ_BIN = 'D:/nimbus-fx/obj/dist/bin';
-// NIMBUS_EXE points every test at another copy, such as an unpacked installer.
+// NIMBUS_EXE points every test at another copy, such as an unpacked installer,
+// and NIMBUS_PORT gives a test its own port, so several can run at once (with a
+// TEMP or TMPDIR each, where the throwaway profile goes).
 
 class Marionette {
   constructor(sock) {
@@ -94,7 +96,7 @@ const BASE_PREFS = {
 // Builds since 1.0.12 make nimbus.exe; older ones made firefox.exe.
 const BUILT_EXE = ['nimbus.exe', 'firefox.exe'].map((f) => path.join(OBJ_BIN, f)).find((f) => fs.existsSync(f)) || path.join(OBJ_BIN, 'nimbus.exe');
 
-async function launch({ exe = process.env.NIMBUS_EXE || BUILT_EXE, profile, prefs = {}, args = [], fresh = true, port = 2828 } = {}) {
+async function launch({ exe = process.env.NIMBUS_EXE || BUILT_EXE, profile, prefs = {}, args = [], fresh = true, port = Number(process.env.NIMBUS_PORT) || 2828 } = {}) {
   const dir = profile || path.join(os.tmpdir(), 'nimbus-fx-profile');
   if (fresh) fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
