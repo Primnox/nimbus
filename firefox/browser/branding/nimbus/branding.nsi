@@ -12,7 +12,7 @@
 !define BrandFullName         "Primnox's Nimbus"
 !define CompanyName           "Primnox"
 # The Nimbus version shown in Windows' list of apps; the same as version.mjs.
-!define NimbusVersion         "1.0.12"
+!define NimbusVersion         "1.0.13"
 !define URLInfoAbout          "https://www.mozilla.org"
 !define HelpLink              "https://support.mozilla.org"
 

@@ -31,19 +31,19 @@ index 5ef8d2a02a..63fd501f7c 100644
  WIN32_MODULE_PRODUCTNAME=@MOZ_APP_DISPLAYNAME@
  WIN32_MODULE_NAME=@MOZ_APP_DISPLAYNAME@
 diff --git a/browser/base/content/browser-main.js b/browser/base/content/browser-main.js
-index bfa63a1b8b..4515a888f2 100644
+index af997f86dd..a94d011fde 100644
 --- a/browser/base/content/browser-main.js
 +++ b/browser/base/content/browser-main.js
-@@ -18,6 +18,7 @@
+@@ -11,6 +11,7 @@
+   Services.scriptloader.loadSubScript("chrome://browser/content/browser-pageActions.js", this);
    Services.scriptloader.loadSubScript("chrome://browser/content/sidebar/browser-sidebar.js", this);
-   Services.scriptloader.loadSubScript("chrome://browser/content/browser-customtitlebar.js", this);
    Services.scriptloader.loadSubScript("chrome://browser/content/browser-unified-extensions.js", this);
 +  Services.scriptloader.loadSubScript("chrome://browser/content/nimbus/nimbus.js", this);
    ChromeUtils.importESModule("chrome://browser/content/tabbrowser/address-footer.mjs", { global: "current" });
    ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tab.mjs", { global: "current" });
-   Services.scriptloader.loadSubScript("chrome://browser/content/tabbrowser/tab-context-menu.js", this);
+   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabgroup.mjs", { global: "current" });
 diff --git a/browser/base/content/browser.xhtml b/browser/base/content/browser.xhtml
-index 3c0ca972d1..e5abea59af 100644
+index 556b2d44ea..cdabc3561b 100644
 --- a/browser/base/content/browser.xhtml
 +++ b/browser/base/content/browser.xhtml
 @@ -6,6 +6,7 @@
@@ -54,9 +54,9 @@ index 3c0ca972d1..e5abea59af 100644
          xmlns:html="http://www.w3.org/1999/xhtml"
          xmlns:xul="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
          xmlns="http://www.w3.org/1999/xhtml"
-@@ -58,6 +59,7 @@
+@@ -62,6 +63,7 @@
      rel="stylesheet"
-     href="chrome://global/content/resistfingerprinting/letterboxing.css"
+     href="chrome://browser/content/aiwindow/smart-actions-toolbar.css"
    />
 +  <link rel="stylesheet" href="chrome://browser/content/nimbus/nimbus.css" />
  
@@ -76,10 +76,10 @@ index dd02e32066..ebb7a05660 100644
          ]
          FINAL_TARGET_FILES.VisualElements += [
 diff --git a/browser/components/migration/ChromeMigrationUtils.sys.mjs b/browser/components/migration/ChromeMigrationUtils.sys.mjs
-index fcf38f7433..e70be9f2f7 100644
+index 3853476d0c..c860d972bc 100644
 --- a/browser/components/migration/ChromeMigrationUtils.sys.mjs
 +++ b/browser/components/migration/ChromeMigrationUtils.sys.mjs
-@@ -286,6 +286,8 @@ export var ChromeMigrationUtils = {
+@@ -365,6 +365,8 @@ export var ChromeMigrationUtils = {
              "Arc",
              "User Data",
            ],
@@ -88,7 +88,7 @@ index fcf38f7433..e70be9f2f7 100644
          ],
          Brave: [
            ["LocalAppData", "BraveSoftware", "Brave-Browser", "User Data"],
-@@ -300,6 +302,33 @@ export var ChromeMigrationUtils = {
+@@ -379,6 +381,33 @@ export var ChromeMigrationUtils = {
          Opera: [["AppData", "Opera Software", "Opera Stable"]],
          "Opera GX": [["AppData", "Opera Software", "Opera GX Stable"]],
          Vivaldi: [["LocalAppData", "Vivaldi", "User Data"]],
@@ -123,10 +123,10 @@ index fcf38f7433..e70be9f2f7 100644
        macosx: {
          Arc: [["ULibDir", "Application Support", "Arc", "User Data"]],
 diff --git a/browser/components/migration/ChromeProfileMigrator.sys.mjs b/browser/components/migration/ChromeProfileMigrator.sys.mjs
-index ef33fa08ef..bc8cec1a7c 100644
+index 932420239a..221da1eaff 100644
 --- a/browser/components/migration/ChromeProfileMigrator.sys.mjs
 +++ b/browser/components/migration/ChromeProfileMigrator.sys.mjs
-@@ -1383,11 +1383,367 @@ export class OperaGXProfileMigrator extends ChromeProfileMigrator {
+@@ -1412,11 +1412,367 @@ export class OperaGXProfileMigrator extends ChromeProfileMigrator {
    _keychainServiceName = "Opera Safe Storage";
    _keychainAccountName = "Opera";
  
@@ -496,10 +496,10 @@ index ef33fa08ef..bc8cec1a7c 100644
   * Vivaldi migrator
   */
 diff --git a/browser/components/migration/MigrationUtils.sys.mjs b/browser/components/migration/MigrationUtils.sys.mjs
-index de0a21244a..7d08adca3b 100644
+index 30f8d0080f..ea27711501 100644
 --- a/browser/components/migration/MigrationUtils.sys.mjs
 +++ b/browser/components/migration/MigrationUtils.sys.mjs
-@@ -101,7 +101,8 @@ const MIGRATOR_MODULES = Object.freeze({
+@@ -102,7 +102,8 @@ const MIGRATOR_MODULES = Object.freeze({
    ChromeDevMigrator: {
      moduleURI:
        "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
@@ -509,7 +509,7 @@ index de0a21244a..7d08adca3b 100644
    },
    ChromiumProfileMigrator: {
      moduleURI:
-@@ -138,6 +139,139 @@ const MIGRATOR_MODULES = Object.freeze({
+@@ -139,6 +140,139 @@ const MIGRATOR_MODULES = Object.freeze({
        "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
      platforms: ["macosx", "win"],
    },
@@ -649,7 +649,7 @@ index de0a21244a..7d08adca3b 100644
  
    InternalTestingProfileMigrator: {
      moduleURI:
-@@ -539,6 +673,13 @@ class MigrationUtils {
+@@ -540,6 +674,13 @@ class MigrationUtils {
        Opera: "opera",
        Vivaldi: "vivaldi",
        "Opera GX": "opera-gx",
@@ -689,10 +689,10 @@ index 21341df83a..5e42699b2a 100644
    <body>
      <migration-wizard id="wizard" dialog-mode></migration-wizard>
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
-index 04bd23515e..b49441104c 100644
+index 096e88979f..1b9674e5c2 100644
 --- a/browser/installer/package-manifest.in
 +++ b/browser/installer/package-manifest.in
-@@ -150,7 +150,7 @@
+@@ -148,7 +148,7 @@
  ; [Base Browser Files]
  #ifndef XP_UNIX
  @BINPATH@/@MOZ_APP_NAME@.exe
@@ -701,7 +701,7 @@ index 04bd23515e..b49441104c 100644
  @BINPATH@/browser/VisualElements/VisualElements_150.png
  @BINPATH@/browser/VisualElements/VisualElements_70.png
  @BINPATH@/private_browsing.exe
-@@ -411,8 +411,7 @@ bin/libfreebl_64int_3.so
+@@ -408,8 +408,7 @@ bin/libfreebl_64int_3.so
  #endif
  
  ; [ Ping Sender ]
@@ -786,7 +786,7 @@ index 8cd458bc30..461fdf6260 100755
    ${WriteRegStr2} $RegHive "$0" "VersionMinor" "$R3" 0
  
 diff --git a/browser/installer/windows/nsis/uninstaller.nsi b/browser/installer/windows/nsis/uninstaller.nsi
-index 7a39e2f813..76cf0d1c03 100755
+index 3088b18b95..1285468017 100755
 --- a/browser/installer/windows/nsis/uninstaller.nsi
 +++ b/browser/installer/windows/nsis/uninstaller.nsi
 @@ -150,7 +150,9 @@ OutFile "helper.exe"
@@ -847,10 +847,10 @@ index edbb8fbf47..0beda0424a 100644
  
  ## Theme names shown in the Firefox Themes picker in about:addons and theme add-on card,
 diff --git a/browser/locales/en-US/browser/browser.ftl b/browser/locales/en-US/browser/browser.ftl
-index 16b5832554..3d35f068a2 100644
+index 9e2dd64fcc..df8db8f225 100644
 --- a/browser/locales/en-US/browser/browser.ftl
 +++ b/browser/locales/en-US/browser/browser.ftl
-@@ -469,7 +469,7 @@ identity-connection-file = This page is stored on your computer.
+@@ -473,7 +473,7 @@ identity-connection-file = This page is stored on your computer.
  identity-connection-associated = This page is loaded from another page.
  identity-extension-page = This page is loaded from an extension.
  identity-active-blocked = { -brand-short-name } has blocked parts of this page that are not secure.
@@ -859,7 +859,7 @@ index 16b5832554..3d35f068a2 100644
  identity-passive-loaded = Parts of this page are not secure (such as images).
  identity-active-loaded = You have disabled protection on this page.
  identity-weak-encryption = This page uses weak encryption.
-@@ -499,7 +499,7 @@ identity-ev-owner-label2 = Certificate issued to
+@@ -503,7 +503,7 @@ identity-ev-owner-label2 = Certificate issued to
  identity-verifier-label2 = Verified by
  # "qualified" here refers to the qualified website authentication certificate presented by the site.
  identity-etsi = Qualified as specified in Regulation (EU) 2024/1183.
@@ -907,10 +907,10 @@ index 205971b21b..bfaa3f4725 100644
  migration-wizard-migrator-display-name-vivaldi = Vivaldi
  
 diff --git a/browser/locales/en-US/browser/newtab/onboarding.ftl b/browser/locales/en-US/browser/newtab/onboarding.ftl
-index 3434b983ab..728223c485 100644
+index 4f6aac5d4e..b305aa7c18 100644
 --- a/browser/locales/en-US/browser/newtab/onboarding.ftl
 +++ b/browser/locales/en-US/browser/newtab/onboarding.ftl
-@@ -276,7 +276,7 @@ mr2022-onboarding-privacy-segmentation-button-secondary-label = Show detailed in
+@@ -277,7 +277,7 @@ mr2022-onboarding-privacy-segmentation-button-secondary-label = Show detailed in
  ## MR2022 Multistage Gratitude screen strings
  
  mr2022-onboarding-gratitude-title = You’re helping us build a better web
@@ -919,7 +919,7 @@ index 3434b983ab..728223c485 100644
  mr2022-onboarding-gratitude-primary-button-label = See what’s new
  mr2022-onboarding-gratitude-secondary-button-label = Start browsing
  
-@@ -332,7 +332,7 @@ onboarding-mobile-download-security-and-privacy-subtitle = When you’re synced
+@@ -333,7 +333,7 @@ onboarding-mobile-download-security-and-privacy-subtitle = When you’re synced
  
  # Gratitude screen
  onboarding-gratitude-security-and-privacy-title = { -brand-short-name } has your back
@@ -929,10 +929,10 @@ index 3434b983ab..728223c485 100644
  # Sign up or Sign in screen
  onboarding-sign-up-title = Sync your data across devices
 diff --git a/browser/locales/en-US/browser/policies/policies-descriptions.ftl b/browser/locales/en-US/browser/policies/policies-descriptions.ftl
-index dc6b059fe6..3109b5e333 100644
+index e8c987175d..c183fa7392 100644
 --- a/browser/locales/en-US/browser/policies/policies-descriptions.ftl
 +++ b/browser/locales/en-US/browser/policies/policies-descriptions.ftl
-@@ -89,7 +89,7 @@ policy-DisableFeedbackCommands = Disable commands to send feedback from the Help
+@@ -91,7 +91,7 @@ policy-DisableFeedbackCommands = Disable commands to send feedback from the Help
  policy-DisableFirefoxAccounts1 = Disable account-based services, including sync.
  
  # Firefox Screenshots is the name of the feature, and should not be translated.
@@ -941,7 +941,7 @@ index dc6b059fe6..3109b5e333 100644
  
  policy-DisableFirefoxStudies = Prevent { -brand-short-name } from running studies.
  
-@@ -109,7 +109,7 @@ policy-DisablePrivateBrowsing = Disable Private Browsing.
+@@ -111,7 +111,7 @@ policy-DisablePrivateBrowsing = Disable Private Browsing.
  
  policy-DisableProfileImport = Disable the menu command to Import data from another browser.
  
@@ -951,10 +951,10 @@ index dc6b059fe6..3109b5e333 100644
  policy-DisableRemoteImprovements = Prevent { -brand-short-name } from applying performance, stability, and feature changes between updates.
  
 diff --git a/browser/locales/en-US/browser/preferences/connection.ftl b/browser/locales/en-US/browser/preferences/connection.ftl
-index 8240f620bc..76637ee2c4 100644
+index 2d4b07272f..a33c4b8fa1 100644
 --- a/browser/locales/en-US/browser/preferences/connection.ftl
 +++ b/browser/locales/en-US/browser/preferences/connection.ftl
-@@ -61,7 +61,7 @@ connection-proxy-socks5 =
+@@ -58,7 +58,7 @@ connection-proxy-socks5 =
  connection-proxy-noproxy = No proxy for
      .accesskey = N
  
@@ -964,10 +964,10 @@ index 8240f620bc..76637ee2c4 100644
  # Do not translate "localhost", "127.0.0.1/8" and "::1". (You can translate "and".)
  connection-proxy-noproxy-localhost-desc-2 = Connections to localhost, 127.0.0.1/8, and ::1 are never proxied.
 diff --git a/browser/locales/en-US/browser/preferences/preferences.ftl b/browser/locales/en-US/browser/preferences/preferences.ftl
-index 85fb0f4876..719f556d2e 100644
+index cdb5ac8579..ed216eb009 100644
 --- a/browser/locales/en-US/browser/preferences/preferences.ftl
 +++ b/browser/locales/en-US/browser/preferences/preferences.ftl
-@@ -1100,7 +1100,7 @@ addressbar-locbar-suggest-sponsored-option-2 =
+@@ -1065,7 +1065,7 @@ addressbar-locbar-suggest-sponsored-option-2 =
  # with their own vendor name, since the online suggest is created and maintained
  # by Mozilla.
  addressbar-firefox-suggest-online =
@@ -1104,62 +1104,6 @@ index 0ee9dd480c..0d2b178f03 100644
      .message =
 -        Some of your extensions have been disabled for violating Mozilla’s policies.
 +        Some of your extensions have been disabled for violating add-on policies.
-diff --git a/browser/locales/en-US/chrome/overrides/appstrings.properties b/browser/locales/en-US/chrome/overrides/appstrings.properties
-index a0dca5e087..0baa529095 100644
---- a/browser/locales/en-US/chrome/overrides/appstrings.properties
-+++ b/browser/locales/en-US/chrome/overrides/appstrings.properties
-@@ -3,29 +3,29 @@
- # file, You can obtain one at http://mozilla.org/MPL/2.0/.
- 
- malformedURI2=Please check that the URL is correct and try again.
--fileNotFound=Firefox can’t find the file at %S.
-+fileNotFound=Nimbus can’t find the file at %S.
- fileAccessDenied=The file at %S is not readable.
- # %S is replaced by the uri host
- httpErrorPage=%S sent back an error.
- serverError=%S might have a temporary problem or it could have moved.
- dnsNotFound2=We can’t connect to the server at %S.
- basicHttpAuthDisabled=Someone pretending to be the site could try to steal things like your username, password, or email.
--unknownProtocolFound=Firefox doesn’t know how to open this address, because one of the following protocols (%S) isn’t associated with any program or is not allowed in this context.
--connectionFailure=Firefox can’t establish a connection to the server at %S.
-+unknownProtocolFound=Nimbus doesn’t know how to open this address, because one of the following protocols (%S) isn’t associated with any program or is not allowed in this context.
-+connectionFailure=Nimbus can’t establish a connection to the server at %S.
- netInterrupt=The connection to %S was interrupted while the page was loading.
- netTimeout=The server at %S is taking too long to respond.
--redirectLoop=Firefox has detected that the server is redirecting the request for this address in a way that will never complete.
-+redirectLoop=Nimbus has detected that the server is redirecting the request for this address in a way that will never complete.
- ## LOCALIZATION NOTE (confirmRepostPrompt): In this item, don’t translate "%S"
- confirmRepostPrompt=To display this page, %S must send information that will repeat any action (such as a search or order confirmation) that was performed earlier.
- resendButton.label=Resend
--clientSocketMisconfiguration=Firefox doesn’t know how to communicate with the server.
-+clientSocketMisconfiguration=Nimbus doesn’t know how to communicate with the server.
- netReset=The connection to the server was reset while the page was loading.
- notCached=This document is no longer available.
--netOffline=Firefox is currently in offline mode and can’t browse the Web.
-+netOffline=Nimbus is currently in offline mode and can’t browse the Web.
- isprinting=The document cannot change while Printing or in Print Preview.
--deniedPortAccess=This address uses a network port which is normally used for purposes other than Web browsing. Firefox has canceled the request for your protection.
--proxyResolveFailure=Firefox is configured to use a proxy server that can’t be found.
--proxyConnectFailure=Firefox is configured to use a proxy server that is refusing connections.
-+deniedPortAccess=This address uses a network port which is normally used for purposes other than Web browsing. Nimbus has canceled the request for your protection.
-+proxyResolveFailure=Nimbus is configured to use a proxy server that can’t be found.
-+proxyConnectFailure=Nimbus is configured to use a proxy server that is refusing connections.
- contentEncodingError=The page you are trying to view cannot be shown because it uses an invalid or unsupported form of compression.
- unsafeContentType=The page you are trying to view cannot be shown because it is contained in a file type that may not be safe to open. Please contact the website owners to inform them of this problem.
- malwareBlocked=The site at %S has been reported as an attack site and has been blocked based on your security preferences.
-@@ -37,9 +37,9 @@ cspBlocked=This page has a content security policy that prevents it from being l
- xfoBlocked=This page has an X-Frame-Options policy that prevents it from being loaded in this context.
- corruptedContentErrorv2=The site at %S has experienced a network protocol violation that cannot be repaired.
- ## LOCALIZATION NOTE (sslv3Used) - Do not translate "%S".
--sslv3Used=Firefox cannot guarantee the safety of your data on %S because it uses SSLv3, a broken security protocol.
-+sslv3Used=Nimbus cannot guarantee the safety of your data on %S because it uses SSLv3, a broken security protocol.
- inadequateSecurityError=The website tried to negotiate an inadequate level of security.
- blockedByPolicy=Your organization has blocked access to this page or website.
--blockedByCORP=Firefox didn’t load this page because it looks like the security configuration doesn’t match the previous page.
-+blockedByCORP=Nimbus didn’t load this page because it looks like the security configuration doesn’t match the previous page.
- invalidHeaderValue=%S sent back a header with empty characters not allowed by web security standards.
--networkProtocolError=Firefox has experienced a network protocol violation that cannot be repaired.
-+networkProtocolError=Nimbus has experienced a network protocol violation that cannot be repaired.
 diff --git a/browser/locales/en-US/installer/custom.ftl b/browser/locales/en-US/installer/custom.ftl
 index 89ed79180f..f4a2037953 100644
 --- a/browser/locales/en-US/installer/custom.ftl
@@ -1244,7 +1188,7 @@ index 4f1d43cbbf..fa4164559d 100644
 +  }
  }
 diff --git a/browser/moz.build b/browser/moz.build
-index ea741e3785..600e6d6fbd 100644
+index 5bf9902f1e..4653ed1869 100644
 --- a/browser/moz.build
 +++ b/browser/moz.build
 @@ -20,6 +20,7 @@ DIRS += [
@@ -1256,10 +1200,10 @@ index ea741e3785..600e6d6fbd 100644
  
  DIRS += [
 diff --git a/browser/moz.configure b/browser/moz.configure
-index 8979a2e4e8..055a115df6 100644
+index 0901e04d1d..d5d617f9f4 100644
 --- a/browser/moz.configure
 +++ b/browser/moz.configure
-@@ -11,7 +11,13 @@ imply_option("MOZ_NORMANDY", True)
+@@ -10,7 +10,13 @@ imply_option("MOZ_BLOCK_PROFILE_DOWNGRADE", True)
  imply_option("MOZ_PROFILE_MIGRATOR", True)
  
  
@@ -1275,10 +1219,10 @@ index 8979a2e4e8..055a115df6 100644
  # Include the DevTools client, not just the server (which is the default)
  imply_option("MOZ_DEVTOOLS", "all")
 diff --git a/config/create_rc.py b/config/create_rc.py
-index a3cabd5064..fb3343910e 100644
+index f3fa1ee679..d4c8a0dfac 100644
 --- a/config/create_rc.py
 +++ b/config/create_rc.py
-@@ -300,12 +300,12 @@ def generate_module_rc():
+@@ -294,12 +294,12 @@ def generate_module_rc():
          fileflags=" | ".join(flags),
          comment=overrides.get("WIN32_MODULE_COMMENT", ""),
          copyright=overrides.get("WIN32_MODULE_COPYRIGHT", "License: MPL 2"),
@@ -1321,21 +1265,8 @@ index a50abb88a1..282f599173 100644
  # toolbar button when it is disabled because the JSON document is invalid.
 -jsonViewer.sizeProfilerButtonDisabled=Investigate JSON size in the Firefox Profiler (disabled for invalid JSON)
 +jsonViewer.sizeProfilerButtonDisabled=Investigate JSON size in the Profiler (disabled for invalid JSON)
-diff --git a/devtools/client/locales/en-US/memory.properties b/devtools/client/locales/en-US/memory.properties
-index 47097101ea..9f934cd9f3 100644
---- a/devtools/client/locales/en-US/memory.properties
-+++ b/devtools/client/locales/en-US/memory.properties
-@@ -28,7 +28,7 @@ snapshot.io.import.window=Import Snapshot
- 
- # LOCALIZATION NOTE (snapshot.io.filter): The title for the filter used to
- # filter file types (*.fxsnapshot)
--snapshot.io.filter=Firefox Snapshots
-+snapshot.io.filter=Memory Snapshots
- 
- # LOCALIZATION NOTE (aggregate.mb): The label annotating the number of bytes (in
- # megabytes) in a snapshot. %S represents the value, rounded to 2 decimal
 diff --git a/devtools/client/locales/en-US/netmonitor.properties b/devtools/client/locales/en-US/netmonitor.properties
-index 8c3d1d52d6..7183ac57d0 100644
+index 0637d042e5..e425010606 100644
 --- a/devtools/client/locales/en-US/netmonitor.properties
 +++ b/devtools/client/locales/en-US/netmonitor.properties
 @@ -14,7 +14,7 @@
@@ -1360,16 +1291,6 @@ index 9c9876fe79..136d8c6521 100644
  
  # LOCALIZATION NOTE (responsive.changeDevicePixelRatio): Tooltip for the
  # device pixel ratio dropdown when is enabled.
-diff --git a/dom/locales/en-US/chrome/appstrings.properties b/dom/locales/en-US/chrome/appstrings.properties
-index c7adad5d51..66f55b1c52 100644
---- a/dom/locales/en-US/chrome/appstrings.properties
-+++ b/dom/locales/en-US/chrome/appstrings.properties
-@@ -41,4 +41,4 @@ inadequateSecurityError=The website tried to negotiate an inadequate level of se
- blockedByPolicy=Your organization has blocked access to this page or website.
- blockedByCORP=This page has not been loaded because it looks like the security configuration doesn’t match the previous page.
- invalidHeaderValue=%S sent back a header with empty characters not allowed by web security standards.
--networkProtocolError=Firefox has experienced a network protocol violation that cannot be repaired.
-+networkProtocolError=Nimbus has experienced a network protocol violation that cannot be repaired.
 diff --git a/ipc/app/module.ver b/ipc/app/module.ver
 index 8abbd23f0e..ccb2c9b446 100644
 --- a/ipc/app/module.ver
@@ -5133,22 +5054,6 @@ zV`jW1lD4IE8GGq}5rRGRi?*jOay&wQ@;G1094X~B=k*A@9)ZUmfxA2bJa#8u=X*T@
 zuSejz5qNz7TsLm7y<U&ND=`AE4}e!<8eezf^$1)y0<RB%>&ET1*Xt2@B}U-&0q{yp
 i<Lgem9)asd;Qs^vc`M7eZa|d)0000<MNUMnLSTZ8oP)ps
 
-diff --git a/security/manager/locales/en-US/chrome/pipnss/pipnss.properties b/security/manager/locales/en-US/chrome/pipnss/pipnss.properties
-index b0dbea12c4..bf1a90f9f0 100644
---- a/security/manager/locales/en-US/chrome/pipnss/pipnss.properties
-+++ b/security/manager/locales/en-US/chrome/pipnss/pipnss.properties
-@@ -104,9 +104,9 @@ certErrorNotYetValidNow=The certificate will not be valid until %1$S. The curren
- 
- certErrorMitM=Websites prove their identity via certificates, which are issued by certificate authorities.
- # LOCALIZATION NOTE (certErrorMitM2): %S is brandShortName
--certErrorMitM2=%S is backed by the non-profit Mozilla, which administers a completely open certificate authority (CA) store. The CA store helps ensure that certificate authorities are following best practices for user security.
-+certErrorMitM2=%S uses a completely open certificate authority (CA) store, run by a non-profit. The CA store helps ensure that certificate authorities are following best practices for user security.
- # LOCALIZATION NOTE (certErrorMitM3): %S is brandShortName
--certErrorMitM3=%S uses the Mozilla CA store to verify that a connection is secure, rather than certificates supplied by the user’s operating system. So, if an antivirus program or a network is intercepting a connection with a security certificate issued by a CA that is not in the Mozilla CA store, the connection is considered unsafe.
-+certErrorMitM3=%S uses its own CA store to verify that a connection is secure, rather than certificates supplied by the user’s operating system. So, if an antivirus program or a network is intercepting a connection with a security certificate issued by a CA that is not in that store, the connection is considered unsafe.
- 
- certErrorSymantecDistrustAdministrator=You may notify the website’s administrator about this problem.
- 
 diff --git a/security/nss/lib/ckfw/builtins/nssckbi.rc b/security/nss/lib/ckfw/builtins/nssckbi.rc
 index 38cc988649..f264389c43 100644
 --- a/security/nss/lib/ckfw/builtins/nssckbi.rc
@@ -5254,7 +5159,7 @@ index 8977e390cc..a3227e75c0 100644
              VALUE "FileVersion", NSSUTIL_VERSION "\0"
              VALUE "InternalName", MY_INTERNAL_NAME "\0"
 diff --git a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl b/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
-index 3b7cce7f43..a33915d8d8 100644
+index 631677bb50..fe58934288 100644
 --- a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
 +++ b/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
 @@ -5,7 +5,7 @@
@@ -5266,7 +5171,7 @@ index 3b7cce7f43..a33915d8d8 100644
      .searchbuttonlabel = Search
  
  ## Variables
-@@ -328,7 +328,7 @@ discopane-intro3 =
+@@ -207,7 +207,7 @@ discopane-intro3 =
      Extensions and themes let you customize { -brand-product-name }. They can boost privacy,
      enhance productivity, improve media, change the way { -brand-product-name } looks, and
      so much more. These small software programs are often developed by a third party. Here’s
@@ -5275,7 +5180,7 @@ index 3b7cce7f43..a33915d8d8 100644
      exceptional security, performance, and functionality.
  
  # Notice to make user aware that the recommendations are personalized.
-@@ -493,11 +493,11 @@ addon-detail-group-label-quarantined-domains =
+@@ -372,11 +372,11 @@ addon-detail-group-label-quarantined-domains =
  # recommendation. As such, we hard code "Firefox" and avoid personalising
  # language like the words "our" or "we".
  addon-badge-recommended4 =
@@ -5289,7 +5194,7 @@ index 3b7cce7f43..a33915d8d8 100644
  # This string needs to work in the context of other forks that are not Firefox
  # or built by Mozilla. In particular, we do not want to imply that an
  # organisation other than Mozilla or the Firefox team are performing the
-@@ -535,7 +535,7 @@ addon-sitepermissions-required = Grants the following capabilities to <span data
+@@ -414,7 +414,7 @@ addon-sitepermissions-required = Grants the following capabilities to <span data
  
  # A recommendation for the Firefox Color theme shown at the bottom of the theme
  # list view. The "Firefox Color" name itself should not be translated.
@@ -5298,7 +5203,7 @@ index 3b7cce7f43..a33915d8d8 100644
  
  ## Page headings
  
-@@ -551,10 +551,10 @@ shortcuts-heading = Manage Extension Shortcuts
+@@ -430,10 +430,10 @@ shortcuts-heading = Manage Extension Shortcuts
  
  default-heading-search-label = Find more add-ons
  addons-heading-search-input =
@@ -5312,7 +5217,7 @@ index 3b7cce7f43..a33915d8d8 100644
  
  addon-page-options-button =
      .title = Tools for all add-ons
-@@ -575,9 +575,9 @@ details-notification-unsigned2 =
+@@ -454,9 +454,9 @@ details-notification-unsigned2 =
      .message = { $name } could not be verified for use in { -brand-short-name }. Proceed with caution.
  
  details-notification-hard-blocked-extension =
@@ -5324,7 +5229,7 @@ index 3b7cce7f43..a33915d8d8 100644
  details-notification-blocked-link2 = See Details
  
  details-notification-soft-blocked-extension-disabled2 =
-@@ -599,7 +599,7 @@ plugins-gmp-license-info = License information
+@@ -478,7 +478,7 @@ plugins-gmp-license-info = License information
  plugins-gmp-privacy-info = Privacy Information
  
  plugins-openh264-name = OpenH264 Video Codec provided by Cisco Systems, Inc.
@@ -5334,7 +5239,7 @@ index 3b7cce7f43..a33915d8d8 100644
  plugins-widevine-name = Widevine Content Decryption Module provided by Google Inc.
  plugins-widevine-description = This plugin enables playback of encrypted media in compliance with the Encrypted Media Extensions specification. Encrypted media is typically used by sites to protect against copying of premium media content. Visit https://www.w3.org/TR/encrypted-media/ for more information on Encrypted Media Extensions.
 diff --git a/toolkit/locales/en-US/toolkit/about/aboutSupport.ftl b/toolkit/locales/en-US/toolkit/about/aboutSupport.ftl
-index 179b2b6c01..b29223c4dd 100644
+index c3006e1dff..53c5bc1680 100644
 --- a/toolkit/locales/en-US/toolkit/about/aboutSupport.ftl
 +++ b/toolkit/locales/en-US/toolkit/about/aboutSupport.ftl
 @@ -77,7 +77,7 @@ app-basics-remote-processes-count = Remote Processes
@@ -5347,7 +5252,7 @@ index 179b2b6c01..b29223c4dd 100644
  app-basics-memory-size = Memory Size (RAM)
  app-basics-disk-available = Disk Space Available
 diff --git a/toolkit/locales/en-US/toolkit/about/aboutTelemetry.ftl b/toolkit/locales/en-US/toolkit/about/aboutTelemetry.ftl
-index ee9bb02a2e..10d33c1834 100644
+index 651f49a948..729c5b74c6 100644
 --- a/toolkit/locales/en-US/toolkit/about/aboutTelemetry.ftl
 +++ b/toolkit/locales/en-US/toolkit/about/aboutTelemetry.ftl
 @@ -17,9 +17,9 @@ about-telemetry-next-ping = >>
@@ -5364,39 +5269,31 @@ index ee9bb02a2e..10d33c1834 100644
  about-telemetry-show-in-Firefox-json-viewer = Open in the JSON viewer
  about-telemetry-home-section = Home
 diff --git a/toolkit/locales/en-US/toolkit/branding/brandings.ftl b/toolkit/locales/en-US/toolkit/branding/brandings.ftl
-index 5a6374deaf..2f772e38a9 100644
+index cb5ad1be31..96b7db83cc 100644
 --- a/toolkit/locales/en-US/toolkit/branding/brandings.ftl
 +++ b/toolkit/locales/en-US/toolkit/branding/brandings.ftl
-@@ -14,21 +14,26 @@
+@@ -14,16 +14,21 @@
  ## For further details, consult:
  ## https://mozilla-l10n.github.io/styleguides/mozilla_general/#brands-copyright-and-trademark
  
+--monitor-brand-name = Firefox Monitor
 +# Nimbus: the browser's own features carry Nimbus's name here, so Settings and
 +# its pages don't say Firefox. The Mozilla services Nimbus doesn't offer
 +# (Monitor, Relay, Suggest, VPN) and the Profiler tool keep a plain name without
 +# Firefox or Mozilla, so nothing here says Nimbus provides them.
 +
- -facebook-container-brand-name = Facebook Container
---monitor-brand-name = Firefox Monitor
 +-monitor-brand-name = Monitor
  -monitor-brand-short-name = Monitor
 --mozmonitor-brand-name = Mozilla Monitor
 +-mozmonitor-brand-name = Monitor
  -pocket-brand-name = Pocket
---send-brand-name = Firefox Send
---screenshots-brand-name = Firefox Screenshots
 --mozilla-vpn-brand-name = Mozilla VPN
 --profiler-brand-name = Firefox Profiler
---translations-brand-name = Firefox Translations
 --relay-brand-name = Firefox Relay
-+-send-brand-name = Send
-+-screenshots-brand-name = Screenshots
 +-mozilla-vpn-brand-name = VPN
 +-profiler-brand-name = Profiler
-+-translations-brand-name = Nimbus Translations
 +-relay-brand-name = Relay
  -relay-brand-short-name = Relay
- -fakespot-brand-name = Fakespot
 --firefox-enterprise-brand-name = Firefox Enterprise
 --thunderbird-brand-name = Mozilla Thunderbird
 +-firefox-enterprise-brand-name = { -brand-short-name } for business
@@ -5404,12 +5301,7 @@ index 5a6374deaf..2f772e38a9 100644
  -thunderbird-brand-short-name = Thunderbird
  -mdn-brand-name = MDN Web Docs
  -yelp-brand-name = Yelp
-@@ -39,25 +44,25 @@
- -fakespot-website-name = Fakespot.com
- 
- # The particle "by" can be localized, "Fakespot" and "Mozilla" should not be localized or transliterated.
---fakespot-brand-full-name = Fakespot by Mozilla
-+-fakespot-brand-full-name = Fakespot
+@@ -32,21 +37,21 @@
  
  # “Suggest” can be localized, “Firefox” must be treated as a brand
  # and kept in English.
@@ -5449,7 +5341,7 @@ index 0dea94d4c1..d3756ab740 100644
  process-type-extension = Extension
  
 diff --git a/toolkit/locales/en-US/toolkit/neterror/certError.ftl b/toolkit/locales/en-US/toolkit/neterror/certError.ftl
-index e0433267c2..bfee7068a6 100644
+index 1598eb5a3b..27b30bd592 100644
 --- a/toolkit/locales/en-US/toolkit/neterror/certError.ftl
 +++ b/toolkit/locales/en-US/toolkit/neterror/certError.ftl
 @@ -8,9 +8,9 @@ cert-error-intro = { $hostname } uses an invalid security certificate.

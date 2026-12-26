@@ -29,12 +29,8 @@ D = "devtools/client/locales/en-US"
 
 # (file, old, new, count): count is how many times old must appear.
 CHANGES = [
-    # Network error pages: "Firefox can't establish a connection..."
-    ("browser/locales/en-US/chrome/overrides/appstrings.properties", "Firefox", "Nimbus", 12),
-    ("dom/locales/en-US/chrome/appstrings.properties", "Firefox", "Nimbus", None),
     # Developer tools.
     (f"{D}/jsonview.properties", "in the Firefox Profiler", "in the Profiler", 2),
-    (f"{D}/memory.properties", "=Firefox Snapshots", "=Memory Snapshots", 1),
     (f"{D}/netmonitor.properties", "not recognized by Mozilla.", "not recognized by Nimbus.", 1),
     (f"{D}/responsive.properties", "multi-process Firefox", "multi-process Nimbus", 1),
     (f"{D}/application.ftl", "= Firefox DevTools error", "= DevTools error", 1),
@@ -57,9 +53,6 @@ CHANGES = [
     (f"{T}/neterror/certError.ftl", "is backed by the non-profit Mozilla, which administers a completely open certificate authority (CA) store.", "uses a completely open certificate authority (CA) store, run by a non-profit.", 1),
     (f"{T}/neterror/certError.ftl", "uses the Mozilla CA store to verify", "uses its own CA store to verify", 1),
     (f"{T}/neterror/certError.ftl", "not in the Mozilla CA store", "not in that store", 1),
-    ("security/manager/locales/en-US/chrome/pipnss/pipnss.properties", "is backed by the non-profit Mozilla, which administers a completely open certificate authority (CA) store.", "uses a completely open certificate authority (CA) store, run by a non-profit.", 1),
-    ("security/manager/locales/en-US/chrome/pipnss/pipnss.properties", "uses the Mozilla CA store to verify", "uses its own CA store to verify", 1),
-    ("security/manager/locales/en-US/chrome/pipnss/pipnss.properties", "not in the Mozilla CA store", "not in that store", 1),
     # Blocked-site pages: the link opens Nimbus's help, not support.mozilla.org.
     (f"{B}/safebrowsing/blockedSite.ftl", "Learn more about { -brand-short-name }’s Phishing and Malware Protection at <a data-l10n-name='firefox_support'>support.mozilla.org</a>.", "<a data-l10n-name='firefox_support'>Learn more about { -brand-short-name }’s Phishing and Malware Protection</a>.", 4),
     # Onboarding: Nimbus isn't backed by the Mozilla Foundation.
@@ -88,11 +81,8 @@ CHANGES = [
     # The uninstaller's last page; its checkbox opens Nimbus's issues page.
     ("browser/locales/en-US/installer/custom.ftl", "= Tell Mozilla why you uninstalled", "= Tell us why you uninstalled", 1),
     # Product names other features use.
-    (f"{T}/branding/brandings.ftl", "= Fakespot by Mozilla", "= Fakespot", 1),
     (f"{T}/branding/brandings.ftl", "= Firefox Enterprise", "= { -brand-short-name } for business", 1),
     (f"{T}/branding/brandings.ftl", "= Mozilla Monitor", "= Monitor", 1),
-    (f"{T}/branding/brandings.ftl", "= Firefox Screenshots", "= Screenshots", 1),
-    (f"{T}/branding/brandings.ftl", "= Firefox Send", "= Send", 1),
     (f"{T}/branding/brandings.ftl", "= Mozilla Thunderbird", "= Thunderbird", 1),
 ]
 

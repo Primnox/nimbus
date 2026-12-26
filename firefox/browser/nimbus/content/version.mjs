@@ -5,4 +5,4 @@
 // The Nimbus version, separate from the Firefox version underneath (which
 // add-ons check against, so it stays as Firefox's). tools/brand-exe.ps1 and
 // browser/branding/nimbus/branding.nsi carry the same number.
-export const VERSION = "1.0.12";
+export const VERSION = "1.0.13";
