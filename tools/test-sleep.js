@@ -94,6 +94,8 @@ const server = http.createServer((req, res) => {
   } finally {
     console.log(`${results.filter(Boolean).length} of ${results.length} passed`);
     process.exitCode = results.every(Boolean) ? 0 : 1;
+    // The page that asks before it closes would hold up quitting.
+    await m.run(`gBrowser.removeTab(window.sleepers[5], { animate: false, skipPermitUnload: true });`).catch(() => {});
     await m.quit();
     server.closeAllConnections();
     server.close();

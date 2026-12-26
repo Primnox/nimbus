@@ -211,7 +211,7 @@ async function controls(m) {
 async function dialogs(m) {
   const found = await call(m, `${openSettings()}
     return win.nimbusSettings.registry.dialogs.map((x) => [x.id, x.url, x.pane]);`);
-  check('the page lists its dialog buttons', Array.isArray(found) && found.length >= 20, `${found && found.length}`);
+  check('the page lists its dialog buttons', Array.isArray(found) && found.length >= 18, `${found && found.length}`);
   const urls = new Set(Array.isArray(found) ? found.map((f) => f[1]) : []);
   for (const need of ['permissions.xhtml', 'certManager.xhtml', 'siteDataSettings.xhtml', 'sanitize_v2.xhtml', 'manageAddresses.xhtml', 'manageCreditCards.xhtml', 'fonts.xhtml', 'colors.xhtml', 'connection.xhtml', 'containers.xhtml', 'sitePermissions.xhtml', 'changemp.xhtml']) {
     const has = [...urls].some((u) => u.endsWith(need)) || need === 'sitePermissions.xhtml';

@@ -387,6 +387,9 @@ function addLanguageRow() {
 // with a way to take that back.
 function neverTranslated() {
   const { TranslationsParent } = ChromeUtils.importESModule("resource://gre/actors/TranslationsParent.sys.mjs");
+  // Read from the pref: TranslationsParent hears of a change after this does.
+  const PREF = "browser.translations.neverTranslateLanguages";
+  const languages = () => Services.prefs.getStringPref(PREF, "").split(",").map((x) => x.trim()).filter(Boolean);
   const label = text("Never translated", "Nothing yet. The translation panel's menu can leave out a language or a site.");
   const list = h(d, "div", { class: "site-list never-translated" });
   const line = (name, undo) => {
@@ -395,13 +398,13 @@ function neverTranslated() {
   };
   const draw = () => {
     const lines = [
-      ...[...TranslationsParent.getNeverTranslateLanguages()].map((code) => line(languageName(code), () => TranslationsParent.toggleNeverTranslateLanguagePref(code))),
+      ...languages().map((code) => line(languageName(code), () => Services.prefs.setStringPref(PREF, languages().filter((x) => x !== code).join(",")))),
       ...TranslationsParent.listNeverTranslateSites().map((origin) => line(origin.replace(/^https?:\/\//, ""), () => TranslationsParent.setNeverTranslateSiteByOrigin(false, origin))),
     ];
     list.replaceChildren(...lines);
     label.querySelector(".row-hint").toggleAttribute("data-gone", lines.length > 0);
   };
-  watch(["browser.translations.neverTranslateLanguages"], draw);
+  watch([PREF], draw);
   Services.obs.addObserver(draw, "perm-changed");
   whenForgotten(() => Services.obs.removeObserver(draw, "perm-changed"));
   draw();
@@ -503,7 +506,7 @@ async function zoomRow() {
       now = o.value;
       // The default zoom lives in content prefs, for private windows too.
       const cps2 = Cc["@mozilla.org/content-pref/service;1"].getService(Ci.nsIContentPrefService2);
-      await new Promise((resolve, reject) => cps2.setGlobal(win.FullZoom.name, o.value / 100, Cu.createLoadContext(), { handleCompletion: resolve, handleError: reject }));
+      await new Promise((resolve, reject) => cps2.setGlobal("browser.content.full-zoom", o.value / 100, Cu.createLoadContext(), { handleCompletion: resolve, handleError: reject }));
     },
   });
 }

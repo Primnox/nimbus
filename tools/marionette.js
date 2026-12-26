@@ -21,6 +21,11 @@ class Marionette {
       this.onHello = resolve;
     });
     sock.on('data', (d) => this.onData(d));
+    // A browser that quits may not answer what it was asked last.
+    sock.on('close', () => {
+      for (const { reject } of this.waiting.values()) reject(new Error('the browser closed the connection'));
+      this.waiting.clear();
+    });
   }
 
   onData(d) {
