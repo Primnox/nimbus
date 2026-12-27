@@ -14,4 +14,7 @@ ac_add_options --with-app-basename=Nimbus
 # Nimbus updates itself from its own releases, and doesn't report to Mozilla.
 ac_add_options --disable-updater
 ac_add_options --disable-default-browser-agent
+# Microsoft's C++ runtime goes in Nimbus's folder. Without it Nimbus starts only
+# on PCs where another program has installed it, and an old copy can crash it.
+ac_add_options --with-redist
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/../obj

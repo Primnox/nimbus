@@ -31,11 +31,7 @@ cd "$src"
 ./mach --no-interactive package
 
 obj="$src/../obj"
-packed=$(python3 -I - "$obj"/dist/nimbus/browser/omni.ja <<'PY'
-import re, sys
-print(re.search(rb'VERSION = "([0-9.]+)"', open(sys.argv[1], "rb").read())[1].decode())
-PY
-)
+packed=$(python3 -I "$repo/tools/omni-version.py" "$obj/dist/nimbus/browser/omni.ja")
 [ "$packed" = "$version" ] || { echo "the package says $packed inside, not $version"; exit 1; }
 
 # Nimbus Setup around the installer mach made, with the compilers mach fetched.

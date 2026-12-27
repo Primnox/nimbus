@@ -1,0 +1,4 @@
+# Microsoft's C runtime goes inside Nimbus Setup, so that its window opens on
+# PCs where no other program has installed it.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-Ctarget-feature=+crt-static"]
