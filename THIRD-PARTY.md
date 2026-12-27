@@ -15,7 +15,11 @@ includes or builds on the following.
 
 The ad blocking filter lists (EasyList, EasyPrivacy, uBlock Origin's lists and
 others) are not part of this repository: Nimbus downloads them while it runs,
-each under its own license.
+each under its own license. So are the lists of scam and virus sites:
+[phishing-filter](https://gitlab.com/malware-filter/phishing-filter) (CC BY-SA
+4.0, from PhishTank, OpenPhish and IPThreat) and
+[urlhaus-filter](https://gitlab.com/malware-filter/urlhaus-filter) (CC0, from
+URLhaus by abuse.ch).
 
 ## Names and logo
 

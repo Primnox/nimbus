@@ -17,4 +17,11 @@ ac_add_options --disable-default-browser-agent
 # Microsoft's C++ runtime goes in Nimbus's folder. Without it Nimbus starts only
 # on PCs where another program has installed it, and an old copy can crash it.
 ac_add_options --with-redist
+# Google Safe Browsing (scam and virus sites, dangerous downloads) needs a key
+# of your own: https://developers.google.com/safe-browsing/v4/get-started.
+# Put it in this file beside the checkout, never in the repository. Without it,
+# Nimbus's own lists (NimbusSafety) still warn about sites.
+if [ -f "$topsrcdir/../google-safebrowsing.key" ]; then
+  ac_add_options --with-google-safebrowsing-api-keyfile="$topsrcdir/../google-safebrowsing.key"
+fi
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/../obj

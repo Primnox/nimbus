@@ -643,3 +643,37 @@ textarea.field.code {
 .clock-stage .clock-ink-svg {
   height: 124px;
 }
+
+/* ---- a field to type in, as in Backup ---- */
+/* The words keep a readable width; what doesn't fit beside them goes below. */
+.row.wraps {
+  flex-wrap: wrap;
+}
+.row.wraps .row-text {
+  flex: 1 1 300px;
+}
+.field {
+  flex: none;
+  width: 190px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--find-bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: inherit;
+  font: inherit;
+}
+.field::placeholder {
+  color: var(--fg-2);
+}
+.field[hidden],
+.btn[hidden] {
+  display: none;
+}
+.row-hint[data-bad] {
+  color: #b3372b;
+}
+:root[data-tone="dark"] .row-hint[data-bad] {
+  color: #ff9c8f;
+}

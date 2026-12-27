@@ -75,6 +75,10 @@ CHANGES = [
     (f"{B}/profile/default-bookmarks.ftl", "= Firefox Nightly blog", "= Nightly blog", 1),
     (f"{B}/profile/default-bookmarks.ftl", "= Firefox Nightly Resources", "= Nightly Resources", 1),
     (f"{B}/profile/default-bookmarks.ftl", "= Planet Mozilla", "= Planet", 1),
+    # The page a backup file shows when it's opened: where Nimbus's Settings has it.
+    (f"{B}/backupSettings.ftl", "go to Settings > Sync\n", "go to Settings > Search and startup\n", 2),
+    (f"{B}/backupSettings.ftl", "Click “Restore your data” and select this file\n", "Beside “Restore a backup”, click “Choose a file” and pick this one\n", 2),
+    (f"{B}/backupSettings.ftl", "= Restart { -brand-short-name } when asked\n", "= Click “Restore and restart”\n", 2),
     # about: pages.
     (f"{T}/about/aboutSupport.ftl", "= Mozilla Location Service Key", "= Location Service Key", 1),
     (f"{T}/about/aboutTelemetry.ftl", ">Firefox Data Documentation<", ">Data Documentation<", 1),

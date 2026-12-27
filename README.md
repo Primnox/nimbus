@@ -12,6 +12,9 @@ glass sidebar, over a watercolor painting that changes with the theme.
 - Tabs you haven't used for an hour go to sleep and give their memory back
 - Tabs of the same site share memory, and Settings shows what each site and tab
   uses
+- A warning before scam and virus sites open, from free lists checked on your PC
+- Backup in one file, with a password if you like, to keep or to open on
+  another PC
 
 ## Download
 
@@ -100,6 +103,8 @@ node tools/test-sleep.js
 node tools/test-idle.js
 node tools/test-tidy.js
 node tools/test-crash.js
+node tools/test-safety.js
+node tools/test-backup.js
 node tools/test-sites.js
 node tools/test-sidebar-overflow.js
 node tools/test-move-profiles.js

@@ -1063,6 +1063,7 @@ var gNimbus = {
   adblock() {
     const { NimbusAdblock } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusAdblock.sys.mjs");
     NimbusAdblock.init();
+    ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusSafety.sys.mjs").NimbusSafety.init();
     const menu = document.getElementById("contentAreaContextMenu");
     if (!menu) {
       return;

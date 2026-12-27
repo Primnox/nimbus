@@ -122,6 +122,9 @@ pref("app.support.baseURL", "https://primnox.github.io/nimbus/#");
 pref("app.feedback.baseURL", "https://github.com/Primnox/nimbus/issues");
 pref("toolkit.datacollection.infoURL", "");
 
+// The download link in a backup file (NimbusBackup).
+pref("browser.backup.template.fallback-download.default", "https://primnox.github.io/nimbus/");
+
 // Nothing is reported to Mozilla: no usage or health data, telemetry pings,
 // studies or experiments, and no recommendations built from them. Crash
 // reports stay on this computer unless you choose to send one.

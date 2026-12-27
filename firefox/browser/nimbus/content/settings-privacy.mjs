@@ -10,6 +10,8 @@
 import { h, button, card, lead, switchRow, choiceRow, segmentRow, actionRow, dialogButton, dialogControl, openDialog, glyph, watch, whenForgotten, chromeWin } from "chrome://browser/content/nimbus/settings-ui.mjs";
 
 const { NimbusAdblock } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusAdblock.sys.mjs");
+const { AppConstants } = ChromeUtils.importESModule("resource://gre/modules/AppConstants.sys.mjs");
+const googleKey = !/^no-/.test(AppConstants.MOZ_GOOGLE_SAFEBROWSING_API_KEY);
 
 const d = document;
 const DIALOGS = "chrome://browser/content/preferences/dialogs/";
@@ -326,8 +328,8 @@ function securityCard() {
     actionRow({ id: "privacy.dns.sites", label: "Sites that skip Private DNS", buttons: [dialogButton("Manage", `${DIALOGS}dohExceptions.xhtml`)] }),
     switchRow({
       id: "privacy.safe",
-      label: "Block dangerous downloads and deceptive sites",
-      hint: "Checks against a list of known bad sites and files, from Google Safe Browsing.",
+      label: "Warn before scam and virus sites",
+      hint: `Nimbus looks sites up on this computer, in lists from PhishTank, OpenPhish, IPThreat and URLhaus${googleKey ? ", and in Google Safe Browsing, which checks downloads too" : ""}.`,
       states: [
         { value: true, prefs: { "browser.safebrowsing.malware.enabled": true, "browser.safebrowsing.phishing.enabled": true, "browser.safebrowsing.downloads.enabled": true } },
         { value: false, prefs: { "browser.safebrowsing.malware.enabled": false, "browser.safebrowsing.phishing.enabled": false, "browser.safebrowsing.downloads.enabled": false } },
@@ -336,6 +338,8 @@ function securityCard() {
     switchRow({
       id: "privacy.unwanted",
       label: "Warn about unwanted and uncommon software",
+      // Google answers this one, and only builds with a key can ask.
+      visible: () => googleKey,
       states: [
         { value: true, prefs: { "browser.safebrowsing.downloads.remote.block_uncommon": true, "browser.safebrowsing.downloads.remote.block_potentially_unwanted": true } },
         { value: false, prefs: { "browser.safebrowsing.downloads.remote.block_uncommon": false, "browser.safebrowsing.downloads.remote.block_potentially_unwanted": false } },

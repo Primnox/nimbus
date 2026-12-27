@@ -6,6 +6,7 @@
 // accessibility, plus the extra Media switches. Each control is bound to the
 // pref Firefox's own settings page uses, so the two always agree.
 
+import { backupCard } from "chrome://browser/content/nimbus/settings-backup.mjs";
 import { h, text, button, card, lead, switchRow, choiceRow, actionRow, dialogButton, openDialog, glyph, watch, whenForgotten, chromeWin, CLEAR } from "chrome://browser/content/nimbus/settings-ui.mjs";
 
 // Not a plain import: this page only takes those from chrome: addresses.
@@ -54,6 +55,7 @@ export function searchCards({ engineRow, privateEngineRow, defaultBrowserRow, im
       actionRow({ label: "Import from another browser", hint: "Bookmarks, passwords and history from Chrome, Edge and others.", button: "Import", onclick: importBrowser }),
       defaultBrowserRow
     ),
+    backupCard(),
   ];
 }
 

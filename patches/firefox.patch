@@ -1,3 +1,19 @@
+diff --git a/browser/actors/BlockedSiteChild.sys.mjs b/browser/actors/BlockedSiteChild.sys.mjs
+index 6766a5295d..c8af5f4cdb 100644
+--- a/browser/actors/BlockedSiteChild.sys.mjs
++++ b/browser/actors/BlockedSiteChild.sys.mjs
+@@ -85,7 +85,10 @@ export class BlockedSiteChild extends JSWindowActorChild {
+           .setAttribute(
+             "href",
+             lazy.SafeBrowsing.getReportURL("PhishMistake", blockedInfo) ||
+-              "https://safebrowsing.google.com/safebrowsing/report_error/?tpl=mozilla"
++              // Without a provider it's from Nimbus's own list (NimbusSafety).
++              (provider
++                ? "https://safebrowsing.google.com/safebrowsing/report_error/?tpl=mozilla"
++                : "https://gitlab.com/malware-filter/phishing-filter/-/issues")
+           );
+         doc
+           .getElementById("learn_more_link")
 diff --git a/browser/app/module.ver b/browser/app/module.ver
 index 5ef8d2a02a..63fd501f7c 100644
 --- a/browser/app/module.ver
@@ -859,6 +875,34 @@ index edbb8fbf47..0beda0424a 100644
  extension-firefox-alpenglow-description=Use a colorful appearance for buttons, menus, and windows.
  
  ## Theme names shown in the Firefox Themes picker in about:addons and theme add-on card,
+diff --git a/browser/locales/en-US/browser/backupSettings.ftl b/browser/locales/en-US/browser/backupSettings.ftl
+index 71c7897959..2d22e7e103 100644
+--- a/browser/locales/en-US/browser/backupSettings.ftl
++++ b/browser/locales/en-US/browser/backupSettings.ftl
+@@ -258,17 +258,17 @@ backup-file-how-to-restore-header = How to restore:
+ 
+ # The ☰ character is intended as a visual icon representing the Firefox
+ # application menu.
+-backup-file-moz-browser-restore-step-1 = Open the application menu ☰ and go to Settings > Sync
+-backup-file-moz-browser-restore-step-2-1 = Click “Restore your data” and select this file
+-backup-file-moz-browser-restore-step-3 = Restart { -brand-short-name } when asked
++backup-file-moz-browser-restore-step-1 = Open the application menu ☰ and go to Settings > Search and startup
++backup-file-moz-browser-restore-step-2-1 = Beside “Restore a backup”, click “Choose a file” and pick this one
++backup-file-moz-browser-restore-step-3 = Click “Restore and restart”
+ 
+ backup-file-other-browser-restore-step-1 = Download and install { -brand-short-name }
+ backup-file-download-moz-browser-button = Download
+ # The ☰ character is intended as a visual icon representing the Firefox
+ # application menu.
+-backup-file-other-browser-restore-step-2 = Start { -brand-short-name }, open the application menu ☰ and go to Settings > Sync
+-backup-file-other-browser-restore-step-3-1 = Click “Restore your data” and select this file
+-backup-file-other-browser-restore-step-4 = Restart { -brand-short-name } when asked
++backup-file-other-browser-restore-step-2 = Start { -brand-short-name }, open the application menu ☰ and go to Settings > Search and startup
++backup-file-other-browser-restore-step-3-1 = Beside “Restore a backup”, click “Choose a file” and pick this one
++backup-file-other-browser-restore-step-4 = Click “Restore and restart”
+ 
+ ## These strings are used in the about:restore and about:welcome pages
+ ## These pages guide the user on browser startup to help them restore a backup
 diff --git a/browser/locales/en-US/browser/browser.ftl b/browser/locales/en-US/browser/browser.ftl
 index 9e2dd64fcc..df8db8f225 100644
 --- a/browser/locales/en-US/browser/browser.ftl
