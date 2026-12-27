@@ -50,6 +50,8 @@ failed=$(sed -n 's/^error: \(patch failed: \)\{0,1\}\([^:]*\):.*/\2/p' "$new/../
 # A text Firefox has rewritten is no reason to stop: tools/check-names.js finds
 # any that says Firefox where it shouldn't.
 python3 -I "$repo/tools/rebrand-strings.py" "$new" || echo "(texts to look at, above)"
+# Its drawings of the fox, in Nimbus's firefox/ folder.
+python3 -I "$repo/tools/rebrand-art.py" "$new"
 
 # Modules of Firefox that Nimbus uses by their place in the source.
 gone=$(grep -rhoE 'moz-src:///[A-Za-z0-9_./-]+\.m?js' "$repo/firefox/browser/nimbus" | sort -u | while read -r m; do [ -e "$new/${m#moz-src:///}" ] || echo "$m"; done)

@@ -43,6 +43,7 @@ browser.jar:
 % override chrome://browser/skin/customizableui/empty-overflow-panel.png chrome://browser/content/nimbus/art/overflow-drop.svg
 % override chrome://browser/skin/customizableui/empty-overflow-panel@2x.png chrome://browser/content/nimbus/art/overflow-drop.svg
     content/browser/nimbus/nimbus.js        (content/nimbus.js)
+    content/browser/nimbus/free-memory.js   (content/free-memory.js)
     content/browser/nimbus/nimbus.css       (content/nimbus.css)
     content/browser/nimbus/scenes.mjs       (content/scenes.mjs)
     content/browser/nimbus/wash.mjs         (content/wash.mjs)

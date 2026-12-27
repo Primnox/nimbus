@@ -121,8 +121,7 @@ jobs:
           name: source
           path: |
             nimbus/patches
-            nimbus/firefox/browser/nimbus/content/version.mjs
-            nimbus/firefox/browser/branding/nimbus/branding.nsi
+            nimbus/firefox
 
   windows:
     needs: build

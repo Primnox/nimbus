@@ -93,9 +93,9 @@ const rowWith = (pattern) => `const doc = gBrowser.selectedBrowser.contentDocume
     const at = await m.run(`const doc = gBrowser.selectedBrowser.contentDocument; return [Math.round(doc.getElementById('pane-updates').getBoundingClientRect().top), doc.defaultView.innerHeight];`);
     check('Settings opens at Updates', at[0] < at[1], `${at[0]} of ${at[1]}`);
     const ver = await m.run(`const doc = gBrowser.selectedBrowser.contentDocument; return [...doc.querySelectorAll('.row-hint')].map((x) => x.textContent).find((t) => /^Version /.test(t));`);
-    check(`About shows Nimbus ${VERSION} on Firefox`, (ver || '').startsWith(`Version ${VERSION}, built on Firefox `), ver);
+    check(`About shows Nimbus ${VERSION} and its engine`, (ver || '').startsWith(`Version ${VERSION}, with the Gecko engine `), ver);
     const facts = await m.run(`const doc = gBrowser.selectedBrowser.contentDocument; return Object.fromEntries([...doc.querySelectorAll('.update-facts dt')].map((dt) => [dt.textContent, dt.nextElementSibling.textContent]));`);
-    check('Updates shows what runs and what is installed', facts.Running === `Nimbus ${VERSION}` && facts['Installed files'] === `Nimbus ${VERSION}` && /^Firefox .+, build \d+$/.test(facts.Engine) && /^Yes,/.test(facts['Updates itself']), JSON.stringify(facts));
+    check('Updates shows what runs and what is installed', facts.Running === `Nimbus ${VERSION}` && facts['Installed files'] === `Nimbus ${VERSION}` && /^Gecko .+, build \d+$/.test(facts.Engine) && /^Yes,/.test(facts['Updates itself']), JSON.stringify(facts));
     const lines = await m.run(`const doc = gBrowser.selectedBrowser.contentDocument; return [...doc.querySelectorAll('.update-log li')].map((li) => li.className + ' ' + li.textContent);`);
     check('the log lists the checks, newest first', lines.length >= 2 && new RegExp(`${NEXT} is out`).test(lines[0]), lines.slice(0, 3).join(' | '));
     await m.screenshot(path.join(SHOTS, 'update-settings.png'));

@@ -61,7 +61,7 @@ const VERSION_URL = "chrome://browser/content/nimbus/version.mjs";
 const PUBLISHER = "Primnox";
 const ABOUT_URL = "https://primnox.github.io/nimbus/";
 const HELP_URL = "https://github.com/Primnox/nimbus/issues";
-const APP_DESCRIPTION = "Nimbus is a web browser from Primnox, built on Firefox.";
+const APP_DESCRIPTION = "Nimbus is a web browser from Primnox.";
 // The file-type registrations are named FirefoxHTML-<install hash> and so on.
 // Their keys stay as they are, since Windows ties default-app choices to
 // them; only the names people see change.

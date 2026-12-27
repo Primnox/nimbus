@@ -704,6 +704,582 @@ index 21341df83a..5e42699b2a 100644
    </head>
    <body>
      <migration-wizard id="wizard" dialog-mode></migration-wizard>
+diff --git a/browser/components/shell/ShellService.sys.mjs b/browser/components/shell/ShellService.sys.mjs
+index 510550e8db..3b0dc0607b 100644
+--- a/browser/components/shell/ShellService.sys.mjs
++++ b/browser/components/shell/ShellService.sys.mjs
+@@ -551,7 +551,7 @@ let ShellServiceInternal = {
+    * in NS_GRE_DIR.
+    *
+    * @param {string} aLeafName - The bundled PDF's file name, e.g.
+-   * "confused_fox.pdf".
++   * "open_with.pdf".
+    * @returns {nsIFile} The bundled file (which may not exist on disk).
+    */
+   getBundledPdfFile(aLeafName) {
+@@ -688,7 +688,7 @@ let ShellServiceInternal = {
+       )
+     ) {
+       method = "open_with";
+-      const openWithArg = this.getBundledPdfFile("confused_fox.pdf").path;
++      const openWithArg = this.getBundledPdfFile("open_with.pdf").path;
+       // Arm the round-trip: the OS hands `openWithArg` back to Firefox if the user
+       // selects us. We redirect that launch to the bundled PDF); otherwise overrideUri
+       // is null and the launch is suppressed.
+diff --git a/browser/components/shell/content/confused_fox.pdf b/browser/components/shell/content/confused_fox.pdf
+deleted file mode 100644
+index 65b44d374489d9ebc413181e88b87822f2c2ca1f..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 53103
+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
+V6JQT(8H3kp$OP2*@g~-${|Cx97v}%~
+
+diff --git a/browser/components/shell/content/open_with.pdf b/browser/components/shell/content/open_with.pdf
+new file mode 100644
+index 0000000000000000000000000000000000000000..ffff6d4bcf1981828a12363f8b0d79683c7c1e23
+GIT binary patch
+literal 8959
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/browser/components/shell/moz.build b/browser/components/shell/moz.build
+index c5c5d8695e..862e02615e 100644
+--- a/browser/components/shell/moz.build
++++ b/browser/components/shell/moz.build
+@@ -111,7 +111,7 @@ elif CONFIG["OS_ARCH"] == "WINNT":
+         "assets/kit.gif",
+     ]
+ 
+-    FINAL_TARGET_FILES += ["content/blank.pdf", "content/confused_fox.pdf"]
++    FINAL_TARGET_FILES += ["content/blank.pdf", "content/open_with.pdf"]
+ 
+     MOZ_SRC_FILES += [
+         "WindowsSetDefaultAppCmdHandler.sys.mjs",
 diff --git a/browser/components/sidebar/sidebar-pins-promo.css b/browser/components/sidebar/sidebar-pins-promo.css
 index e5624c7d7a..4df1f2ced3 100644
 --- a/browser/components/sidebar/sidebar-pins-promo.css
@@ -737,7 +1313,7 @@ index 66af072644..15e5fc2271 100644
        name: "gmail",
        src: "chrome://browser/skin/sidebar/gmail.svg",
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
-index 096e88979f..1b9674e5c2 100644
+index 096e88979f..600a80048f 100644
 --- a/browser/installer/package-manifest.in
 +++ b/browser/installer/package-manifest.in
 @@ -148,7 +148,7 @@
@@ -749,6 +1325,15 @@ index 096e88979f..1b9674e5c2 100644
  @BINPATH@/browser/VisualElements/VisualElements_150.png
  @BINPATH@/browser/VisualElements/VisualElements_70.png
  @BINPATH@/private_browsing.exe
+@@ -215,7 +215,7 @@
+ ; Bundled stub PDFs handed to the OS "Open with" picker by the
+ ; set-default-PDF-handler flow (see WindowsSetDefaultAppCmdHandler).
+ #ifdef XP_WIN
+-@RESPATH@/browser/confused_fox.pdf
++@RESPATH@/browser/open_with.pdf
+ @RESPATH@/browser/blank.pdf
+ #endif
+ 
 @@ -408,8 +408,7 @@ bin/libfreebl_64int_3.so
  #endif
  
@@ -759,6 +1344,17 @@ index 096e88979f..1b9674e5c2 100644
  
  ; [ Native Messaging Host Proxy ]
  ;
+diff --git a/browser/installer/removed-files.in b/browser/installer/removed-files.in
+index 198fc4e812..c6ce09d955 100644
+--- a/browser/installer/removed-files.in
++++ b/browser/installer/removed-files.in
+@@ -90,3 +90,6 @@
+ #ifdef XP_MACOSX
+ update_telemetry.json
+ #endif
++
++# Nimbus up to 1.0.13 had this one of Firefox's; it is open_with.pdf now.
++@DIR_RESOURCES@browser/confused_fox.pdf
 diff --git a/browser/installer/windows/nsis/defines.nsi.in b/browser/installer/windows/nsis/defines.nsi.in
 index 54c5d79c9d..50583d89ce 100644
 --- a/browser/installer/windows/nsis/defines.nsi.in
@@ -1289,6 +1885,20 @@ index 4f1d43cbbf..fa4164559d 100644
 +    console.error(ex);
 +  }
  }
+diff --git a/browser/modules/ContentCrashHandlers.sys.mjs b/browser/modules/ContentCrashHandlers.sys.mjs
+index 3e683e1a4c..3c1fb59577 100644
+--- a/browser/modules/ContentCrashHandlers.sys.mjs
++++ b/browser/modules/ContentCrashHandlers.sys.mjs
+@@ -688,7 +688,8 @@ export var TabCrashHandler = {
+       this.unseenCrashedChildIDs.splice(index, 1);
+     }
+ 
+-    let dumpID = this.getDumpID(browser);
++    // Without an address to send them to, the page doesn't offer to send reports.
++    let dumpID = Services.appinfo.serverURL && this.getDumpID(browser);
+     if (!dumpID) {
+       return {
+         hasReport: false,
 diff --git a/browser/moz.build b/browser/moz.build
 index 5bf9902f1e..4653ed1869 100644
 --- a/browser/moz.build
@@ -1320,6 +1930,57 @@ index 0901e04d1d..d5d617f9f4 100644
  imply_option("MOZ_APP_ID", "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}")
  # Include the DevTools client, not just the server (which is the default)
  imply_option("MOZ_DEVTOOLS", "all")
+diff --git a/browser/themes/addons/alpenglow/manifest.json b/browser/themes/addons/alpenglow/manifest.json
+index 8c6a8f8f05..d982f5ea5f 100644
+--- a/browser/themes/addons/alpenglow/manifest.json
++++ b/browser/themes/addons/alpenglow/manifest.json
+@@ -7,7 +7,7 @@
+     }
+   },
+ 
+-  "name": "Firefox Alpenglow",
++  "name": "Alpenglow",
+   "description": "Use a colorful appearance for buttons, menus, and windows.",
+   "author": "Mozilla",
+   "version": "1.5.3",
+diff --git a/browser/themes/addons/dark/manifest.json b/browser/themes/addons/dark/manifest.json
+index 974229eeef..66a4b215d6 100644
+--- a/browser/themes/addons/dark/manifest.json
++++ b/browser/themes/addons/dark/manifest.json
+@@ -9,7 +9,7 @@
+ 
+   "name": "Dark",
+   "description": "A theme with a dark color scheme.",
+-  "author": "Mozilla",
++  "author": "Nimbus",
+   "version": "1.3.4",
+ 
+   "icons": { "32": "icon.svg" },
+diff --git a/browser/themes/addons/light/manifest.json b/browser/themes/addons/light/manifest.json
+index 40a317b950..5c2484fcf8 100644
+--- a/browser/themes/addons/light/manifest.json
++++ b/browser/themes/addons/light/manifest.json
+@@ -9,7 +9,7 @@
+ 
+   "name": "Light",
+   "description": "A theme with a light color scheme.",
+-  "author": "Mozilla",
++  "author": "Nimbus",
+   "version": "1.3.4",
+ 
+   "icons": { "32": "icon.svg" },
+diff --git a/build/application.ini.in b/build/application.ini.in
+index 6df13230a4..f849fd7848 100644
+--- a/build/application.ini.in
++++ b/build/application.ini.in
+@@ -47,7 +47,6 @@ EnableProfileMigrator=1
+ #if MOZ_CRASHREPORTER
+ [Crash Reporter]
+ Enabled=1
+-ServerURL=@MOZ_CRASHREPORTER_URL@/submit?id=@MOZ_APP_ID@&version=@MOZ_APP_VERSION@&buildid=@MOZ_BUILDID@
+ #endif
+ 
+ #if MOZ_UPDATER
 diff --git a/config/create_rc.py b/config/create_rc.py
 index f3fa1ee679..d4c8a0dfac 100644
 --- a/config/create_rc.py
@@ -1339,6 +2000,41 @@ index f3fa1ee679..d4c8a0dfac 100644
          binary=overrides.get("WIN32_MODULE_ORIGINAL_FILENAME", binary),
          productname=overrides.get("WIN32_MODULE_PRODUCTNAME", display_name),
          buildid=buildid,
+diff --git a/devtools/client/aboutdebugging/src/components/connect/ConnectPage.js b/devtools/client/aboutdebugging/src/components/connect/ConnectPage.js
+index 5766323a74..5d9b648b74 100644
+--- a/devtools/client/aboutdebugging/src/components/connect/ConnectPage.js
++++ b/devtools/client/aboutdebugging/src/components/connect/ConnectPage.js
+@@ -197,7 +197,7 @@ class ConnectPage extends PureComponent {
+                 className: "qa-connect-usb-disabled-message",
+               },
+               "Enabling this will download and add the required Android USB debugging " +
+-                "components to Firefox."
++                "components to Nimbus."
+             )
+           ),
+       this.renderTroubleshootText(RUNTIMES.USB)
+diff --git a/devtools/client/locales/en-US/aboutdebugging.ftl b/devtools/client/locales/en-US/aboutdebugging.ftl
+index a5d7dbab7a..7149ccb8e2 100644
+--- a/devtools/client/locales/en-US/aboutdebugging.ftl
++++ b/devtools/client/locales/en-US/aboutdebugging.ftl
+@@ -236,7 +236,7 @@ about-debugging-browser-version-too-old = The connected browser has an old versi
+ 
+ # Dedicated message for a backward compatibility issue that occurs when connecting:
+ # from Fx 70+ to the old Firefox for Android (aka Fennec) which uses Fx 68.
+-about-debugging-browser-version-too-old-fennec = This version of Firefox cannot debug Firefox for Android (68). We recommend installing Firefox for Android Nightly on your phone for testing. <a>More details</a>
++about-debugging-browser-version-too-old-fennec = This version of { -brand-shorter-name } cannot debug Firefox for Android (68). We recommend installing Firefox for Android Nightly on your phone for testing. <a>More details</a>
+ 
+ # This string is displayed in the runtime page if the remote browser version is too recent.
+ # "Troubleshooting" link points to https://source.firefox.dev/docs/devtools-user/about_colon_debugging/
+@@ -244,7 +244,7 @@ about-debugging-browser-version-too-old-fennec = This version of Firefox cannot
+ # { $localID } is the build ID of the current Firefox instance (same format)
+ # { $runtimeVersion } is the version of the remote browser (for instance "67.0a1")
+ # { $localVersion } is the version of your current browser (same format)
+-about-debugging-browser-version-too-recent = The connected browser is more recent ({ $runtimeVersion }, buildID { $runtimeID }) than your { -brand-shorter-name } ({ $localVersion }, buildID { $localID }). This is an unsupported setup and may cause DevTools to fail. Please update Firefox. <a>Troubleshooting</a>
++about-debugging-browser-version-too-recent = The connected browser is more recent ({ $runtimeVersion }, buildID { $runtimeID }) than your { -brand-shorter-name } ({ $localVersion }, buildID { $localID }). This is an unsupported setup and may cause DevTools to fail. Please update { -brand-shorter-name }. <a>Troubleshooting</a>
+ 
+ # Displayed for runtime info in runtime pages.
+ # { $name } is brand name such as "Firefox Nightly"
 diff --git a/devtools/client/locales/en-US/application.ftl b/devtools/client/locales/en-US/application.ftl
 index 70f2e919f7..f1030439bc 100644
 --- a/devtools/client/locales/en-US/application.ftl
@@ -1380,6 +2076,28 @@ index 0637d042e5..e425010606 100644
  
  # LOCALIZATION NOTE (netmonitor.security.state.secure)
  # This string is used as a tooltip for requests that were performed over a
+diff --git a/devtools/client/locales/en-US/perftools.ftl b/devtools/client/locales/en-US/perftools.ftl
+index 085e8de384..fa6a9a6be3 100644
+--- a/devtools/client/locales/en-US/perftools.ftl
++++ b/devtools/client/locales/en-US/perftools.ftl
+@@ -8,7 +8,7 @@
+ 
+ perftools-intro-title = Profiler Settings
+ perftools-intro-description =
+-  Recordings launch profiler.firefox.com in a new tab. All data is stored
++  Recordings open in the Profiler, in a new tab. All data is stored
+   locally, but you can choose to upload it for sharing.
+ 
+ ## All of the headings for the various sections.
+@@ -26,7 +26,7 @@ perftools-heading-local-build = Local build
+ ##
+ 
+ perftools-description-intro =
+-  Recordings launch <a>profiler.firefox.com</a> in a new tab. All data is stored
++  Recordings open in <a>the Profiler</a>, in a new tab. All data is stored
+   locally, but you can choose to upload it for sharing.
+ perftools-description-local-build =
+   If you’re profiling a build that you have compiled yourself, on this
 diff --git a/devtools/client/locales/en-US/responsive.properties b/devtools/client/locales/en-US/responsive.properties
 index 9c9876fe79..136d8c6521 100644
 --- a/devtools/client/locales/en-US/responsive.properties
@@ -1393,6 +2111,35 @@ index 9c9876fe79..136d8c6521 100644
  
  # LOCALIZATION NOTE (responsive.changeDevicePixelRatio): Tooltip for the
  # device pixel ratio dropdown when is enabled.
+diff --git a/devtools/client/performance-new/components/aboutprofiling/AboutProfiling.js b/devtools/client/performance-new/components/aboutprofiling/AboutProfiling.js
+index e3a1586fee..4691635481 100644
+--- a/devtools/client/performance-new/components/aboutprofiling/AboutProfiling.js
++++ b/devtools/client/performance-new/components/aboutprofiling/AboutProfiling.js
+@@ -175,7 +175,7 @@ class MoreActionsButtonImpl extends PureComponent {
+           h(
+             "panel-item",
+             { onClick: this.onRestartWithProfiling },
+-            "Restart Firefox with startup profiling enabled"
++            "Restart Nimbus with startup profiling enabled"
+           )
+         ),
+         this.state.hasDeveloperOptions
+diff --git a/dom/locales/en-US/chrome/dom/dom.properties b/dom/locales/en-US/chrome/dom/dom.properties
+index 85e5c7df9e..cecbda83fe 100644
+--- a/dom/locales/en-US/chrome/dom/dom.properties
++++ b/dom/locales/en-US/chrome/dom/dom.properties
+@@ -58,9 +58,9 @@ MediaLoadUnsupportedTypeAttributeLoadingNextChild=Specified “type” attribute
+ MediaLoadUnsupportedMimeType=HTTP “Content-Type” of “%1$S” is not supported. Load of media resource %2$S failed.
+ # LOCALIZATION NOTE: %S is the URL of the media resource which failed to load because of error in decoding.
+ MediaLoadDecodeError=Media resource %S could not be decoded.
+-MediaWidevineNoWMF=Trying to play Widevine with no Windows Media Foundation. See https://support.mozilla.org/kb/fix-video-audio-problems-firefox-windows
++MediaWidevineNoWMF=Trying to play Widevine with no Windows Media Foundation. See https://primnox.github.io/nimbus/#fix-video-audio-problems
+ # LOCALIZATION NOTE: %S is a comma-separated list of codecs (e.g. 'video/mp4, video/webm')
+-MediaWMFNeeded=To play video formats %S, you need to install extra Microsoft software, see https://support.mozilla.org/kb/fix-video-audio-problems-firefox-windows
++MediaWMFNeeded=To play video formats %S, you need to install extra Microsoft software, see https://primnox.github.io/nimbus/#fix-video-audio-problems
+ # LOCALIZATION NOTE: %S is a comma-separated list of codecs (e.g. 'video/mp4, video/webm')
+ MediaPlatformDecoderNotFound=The video on this page can’t be played. Your system may not have the required video codecs for: %S
+ MediaUnsupportedLibavcodec=The video on this page can’t be played. Your system has an unsupported version of libavcodec
 diff --git a/ipc/app/module.ver b/ipc/app/module.ver
 index 8abbd23f0e..ccb2c9b446 100644
 --- a/ipc/app/module.ver
@@ -5260,6 +6007,241 @@ index 8977e390cc..a3227e75c0 100644
              VALUE "FileDescription", MY_FILEDESCRIPTION MY_DEBUG_STR "\0"
              VALUE "FileVersion", NSSUTIL_VERSION "\0"
              VALUE "InternalName", MY_INTERNAL_NAME "\0"
+diff --git a/toolkit/components/aboutinference/content/aboutInference.html b/toolkit/components/aboutinference/content/aboutInference.html
+index 23844444db..f595ef0af5 100644
+--- a/toolkit/components/aboutinference/content/aboutInference.html
++++ b/toolkit/components/aboutinference/content/aboutInference.html
+@@ -267,7 +267,7 @@
+                     <span class="tooltip"
+                       >ℹ️
+                       <span class="tooltiptext">
+-                        If you want to use Hugging Face, start Firefox with
++                        If you want to use Hugging Face, start Nimbus with
+                         MOZ_ALLOW_EXTERNAL_ML_HUB=1
+                       </span>
+                     </span>
+diff --git a/toolkit/components/aboutinference/content/aboutInference.js b/toolkit/components/aboutinference/content/aboutInference.js
+index e60a116969..e2cec48ed4 100644
+--- a/toolkit/components/aboutinference/content/aboutInference.js
++++ b/toolkit/components/aboutinference/content/aboutInference.js
+@@ -1185,7 +1185,7 @@ async function runInference() {
+           )
+         ) {
+           resultsConsole.addLine(
+-            "Make sure you started Firefox with MOZ_ALLOW_EXTERNAL_ML_HUB=1"
++            "Make sure you started Nimbus with MOZ_ALLOW_EXTERNAL_ML_HUB=1"
+           );
+         }
+         engineParent = null; // let's re-create it on errors.
+diff --git a/toolkit/components/extensions/ExtensionPreferencesManager.sys.mjs b/toolkit/components/extensions/ExtensionPreferencesManager.sys.mjs
+index 1255758676..a9de55e46b 100644
+--- a/toolkit/components/extensions/ExtensionPreferencesManager.sys.mjs
++++ b/toolkit/components/extensions/ExtensionPreferencesManager.sys.mjs
+@@ -621,7 +621,7 @@ ExtensionPreferencesManager = {
+       let { scope } = details;
+       if (scope && scope !== "regular") {
+         throw new ExtensionError(
+-          `Firefox does not support the ${scope} settings scope.`
++          `Nimbus does not support the ${scope} settings scope.`
+         );
+       }
+     };
+diff --git a/toolkit/components/extensions/Schemas.sys.mjs b/toolkit/components/extensions/Schemas.sys.mjs
+index abb39bd7e7..a7753298a5 100644
+--- a/toolkit/components/extensions/Schemas.sys.mjs
++++ b/toolkit/components/extensions/Schemas.sys.mjs
+@@ -2237,7 +2237,7 @@ class ObjectType extends Type {
+     } else if (unsupported) {
+       if (prop in properties) {
+         error = context.error(
+-          `Property "${prop}" is unsupported by Firefox`,
++          `Property "${prop}" is unsupported by Nimbus`,
+           `not contain an unsupported "${prop}" property`
+         );
+       }
+diff --git a/toolkit/components/extensions/parent/ext-browsingData.js b/toolkit/components/extensions/parent/ext-browsingData.js
+index 5ee13f271e..296d9d624b 100644
+--- a/toolkit/components/extensions/parent/ext-browsingData.js
++++ b/toolkit/components/extensions/parent/ext-browsingData.js
+@@ -208,7 +208,7 @@ const clearIndexedDB = async function (options) {
+ const clearLocalStorage = async function (options) {
+   if (options.since) {
+     return Promise.reject({
+-      message: "Firefox does not support clearing localStorage with 'since'.",
++      message: "Nimbus does not support clearing localStorage with 'since'.",
+     });
+   }
+   const notifySessionStorage = function (hostname, cookieStoreId) {
+@@ -328,7 +328,7 @@ class BrowsingDataImpl {
+     ) {
+       return Promise.reject({
+         message:
+-          "Firefox does not support protectedWeb or extension as originTypes.",
++          "Nimbus does not support protectedWeb or extension as originTypes.",
+       });
+     }
+ 
+@@ -342,7 +342,7 @@ class BrowsingDataImpl {
+       for (let dataType in dataToRemove) {
+         if (dataToRemove[dataType] && !SUPPORTED_TYPES.includes(dataType)) {
+           return Promise.reject({
+-            message: `Firefox does not support clearing ${dataType} with 'cookieStoreId'.`,
++            message: `Nimbus does not support clearing ${dataType} with 'cookieStoreId'.`,
+           });
+         }
+       }
+@@ -372,7 +372,7 @@ class BrowsingDataImpl {
+     }
+     if (invalidDataTypes.length) {
+       this.extension.logger.warn(
+-        `Firefox does not support dataTypes: ${invalidDataTypes.toString()}.`
++        `Nimbus does not support dataTypes: ${invalidDataTypes.toString()}.`
+       );
+     }
+     return Promise.all(removalPromises);
+diff --git a/toolkit/components/search/ConfigSearchEngine.sys.mjs b/toolkit/components/search/ConfigSearchEngine.sys.mjs
+index be18988049..9efb3aa146 100644
+--- a/toolkit/components/search/ConfigSearchEngine.sys.mjs
++++ b/toolkit/components/search/ConfigSearchEngine.sys.mjs
+@@ -847,6 +847,12 @@ export class ConfigSearchEngine extends SearchEngine {
+       }
+     }
+ 
++    // Nimbus isn't Firefox: its searches don't go under Mozilla's partner codes.
++    for (let partner of partnerCodeMap.values()) {
++      partner.code = "";
++    }
++    this.#partnerCode = "";
++
+     for (const [type, urlData] of Object.entries(engineConfig.urls)) {
+       if (urlData) {
+         this.#setUrl(type, urlData, partnerCodeMap);
+@@ -885,6 +891,14 @@ export class ConfigSearchEngine extends SearchEngine {
+         .map(p => p.name);
+ 
+       for (const param of urlData.params) {
++        // Nor do they say Firefox some other way. Suggestions keep Google's
++        // client=firefox: it asks for the format this code can read.
++        if (
++          urlType != lazy.SearchUtils.URL_TYPE.SUGGEST_JSON &&
++          /firefox|mozilla|^moz/i.test(param.value)
++        ) {
++          continue;
++        }
+         switch (true) {
+           case param.value != undefined:
+             if (!isEnterprise || !enterpriseParams.includes(param.name)) {
+diff --git a/toolkit/content/neterror/supportpages/connection-not-secure.html b/toolkit/content/neterror/supportpages/connection-not-secure.html
+index 4fbce332ed..52ab3c8a22 100644
+--- a/toolkit/content/neterror/supportpages/connection-not-secure.html
++++ b/toolkit/content/neterror/supportpages/connection-not-secure.html
+@@ -21,11 +21,11 @@
+       id="favicon"
+       href="chrome://branding/content/icon32.png"
+     />
+-    <title>Secure connection failed and Firefox did not connect</title>
++    <title>Secure connection failed and Nimbus did not connect</title>
+   </head>
+   <body>
+     <div id="offlineSupportContainer">
+-      <h1>Secure connection failed and Firefox did not connect</h1>
++      <h1>Secure connection failed and Nimbus did not connect</h1>
+       <p>
+         This article explains why you may see a
+         <em>Secure Connection Failed</em> or a
+@@ -104,15 +104,15 @@
+       </h1>
+       <p>
+         When a website that requires a secure (<strong>https</strong>)
+-        connection tries to secure communication with your computer, Firefox
++        connection tries to secure communication with your computer, Nimbus
+         cross-checks this attempt to make sure that the website certificate and
+-        the connection method are actually secure. If Firefox cannot establish a
++        the connection method are actually secure. If Nimbus cannot establish a
+         secure connection, it will display an error page.
+       </p>
+       <h2 id="w_secure-connection-failed">Secure Connection Failed</h2>
+       <p>
+         A <em>Secure Connection Failed</em> error page will include a
+-        description of the error, an option to report the error to Mozilla and a
++        description of the error and a
+         <span class="button">Try Again</span> button. There is no option to add
+         a security exception to bypass this type of error.
+       </p>
+@@ -142,7 +142,7 @@
+       <p></p>
+       <p>
+         The error page will include a description of the potential security
+-        threat, an option to report the error to Mozilla and an
++        threat and an
+         <span class="button">Advanced…</span> button to view the error code and
+         other technical details. There is no option to add a security exception
+         to visit the website.
+@@ -152,25 +152,24 @@
+       <p>
+         Some websites try using outdated (no longer secure) Transport Layer
+         Security(<em>TLS</em>) mechanisms in an attempt to secure your
+-        connection. Firefox protects you by preventing navigation to such sites
++        connection. Nimbus protects you by preventing navigation to such sites
+         if there is a problem in securely establishing a connection. Contact the
+         owners of the website and ask them to update their TLS version to a
+         version that is still current and still secure.
+       </p>
+       <p>
+-        Starting in Firefox version 74, the minimum TLS version allowed by
++        The minimum TLS version allowed by
+         default is TLS 1.2. Websites that don't support TLS version 1.2 or
+         higher will display a <em>Secure Connection Failed</em> error page with
+         Error code: SSL_ERROR_UNSUPPORTED_VERSION and a message that
+         <em
+           >This website might not support the TLS 1.2 protocol, which is the
+-          minimum version supported by Firefox.</em
++          minimum version supported by Nimbus.</em
+         >
+         The error page may also include a button,
+         <span class="button">Enable TLS 1.0 and 1.1</span> that will allow you
+-        to override the minimum TLS requirement; however, Mozilla plans to
+-        remove this option and permanently disable TLS 1.0 and 1.1 in a future
+-        version of Firefox.
++        to override the minimum TLS requirement; however, a future
++        version of Nimbus will drop this option, and TLS 1.0 and 1.1 with it.
+       </p>
+       <h2 id="w_hsts-required">HSTS required</h2>
+       <p>
+@@ -194,9 +193,9 @@
+       <p></p>
+       <h1 id="w_incorrect-system-clock">Incorrect system clock</h1>
+       <p>
+-        Firefox uses certificates on secure websites to ensure that your
++        Nimbus uses certificates on secure websites to ensure that your
+         information is being sent to the intended recipient and can't be read by
+-        eavesdroppers. An incorrect system date can cause Firefox to detect that
++        eavesdroppers. An incorrect system date can cause Nimbus to detect that
+         the website's security certificate is expired or invalid. Make sure your
+         computer is set to the correct date, time and time zone.
+       </p>
+diff --git a/toolkit/content/neterror/supportpages/time-errors.html b/toolkit/content/neterror/supportpages/time-errors.html
+index 8b9f2c68c5..94a9985e30 100644
+--- a/toolkit/content/neterror/supportpages/time-errors.html
++++ b/toolkit/content/neterror/supportpages/time-errors.html
+@@ -30,7 +30,7 @@
+         Certificates for secure websites (the address begins with
+         <strong>https://</strong>) are valid only for a certain period of time.
+         If a website presents a certificate with validity dates that don't match
+-        the date on your computer's clock, Firefox can't verify that it is
++        the date on your computer's clock, Nimbus can't verify that it is
+         secure and will show you an error page.
+       </p>
+       <p>
+@@ -124,7 +124,7 @@
+         <sub>MOZILLA_PKIX_ERROR_NOT_YET_VALID_ISSUER_CERTIFICATE</sub>
+       </p>
+       <p>
+-        The text on the error page will warn you when Firefox detects that your
++        The text on the error page will warn you when Nimbus detects that your
+         system date and time is probably wrong and will also show the date and
+         time currently set in your system. If the clock settings are incorrect
+         you should set it to the right time<span class="for" data-for="win,mac">
 diff --git a/toolkit/crashreporter/client/app/src/glean.rs b/toolkit/crashreporter/client/app/src/glean.rs
 index f5a5da28fb..eb4e73bc8b 100644
 --- a/toolkit/crashreporter/client/app/src/glean.rs
@@ -5301,6 +6283,62 @@ index f5a5da28fb..eb4e73bc8b 100644
          self
      }
  
+diff --git a/toolkit/crashreporter/client/app/src/logic.rs b/toolkit/crashreporter/client/app/src/logic.rs
+index 3ab0ab2a81..e12bc7525c 100644
+--- a/toolkit/crashreporter/client/app/src/logic.rs
++++ b/toolkit/crashreporter/client/app/src/logic.rs
+@@ -574,7 +574,8 @@ impl ReportCrash {
+         // `about:crashes`.
+         self.attempted_to_send.store(true, Relaxed);
+ 
+-        let send_report = self.settings.borrow().submit_report;
++        let send_report =
++            self.settings.borrow().submit_report && self.config.report_url.is_some();
+ 
+         if !send_report {
+             log::trace!("not sending report due to user setting");
+diff --git a/toolkit/crashreporter/client/app/src/ui/mod.rs b/toolkit/crashreporter/client/app/src/ui/mod.rs
+index 7f01e3c427..5cb5cd87d9 100644
+--- a/toolkit/crashreporter/client/app/src/ui/mod.rs
++++ b/toolkit/crashreporter/client/app/src/ui/mod.rs
+@@ -233,7 +233,11 @@ impl ReportCrashUI {
+         }});
+ 
+         let progress_visible = submit_state.mapped(|s| s == &SubmitState::InProgress);
+-        let hardware_test_checkbox_visible = data::Synchronized::new(self.config.run_memtest);
++        // Nimbus has nobody to send reports to; without an address the window only
++        // says what happened and offers to restart.
++        let can_send = config.report_url.is_some();
++        let hardware_test_checkbox_visible =
++            data::Synchronized::new(can_send && self.config.run_memtest);
+ 
+         let details_window = ui! {
+             Window["crash-details-window"] title(config.string("crashreporter-view-report-title"))
+@@ -252,20 +256,20 @@ impl ReportCrashUI {
+         };
+ 
+         let main_window = ui! {
+-            Window title(config.string("crashreporter-branded-title")) hsize(600) vsize(400)
++            Window title(config.string("crashreporter-branded-title")) hsize(if can_send { 600 } else { 560 }) vsize(if can_send { 400 } else { 200 })
+                 halign(Alignment::Fill) valign(Alignment::Fill) close_when(close_window)
+                 child_window(details_window)
+             {
+                 VBox margin(10) spacing(10) halign(Alignment::Fill) valign(Alignment::Fill) {
+                     Label text(config.string("crashreporter-apology")) bold(true),
+                     Label text(config.string("crashreporter-crashed-and-restore")),
+-                    Label text(config.string("crashreporter-plea")),
++                    Label text(config.string("crashreporter-plea")) visible(can_send),
+                     Checkbox["test-hardware"] checked(test_hardware)
+                         label(config.string("crashreporter-checkbox-test-hardware"))
+                         enabled(&input_enabled) visible(&hardware_test_checkbox_visible),
+                     Checkbox["send"] checked(send_report) label(config.string("crashreporter-checkbox-send-report"))
+-                        enabled(&input_enabled),
+-                    VBox margin_start(20) spacing(5) halign(Alignment::Fill) valign(Alignment::Fill) {
++                        enabled(&input_enabled) visible(can_send),
++                    VBox visible(can_send) margin_start(20) spacing(5) halign(Alignment::Fill) valign(Alignment::Fill) {
+                         Button["details"] enabled(&send_report_and_input_enabled) on_click(cc! { (config, details, show_details, logic) move || {
+                                 // Immediately display the window to feel responsive, even if forming
+                                 // the details string takes a little while (it really shouldn't
 diff --git a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl b/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
 index 631677bb50..fe58934288 100644
 --- a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
@@ -5518,6 +6556,36 @@ index 1598eb5a3b..27b30bd592 100644
  
  cert-error-trust-unknown-issuer-intro = Someone could be trying to impersonate the site and you should not continue.
  
+diff --git a/toolkit/modules/Region.sys.mjs b/toolkit/modules/Region.sys.mjs
+index 409e3b9159..85d5434b6b 100644
+--- a/toolkit/modules/Region.sys.mjs
++++ b/toolkit/modules/Region.sys.mjs
+@@ -379,7 +379,11 @@ class RegionDetector {
+     log.info("#getRegion url is: ", url);
+ 
+     if (!url) {
+-      return null;
++      // Nimbus asks no server: it's the country this PC is set to.
++      let [locale] = Cc["@mozilla.org/intl/ospreferences;1"].getService(
++        Ci.mozIOSPreferences
++      ).regionalPrefsLocales;
++      return locale?.match(/-([A-Z]{2})(?![A-Za-z0-9])/)?.[1] ?? null;
+     }
+ 
+     try {
+diff --git a/toolkit/mozapps/extensions/default-theme/manifest.json b/toolkit/mozapps/extensions/default-theme/manifest.json
+index 7855445ac4..5f112aa220 100644
+--- a/toolkit/mozapps/extensions/default-theme/manifest.json
++++ b/toolkit/mozapps/extensions/default-theme/manifest.json
+@@ -9,7 +9,7 @@
+ 
+   "name": "System theme — auto",
+   "description": "Follow the operating system setting for buttons, menus, and windows.",
+-  "author": "Mozilla",
++  "author": "Nimbus",
+   "version": "1.4.2",
+ 
+   "icons": { "32": "icon.svg" },
 diff --git a/toolkit/mozapps/installer/windows/nsis/setup.ico b/toolkit/mozapps/installer/windows/nsis/setup.ico
 index 9801fed54fbaf217537693e628497a5002d20a77..f02882ea514d2c79c88251ec29f296b48c7ab3bd 100644
 GIT binary patch

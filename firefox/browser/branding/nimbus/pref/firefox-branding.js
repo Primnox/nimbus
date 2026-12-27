@@ -122,8 +122,42 @@ pref("app.support.baseURL", "https://primnox.github.io/nimbus/#");
 pref("app.feedback.baseURL", "https://github.com/Primnox/nimbus/issues");
 pref("toolkit.datacollection.infoURL", "");
 
+// The same for the links Firefox keeps whole: the tracking report, permission
+// questions, PDFs and add-ons.
+pref("browser.contentblocking.report.cookie.url", "https://primnox.github.io/nimbus/#cross-site-tracking-report");
+pref("browser.contentblocking.report.cryptominer.url", "https://primnox.github.io/nimbus/#cryptominers-report");
+pref("browser.contentblocking.report.fingerprinter.url", "https://primnox.github.io/nimbus/#fingerprinters-report");
+pref("browser.contentblocking.report.social.url", "https://primnox.github.io/nimbus/#social-media-tracking-report");
+pref("browser.contentblocking.report.tracker.url", "https://primnox.github.io/nimbus/#tracking-content-report");
+pref("browser.contentblocking.report.lockwise.how_it_works.url", "https://primnox.github.io/nimbus/#password-manager-report");
+pref("browser.geolocation.warning.infoURL", "https://primnox.github.io/nimbus/#geolocation");
+pref("browser.lna.warning.infoURL", "https://primnox.github.io/nimbus/#local-network-permissions");
+pref("browser.xr.warning.infoURL", "https://primnox.github.io/nimbus/#xr");
+pref("app.normandy.shieldLearnMoreUrl", "https://primnox.github.io/nimbus/#studies");
+pref("datareporting.healthreport.infoURL", "https://primnox.github.io/nimbus/#health-report");
+pref("pdfjs.altTextLearnMoreUrl", "https://primnox.github.io/nimbus/#pdf-alt-text");
+pref("pdfjs.commentLearnMoreUrl", "https://primnox.github.io/nimbus/#pdf-comments");
+pref("extensions.recommendations.privacyPolicyUrl", "https://primnox.github.io/nimbus/#add-on-recommendations");
+pref("extensions.recommendations.themeRecommendationUrl", "https://primnox.github.io/nimbus/#themes");
+pref("identity.sendtabpromo.url", "https://primnox.github.io/nimbus/#send-tab");
+pref("identity.sendtab.deviceissues.url", "https://primnox.github.io/nimbus/#send-tab");
+// No phone app to offer, no tours on mozilla.org, and nobody else's server
+// owner in about:telemetry (nothing is sent).
+pref("browser.contentblocking.report.show_mobile_app", false);
+pref("browser.uitour.enabled", false);
+pref("toolkit.telemetry.server_owner", "Nimbus");
+
+// Which country the PC is in, for things like which search engines to offer.
+// Firefox asks a Mozilla server; Nimbus reads it from Windows (Region.sys.mjs).
+pref("browser.region.network.url", "");
+
 // The download link in a backup file (NimbusBackup).
 pref("browser.backup.template.fallback-download.default", "https://primnox.github.io/nimbus/");
+pref("browser.backup.template.fallback-download.release", "https://primnox.github.io/nimbus/");
+pref("browser.backup.template.fallback-download.beta", "https://primnox.github.io/nimbus/");
+pref("browser.backup.template.fallback-download.aurora", "https://primnox.github.io/nimbus/");
+pref("browser.backup.template.fallback-download.nightly", "https://primnox.github.io/nimbus/");
+pref("browser.backup.template.fallback-download.esr", "https://primnox.github.io/nimbus/");
 
 // Nothing is reported to Mozilla: no usage or health data, telemetry pings,
 // studies or experiments, and no recommendations built from them. Crash

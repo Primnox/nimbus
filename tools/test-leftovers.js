@@ -81,34 +81,73 @@ async function preferences(m) {
   await call(m, `gBrowser.removeTab(gBrowser.selectedTab);`);
   check('an error page shows no illustration', neterr && neterr.card === true && neterr.pictures === 0, JSON.stringify(neterr));
 
-  // Firefox's fox, in every drawing the browser has. What's listed here is
-  // only shown by things Nimbus has turned off: the welcome tour and tips, AI
-  // windows and widgets, and Firefox accounts.
+  // Firefox's fox and logos, by name, in every picture in the package:
+  // tools/rebrand-art.py puts Nimbus's in their place. Kept: Firefox's logo
+  // beside Chrome's in the developer tools, and an icon that shows no fox.
   const foxes = await call(m, `
-    const OFF = /browser\\/(aiwindow|asrouter|widgets|fxa|preferences\\/fox-ai|privatebrowsing\\/fox-tail)/;
-    const found = [];
-    for (const [dir, name] of [['GreD', ''], ['XCurProcD', '']]) {
+    const NAME = /(^|[-_.])(fox|foxy|kit|mascot|firefox|mozilla)([-_.@]|$)|firefox-|^share-firefox/i;
+    const KEPT = /images\\/browsers\\/firefox\\.svg$|\\/firefox-view\\.svg$|\\/nimbus\\//;
+    const looked = [], left = [], icons = new Set();
+    for (const dir of ['GreD', 'XCurProcD']) {
       const file = Services.dirsvc.get(dir, Ci.nsIFile);
       file.append('omni.ja');
       if (!file.exists()) continue;
       const zip = Cc['@mozilla.org/libjar/zip-reader;1'].createInstance(Ci.nsIZipReader);
       zip.open(file);
-      for (const entry of zip.findEntries('chrome/(browser|toolkit)/*')) {
-        const m = /^chrome\\/(?:browser|toolkit)\\/(content|skin\\/classic)\\/(browser|global|mozapps)\\/(.*)$/.exec(entry);
-        if (m && /(^|[\\/-])(fox|foxy|kit|mascot)([-.]|$)/.test(m[3]) && /\\.(svg|png|webp|avif)$/.test(m[3]) && !OFF.test(m[2] + '/' + m[3])) found.push('chrome://' + m[2] + '/' + m[1].split('/')[0] + '/' + m[3]);
+      for (const entry of zip.findEntries(null)) {
+        const name = entry.split('/').pop();
+        if (!/\\.(svg|png|webp|avif|gif|ico)$/.test(name) || !NAME.test(name) || KEPT.test(entry)) continue;
+        const input = Cc['@mozilla.org/binaryinputstream;1'].createInstance(Ci.nsIBinaryInputStream);
+        input.setInputStream(zip.getInputStream(entry));
+        const data = input.readBytes(input.available());
+        looked.push(entry);
+        // The logo, a 256 pixel PNG of it, its GIF, or Nimbus's .ico.
+        const png = data.startsWith('\\x89PNG') && data.charCodeAt(18) === 1 && data.charCodeAt(22) === 1;
+        const gif = data.startsWith('GIF8') && /\\.gif$/.test(name) && data.length === 75783;
+        if (/\\.ico$/.test(name)) icons.add(data);
+        else if (/\\.svg$/.test(name) ? !/Nimbus/.test(data) : !png && !gif) left.push(entry);
       }
       zip.close();
     }
+    return { looked: looked.length, left, icons: icons.size };`);
+  check("none of Firefox's fox drawings or logos is left in the package", foxes.looked > 80 && foxes.left.length === 0 && foxes.icons <= 1, JSON.stringify(foxes));
+
+  // Some whose names don't say what they show.
+  const quiet = await call(m, `
     const left = [];
-    const read = async (url) => (await fetch(url)).text();
-    const ours = [await read('chrome://browser/content/nimbus/art/nimbus.svg'), await read('chrome://browser/content/nimbus/art/nimbus-small.svg')];
-    for (const url of found) {
-      const drawing = await read(url);
-      // Nimbus's own drawings say so in a comment; the logo doesn't.
-      if (!ours.includes(drawing) && !/Nimbus illustration/.test(drawing)) left.push(url);
+    for (const url of ['chrome://browser/skin/privatebrowsing/favicon.svg', 'chrome://browser/skin/privatebrowsing/pbm-logo.svg', 'chrome://browser/skin/illustrations/tab-groups.svg',
+      'chrome://mozapps/skin/extensions/line.svg', 'chrome://browser/skin/trustpanel-graphic-enabled.svg']) {
+      if (!/Nimbus/.test(await (await fetch(url)).text())) left.push(url);
     }
-    return { looked: found.length, left };`);
-  check("none of Firefox's fox drawings is left where people can meet it", foxes.looked > 10 && foxes.left.length === 0, JSON.stringify(foxes));
+    return left;`);
+  check('private windows, tab groups and the shield panel show no fox', quiet.length === 0, JSON.stringify(quiet));
+
+  // Searches say nothing of Firefox, and still work.
+  const searches = await call(m, `
+    const { SearchService } = ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs');
+    await SearchService.init();
+    const out = {};
+    for (const e of await SearchService.getVisibleEngines()) out[e.name] = [e.getSubmission('two words').uri.spec, e.getSubmission('two words', 'application/x-suggestions+json')?.uri.spec || ''];
+    return out;`);
+  const coded = Object.entries(searches).filter(([, [url]]) => /firefox|mozilla|=moz|=ffab/i.test(new URL(url).search));
+  check("no search carries Mozilla's partner codes", Object.keys(searches).length > 3 && coded.length === 0, JSON.stringify(coded));
+  check('and each still asks for what you typed', Object.values(searches).every(([url]) => /two(\+|%20)words/.test(url)), Object.values(searches).map(([u]) => u).join(' '));
+  check('suggestions from Google still come in the format the address bar reads', /client=firefox/.test(searches.Google?.[1] || ''), searches.Google?.[1]);
+
+  // The country comes from the PC's own settings; Firefox asks a Mozilla server.
+  const country = await call(m, `
+    const { Region } = ChromeUtils.importESModule('resource://gre/modules/Region.sys.mjs');
+    const asked = [];
+    const watch = { observe(subject) { asked.push(subject.QueryInterface(Ci.nsIHttpChannel).URI.host); } };
+    Services.obs.addObserver(watch, 'http-on-modify-request');
+    Region._setCurrentRegion('');
+    await Region._fetchRegion();
+    Services.obs.removeObserver(watch, 'http-on-modify-request');
+    return { set: Cc['@mozilla.org/intl/ospreferences;1'].getService(Ci.mozIOSPreferences).regionalPrefsLocales[0] || '', found: Region.current, zoneUS: Region._isUSTimezone(), url: Services.prefs.getCharPref('browser.region.network.url'), asked: asked.filter((h) => /location/.test(h)) };`);
+  const place = /-([A-Z]{2})$/.exec(country.set)?.[1] || '';
+  // Firefox takes "US" only from a PC in a US time zone.
+  check('the country comes from the PC, not from a Mozilla server', country.url === '' && country.asked.length === 0 && country.found === (place === 'US' && !country.zoneUS ? '' : place), JSON.stringify(country));
+
   // The sidebar's tip about pinning tabs had one too.
   const tip = await call(m, `
     Services.prefs.setStringPref('nimbus.layout', 'sidebar');

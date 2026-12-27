@@ -839,7 +839,7 @@ var gNimbus = {
     if (name === "preferences" || name === "settings") {
       return this.settingsURL(uri.ref);
     }
-    const pages = { downloads: this.DOWNLOADS_URL, rights: this.LICENSE_URL };
+    const pages = { downloads: this.DOWNLOADS_URL, rights: this.LICENSE_URL, credits: this.LICENSE_URL, mozilla: this.NEWTAB_URL, robots: this.NEWTAB_URL };
     if (Object.hasOwn(pages, name)) {
       return pages[name];
     }
@@ -881,6 +881,11 @@ var gNimbus = {
   downloadsEntry() {
     const { NimbusDownloads } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusDownloads.sys.mjs");
     NimbusDownloads.hook(window);
+  },
+
+  openLicense() {
+    // Everyone whose work is in Nimbus, with their licenses.
+    switchToTabHavingURI("about:license", true, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
   },
 
   openSettings(section = null) {

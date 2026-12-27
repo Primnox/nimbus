@@ -11,12 +11,11 @@
 # - "Firefox" as a browser to import from, and Firefox for Android in remote
 #   debugging: other products, named like Chrome or Edge are.
 # - Developer console messages linking to developer.mozilla.org (MDN, the web's
-#   reference docs), support.mozilla.org or github.com/mozilla, and the
-#   profiler at profiler.firefox.com: real addresses for web developers.
+#   reference docs) or github.com/mozilla: real addresses for web developers.
 # - MOZILLA_OFFICIAL in about:glean, a build flag's name.
 # - ManufacturerID=Mozilla.org, the built-in security module's ID, which
 #   other software can look for.
-# - about:mozilla, "The Book of Mozilla", an Easter egg reached only by typing it.
+# - The text of about:mozilla, "The Book of Mozilla"; the address opens the new tab.
 import re
 import sys
 from pathlib import Path
@@ -26,6 +25,8 @@ ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else "D:/nimbus-fx/firefox")
 B = "browser/locales/en-US/browser"
 T = "toolkit/locales/en-US/toolkit"
 D = "devtools/client/locales/en-US"
+N = "toolkit/content/neterror/supportpages"
+X = "toolkit/components/extensions"
 
 # (file, old, new, count): count is how many times old must appear.
 CHANGES = [
@@ -78,6 +79,31 @@ CHANGES = [
     (f"{B}/backupSettings.ftl", "go to Settings > Sync\n", "go to Settings > Search and startup\n", 2),
     (f"{B}/backupSettings.ftl", "Click “Restore your data” and select this file\n", "Beside “Restore a backup”, click “Choose a file” and pick this one\n", 2),
     (f"{B}/backupSettings.ftl", "= Restart { -brand-short-name } when asked\n", "= Click “Restore and restart”\n", 2),
+    # Help pages Firefox carries for when there's no connection.
+    (f"{N}/time-errors.html", "Firefox", "Nimbus", 2),
+    (f"{N}/connection-not-secure.html", "description of the error, an option to report the error to Mozilla and a\n", "description of the error and a\n", 1),
+    (f"{N}/connection-not-secure.html", "threat, an option to report the error to Mozilla and an\n", "threat and an\n", 1),
+    (f"{N}/connection-not-secure.html", "Starting in Firefox version 74, the minimum TLS version", "The minimum TLS version", 1),
+    (f"{N}/connection-not-secure.html", "however, Mozilla plans to\n        remove this option and permanently disable TLS 1.0 and 1.1 in a future\n        version of Firefox.", "however, a future\n        version of Nimbus will drop this option, and TLS 1.0 and 1.1 with it.", 1),
+    (f"{N}/connection-not-secure.html", "Firefox", "Nimbus", 8),
+    # Built-in themes.
+    ("toolkit/mozapps/extensions/default-theme/manifest.json", '"author": "Mozilla"', '"author": "Nimbus"', 1),
+    ("browser/themes/addons/dark/manifest.json", '"author": "Mozilla"', '"author": "Nimbus"', 1),
+    ("browser/themes/addons/light/manifest.json", '"author": "Mozilla"', '"author": "Nimbus"', 1),
+    ("browser/themes/addons/alpenglow/manifest.json", '"name": "Firefox Alpenglow"', '"name": "Alpenglow"', 1),
+    # More of the developer tools, and what add-ons are told they can't do.
+    (f"{D}/aboutdebugging.ftl", "This version of Firefox cannot debug", "This version of { -brand-shorter-name } cannot debug", 1),
+    (f"{D}/aboutdebugging.ftl", "Please update Firefox. <a>", "Please update { -brand-shorter-name }. <a>", 1),
+    (f"{D}/perftools.ftl", "Recordings launch profiler.firefox.com in a new tab.", "Recordings open in the Profiler, in a new tab.", 1),
+    (f"{D}/perftools.ftl", "Recordings launch <a>profiler.firefox.com</a> in a new tab.", "Recordings open in <a>the Profiler</a>, in a new tab.", 1),
+    ("devtools/client/aboutdebugging/src/components/connect/ConnectPage.js", "components to Firefox.", "components to Nimbus.", 1),
+    ("devtools/client/performance-new/components/aboutprofiling/AboutProfiling.js", "Restart Firefox with startup profiling enabled", "Restart Nimbus with startup profiling enabled", 1),
+    (f"{X}/parent/ext-browsingData.js", "Firefox does not support", "Nimbus does not support", 4),
+    (f"{X}/Schemas.sys.mjs", "is unsupported by Firefox`", "is unsupported by Nimbus`", 1),
+    (f"{X}/ExtensionPreferencesManager.sys.mjs", "`Firefox does not support", "`Nimbus does not support", 1),
+    ("toolkit/components/aboutinference/content/aboutInference.html", "start Firefox with", "start Nimbus with", 1),
+    ("toolkit/components/aboutinference/content/aboutInference.js", "you started Firefox with", "you started Nimbus with", 1),
+    ("dom/locales/en-US/chrome/dom/dom.properties", "https://support.mozilla.org/kb/fix-video-audio-problems-firefox-windows", "https://primnox.github.io/nimbus/#fix-video-audio-problems", 2),
     # about: pages.
     (f"{T}/about/aboutSupport.ftl", "= Mozilla Location Service Key", "= Location Service Key", 1),
     (f"{T}/about/aboutTelemetry.ftl", ">Firefox Data Documentation<", ">Data Documentation<", 1),

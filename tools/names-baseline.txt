@@ -2,18 +2,12 @@
 # Each fixed one comes off this list; nothing may be added to it.
 # What is left is kept on purpose (see tools/rebrand-strings.py for each reason):
 # - Firefox as a browser to import from, and Firefox for Android in remote debugging: other products.
-# - Developer console messages and DevTools pointing at developer.mozilla.org (MDN), support.mozilla.org,
-#   github.com/mozilla and profiler.firefox.com: real addresses, seen only by web developers.
+# - A console message pointing at developer.mozilla.org (MDN): a real address, seen only by web developers.
 # - MOZILLA_OFFICIAL in about:glean (a build flag), ManufacturerID=Mozilla.org (the security module ID
-#   other software looks for) and about:mozilla, an Easter egg reached only by typing it.
+#   other software looks for) and the text of about:mozilla, which opens the new tab in Nimbus.
 text  browser/localization/en-US/browser/migrationWizard.ftl  migration-wizard-migrator-display-name-mozilla-firefox  migration-wizard-migrator-display-name-mozilla-firefox = Firefox
-text  browser/localization/en-US/devtools/client/aboutdebugging.ftl  about-debugging-browser-version-too-old-fennec  about-debugging-browser-version-too-old-fennec = This version of Firefox cannot debug Firefox for Android (68). We recommend installing Firefox for Android Nightly on your phone for testing. <a>More details</a>
-text  browser/localization/en-US/devtools/client/aboutdebugging.ftl  about-debugging-browser-version-too-recent  about-debugging-browser-version-too-recent = The connected browser is more recent ({ $runtimeVersion }, buildID { $runtimeID }) than your { -brand-shorter-name } ({ $localVersion }, buildID { $localID }). This is an unsupported setup and may cause DevTools to fail. Please update Firefox. <a>Troubleshooting</a>
+text  browser/localization/en-US/devtools/client/aboutdebugging.ftl  about-debugging-browser-version-too-old-fennec  about-debugging-browser-version-too-old-fennec = This version of { -brand-shorter-name } cannot debug Firefox for Android (68). We recommend installing Firefox for Android Nightly on your phone for testing. <a>More details</a>
 text  browser/localization/en-US/devtools/client/aboutdebugging.ftl  about-debugging-setup-usb-step-enable-debug-firefox2  about-debugging-setup-usb-step-enable-debug-firefox2 = Enable USB Debugging in Firefox on the Android device.
-text  browser/localization/en-US/devtools/client/perftools.ftl  perftools-description-intro  Recordings launch <a>profiler.firefox.com</a> in a new tab. All data is stored
-text  browser/localization/en-US/devtools/client/perftools.ftl  perftools-intro-description  Recordings launch profiler.firefox.com in a new tab. All data is stored
-text  chrome/en-US/locale/en-US/global/dom/dom.properties  MediaWMFNeeded  To play video formats %S, you need to install extra Microsoft software, see https://support.mozilla.org/kb/fix-video-audio-problems-firefox-windows
-text  chrome/en-US/locale/en-US/global/dom/dom.properties  MediaWidevineNoWMF  Trying to play Widevine with no Windows Media Foundation. See https://support.mozilla.org/kb/fix-video-audio-problems-firefox-windows
 text  chrome/en-US/locale/en-US/global/dom/dom.properties  PushMessageBadCryptoError  The ServiceWorker for scope ‘%1$S’ failed to decrypt a push message. For help with encryption, please see https://developer.mozilla.org/docs/Web/API/Push_API/Using_the_Push_API#Encryption
 text  localization/en-US/security/pipnss/pipnss.ftl  pipnss-manufacturer-id  pipnss-manufacturer-id = Mozilla.org
 text  localization/en-US/toolkit/about/aboutGlean.ftl  about-glean-moz-official  about-glean-moz-official =<code>MOZILLA_OFFICIAL</code>: { $moz-official-define-value }

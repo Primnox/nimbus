@@ -173,6 +173,34 @@ async function measure(tabs) {
   return { info, sites: group(described, info.children.map((c) => ({ pid: c.pid, memory: c.memory }))) };
 }
 
+// Left alone, a process that still has other tabs clears out a page that's gone
+// ten seconds or more later, and then only bit by bit. This has it done at once.
+// Tabs that go to sleep together share one round, and the wait lets their pages
+// finish closing first. It holds the process up for a moment, so one with
+// something playing is left to do it in its own time.
+const leftBehind = new Set();
+
+const pidsOf = (tab) => (tab.linkedPanel && tab.linkedBrowser?.browsingContext?.getAllBrowsingContextsInSubtree().map((c) => c.currentWindowGlobal?.osPid).filter((pid) => pid > 0)) || [];
+
+function giveBack(pids) {
+  if (!leftBehind.size) {
+    lazy.setTimeout(() => {
+      for (const win of Services.wm.getEnumerator("navigator:browser")) {
+        const playing = win.gBrowser?.tabs.filter((t) => t.soundPlaying || t.pictureinpicture) ?? [];
+        playing.flatMap(pidsOf).forEach((pid) => leftBehind.delete(pid));
+      }
+      for (let i = 0; i < Services.ppmm.childCount; i++) {
+        const page = Services.ppmm.getChildAt(i);
+        if (leftBehind.has(page.osPid)) {
+          page.loadProcessScript("chrome://browser/content/nimbus/free-memory.js", false);
+        }
+      }
+      leftBehind.clear();
+    }, 800);
+  }
+  pids.forEach((pid) => leftBehind.add(pid));
+}
+
 // Puts a tab to sleep: the page goes, the tab stays and loads again when
 // selected. What's typed and how far the page is scrolled are saved first.
 // Returns whether it went.
@@ -182,7 +210,12 @@ export async function putToSleep(tab) {
     await gBrowser.prepareDiscardBrowser(tab);
   } catch {}
   // It may have been selected or closed while that ran.
-  return canSleep(tab) && gBrowser.discardBrowser(tab);
+  const pids = pidsOf(tab);
+  const slept = canSleep(tab) && gBrowser.discardBrowser(tab);
+  if (slept && pids.length) {
+    giveBack(pids);
+  }
+  return slept;
 }
 
 export const NimbusSites = {

@@ -1,6 +1,6 @@
 # Primnox's Nimbus
 
-A web browser for Windows, built on Firefox. Tabs run across the top or down a
+A web browser for Windows. Tabs run across the top or down a
 glass sidebar, over a watercolor painting that changes with the theme.
 
 - Workspaces: separate sets of tabs, each with its own painting
@@ -52,6 +52,9 @@ are left alone.
   Firefox commit in `patches/BASE`: the app's name and vendor, the installer's
   names, exe details, and English text (`tools/rebrand-strings.py` makes the
   text changes again on a new base)
+- the rest of `firefox/` Nimbus's logo in place of Firefox's drawings
+  (`tools/rebrand-art.py` writes them; `tools/list-art.py` shows every picture
+  in a build)
 - `setup/` Nimbus Setup, the installer window (Rust and WebView2)
 - `tools/` tests, the name check and the release scripts
 - `brand/` the logo

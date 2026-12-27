@@ -446,7 +446,7 @@ function updatesSection() {
     facts.replaceChildren(
       ...fact("Running", `Nimbus ${VERSION}`),
       ...fact("Installed files", st.files ? `Nimbus ${st.files}${stale ? ", not the version running" : ""}` : "Not read yet", stale),
-      ...fact("Engine", `Firefox ${Services.appinfo.version}, build ${Services.appinfo.appBuildID}`),
+      ...fact("Engine", `Gecko ${Services.appinfo.version}, build ${Services.appinfo.appBuildID}`),
       ...fact("Folder", folder),
       ...fact("Updates itself", NimbusUpdates.installable() ? "Yes, the installer put this copy here" : "No, the installer didn't put this copy here"),
       ...fact("Checks", NimbusUpdates.feed()),
@@ -793,7 +793,8 @@ async function buildPane(id) {
         section(
           "about",
           "About",
-          h(d, "div", { class: "row" }, text("Nimbus", `Version ${VERSION}, built on Firefox ${Services.appinfo.version}.`)),
+          h(d, "div", { class: "row" }, text("Nimbus", `Version ${VERSION}, with the Gecko engine ${Services.appinfo.version}.`)),
+          actionRow("License", "Nimbus is free and open source. Who made its parts, and the terms they come under.", "Read it", () => chromeWin.gNimbus.openLicense()),
           actionRow("Setup", "Walk through the first-run choices again.", "Run setup", () => chromeWin.gNimbus.openIntro())
         ),
       ];

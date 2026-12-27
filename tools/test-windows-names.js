@@ -143,7 +143,7 @@ function expected(before) {
     set(`Software\\Classes\\${id}-${HASH}`, '', name);
     set(`Software\\Classes\\${id}-${HASH}`, 'FriendlyTypeName', name);
   }
-  set(`Software\\Clients\\StartMenuInternet\\Firefox-${HASH}\\Capabilities`, 'ApplicationDescription', 'Nimbus is a web browser from Primnox, built on Firefox.');
+  set(`Software\\Clients\\StartMenuInternet\\Firefox-${HASH}\\Capabilities`, 'ApplicationDescription', 'Nimbus is a web browser from Primnox.');
   const out = before.filter((line) => !edits.has(line.split(' | ').slice(0, 2).join(' | ')));
   return { lines: [...out, ...edits.values()].sort(), edits: edits.size };
 }

@@ -1,0 +1,8 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Nimbus illustration: the moon of private windows, in place of Firefox's mask with fox ears. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <circle cx="24" cy="24" r="24" fill="context-fill #4a3e68"/>
+  <path d="M35.500 27.800A13 13 0 1 1 20.200 12.500a10.400 10.400 0 0 0 15.300 15.300Z" fill="#fff"/>
+</svg>
