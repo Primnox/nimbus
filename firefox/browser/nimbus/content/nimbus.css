@@ -72,7 +72,7 @@
 #nimbus-atmo .atmo-scene.entering {
   opacity: 0;
 }
-/* One painted sheet; it breathes very slowly unless motion is off. */
+/* One painted sheet; it breathes very slowly while it is in view (updateAmbient). */
 #nimbus-atmo .atmo-paint {
   position: absolute;
   inset: 0;

@@ -223,12 +223,10 @@ var gNimbus = {
 
     window.addEventListener("activate", () => {
       this.active = true;
-      this.atmosphere.setStill(!this.motion());
       this.updateAmbient();
     });
     window.addEventListener("deactivate", () => {
       this.active = false;
-      this.atmosphere.setStill(true);
       this.updateAmbient();
     });
     window.addEventListener("sizemodechange", () => this.updateAmbient());
@@ -441,12 +439,11 @@ var gNimbus = {
     root.setAttribute("nimbus-type", scene.type || "default");
     root.toggleAttribute("nimbus-still", !this.motion());
     this.ambient.set(scene.ambient, scene);
-    this.updateAmbient();
     // Shuffle repaints with a new arrangement; a surprise theme also changes daily.
     const chosen = Services.prefs.getStringPref("nimbus.scene", "meadow");
     const surprise = chosen === "surprise" && !PrivateBrowsingUtils.isWindowPrivate(window);
     this.atmosphere.setScene(id, this.sceneSeed(scene, Services.prefs.getIntPref("nimbus.scene.shuffle", 0), surprise), wallpaper);
-    this.atmosphere.setStill(!this.motion());
+    this.updateAmbient();
     // Nimbus pages in this window match their look to it, and so do
     // Firefox's sidebar pages. This runs every minute for the time-of-day
     // theme, and a page redraws itself on the notice, so only send it when
@@ -468,8 +465,10 @@ var gNimbus = {
     document.head.append(link);
   },
 
-  // The theme's moving layer plays while the painting is in view: on the new
-  // tab, with the window in front and not minimized, and motion turned on.
+  // The painting drifts and the theme's moving layer plays while the painting
+  // is in view: on the new tab, with the window in front and not minimized, and
+  // motion turned on. Any movement redraws the whole window every frame, so
+  // behind a page, where only its edges show, both rest.
   updateAmbient() {
     if (!this.ambient) {
       return;
@@ -477,6 +476,7 @@ var gNimbus = {
     const root = document.documentElement;
     const visible = root.hasAttribute("nimbus-blank") && window.windowState !== window.STATE_MINIMIZED;
     const play = visible && this.active && this.motion();
+    this.atmosphere.setStill(!play);
     this.ambient.run(play);
     this.ambient.showFront(visible);
     if (visible && !play) {
