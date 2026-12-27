@@ -20,6 +20,15 @@ browser.jar:
 % override chrome://global/skin/illustrations/kit-concerned.svg chrome://browser/content/nimbus/art/cloud-alert.svg
 % override chrome://global/skin/illustrations/kit-sympathetic.svg chrome://browser/content/nimbus/art/cloud-alert.svg
 % override chrome://global/skin/illustrations/kit-holding-lock.svg chrome://browser/content/nimbus/art/cloud-lock.svg
+% override chrome://global/skin/illustrations/kit-curious.svg chrome://browser/content/nimbus/art/nimbus.svg
+% override chrome://browser/skin/sidebar/kit-history-import.svg chrome://browser/content/nimbus/art/nimbus.svg
+% override chrome://browser/skin/sidebar/kit-page-history.svg chrome://browser/content/nimbus/art/nimbus.svg
+% override chrome://browser/skin/sidebar/kit-tabs-devices.svg chrome://browser/content/nimbus/art/nimbus.svg
+% override chrome://browser/skin/sidebar/kit-tabs-devices-error.svg chrome://browser/content/nimbus/art/nimbus.svg
+% override chrome://browser/skin/sidebar/kit-qr-tabs-devices-empty.svg chrome://browser/content/nimbus/art/nimbus.svg
+% override chrome://browser/skin/privatebrowsing/kit-pbw.svg chrome://browser/content/nimbus/art/nimbus.svg
+% override chrome://browser/content/profiles/assets/kit-profiles-light.svg chrome://browser/content/nimbus/art/nimbus.svg
+% override chrome://browser/content/profiles/assets/kit-profiles-dark.svg chrome://browser/content/nimbus/art/nimbus.svg
 % override chrome://browser/skin/sidebar/firefox.svg chrome://browser/content/nimbus/art/nimbus-small.svg
 % override chrome://browser/skin/window-firefox.svg chrome://browser/content/nimbus/art/nimbus-small.svg
 % override chrome://browser/skin/preferences/mozilla-16.svg chrome://browser/content/nimbus/art/nimbus-small.svg

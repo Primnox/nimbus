@@ -80,6 +80,45 @@ async function preferences(m) {
   const neterr = await inNewestTab(m, `const card = document.querySelector('net-error-card'); return { card: !!card, pictures: card && card.shadowRoot ? card.shadowRoot.querySelectorAll('img').length : -1 };`);
   await call(m, `gBrowser.removeTab(gBrowser.selectedTab);`);
   check('an error page shows no illustration', neterr && neterr.card === true && neterr.pictures === 0, JSON.stringify(neterr));
+
+  // Firefox's fox, in every drawing the browser has. What's listed here is
+  // only shown by things Nimbus has turned off: the welcome tour and tips, AI
+  // windows and widgets, and Firefox accounts.
+  const foxes = await call(m, `
+    const OFF = /browser\\/(aiwindow|asrouter|widgets|fxa|preferences\\/fox-ai|privatebrowsing\\/fox-tail)/;
+    const found = [];
+    for (const [dir, name] of [['GreD', ''], ['XCurProcD', '']]) {
+      const file = Services.dirsvc.get(dir, Ci.nsIFile);
+      file.append('omni.ja');
+      if (!file.exists()) continue;
+      const zip = Cc['@mozilla.org/libjar/zip-reader;1'].createInstance(Ci.nsIZipReader);
+      zip.open(file);
+      for (const entry of zip.findEntries('chrome/(browser|toolkit)/*')) {
+        const m = /^chrome\\/(?:browser|toolkit)\\/(content|skin\\/classic)\\/(browser|global|mozapps)\\/(.*)$/.exec(entry);
+        if (m && /(^|[\\/-])(fox|foxy|kit|mascot)([-.]|$)/.test(m[3]) && /\\.(svg|png|webp|avif)$/.test(m[3]) && !OFF.test(m[2] + '/' + m[3])) found.push('chrome://' + m[2] + '/' + m[1].split('/')[0] + '/' + m[3]);
+      }
+      zip.close();
+    }
+    const left = [];
+    const read = async (url) => (await fetch(url)).text();
+    const ours = [await read('chrome://browser/content/nimbus/art/nimbus.svg'), await read('chrome://browser/content/nimbus/art/nimbus-small.svg')];
+    for (const url of found) {
+      const drawing = await read(url);
+      // Nimbus's own drawings say so in a comment; the logo doesn't.
+      if (!ours.includes(drawing) && !/Nimbus illustration/.test(drawing)) left.push(url);
+    }
+    return { looked: found.length, left };`);
+  check("none of Firefox's fox drawings is left where people can meet it", foxes.looked > 10 && foxes.left.length === 0, JSON.stringify(foxes));
+  // The sidebar's tip about pinning tabs had one too.
+  const tip = await call(m, `
+    Services.prefs.setStringPref('nimbus.layout', 'sidebar');
+    await new Promise((r) => setTimeout(r, 2500));
+    const promo = document.querySelector('sidebar-pins-promo');
+    const out = promo && promo.shadowRoot ? [...promo.shadowRoot.querySelectorAll('.icon-cell img')].map((i) => i.src.split('/').pop()) : null;
+    Services.prefs.clearUserPref('nimbus.layout');
+    await new Promise((r) => setTimeout(r, 1500));
+    return { tip: out };`);
+  check('the tip about pinned tabs shows no fox', Array.isArray(tip.tip) && tip.tip.length === 3 && !tip.tip.some((s) => /kit|fox-/.test(s)), JSON.stringify(tip));
 }
 
 // 2. A new profile has no Mozilla, Firefox or Nightly bookmarks.

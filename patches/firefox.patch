@@ -704,6 +704,38 @@ index 21341df83a..5e42699b2a 100644
    </head>
    <body>
      <migration-wizard id="wizard" dialog-mode></migration-wizard>
+diff --git a/browser/components/sidebar/sidebar-pins-promo.css b/browser/components/sidebar/sidebar-pins-promo.css
+index e5624c7d7a..4df1f2ced3 100644
+--- a/browser/components/sidebar/sidebar-pins-promo.css
++++ b/browser/components/sidebar/sidebar-pins-promo.css
+@@ -64,6 +64,12 @@
+     @container (max-width: 140px) {
+       display: none;
+     }
++
++    /* Nimbus's mark has no size of its own. */
++    > img {
++      width: 24px;
++      height: 24px;
++    }
+   }
+ }
+ 
+diff --git a/browser/components/sidebar/sidebar-pins-promo.mjs b/browser/components/sidebar/sidebar-pins-promo.mjs
+index 66af072644..15e5fc2271 100644
+--- a/browser/components/sidebar/sidebar-pins-promo.mjs
++++ b/browser/components/sidebar/sidebar-pins-promo.mjs
+@@ -63,10 +63,6 @@ export default class SidebarPinsPromo extends MozLitElement {
+       name: "slack",
+       src: "chrome://browser/skin/sidebar/slack.svg",
+     },
+-    {
+-      name: "foxy",
+-      src: "chrome://global/skin/illustrations/kit-curious.svg",
+-    },
+     {
+       name: "gmail",
+       src: "chrome://browser/skin/sidebar/gmail.svg",
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
 index 096e88979f..1b9674e5c2 100644
 --- a/browser/installer/package-manifest.in
