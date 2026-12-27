@@ -27,6 +27,14 @@ export MOZCONFIG="$src/../mozconfig-windows"
 printf '. "$topsrcdir/mozconfig"\nac_add_options --target=x86_64-pc-windows-msvc\n' > "$MOZCONFIG"
 rustup target add x86_64-pc-windows-msvc
 cd "$src"
+# Configuring fetches the compilers and the Windows SDK. A download can stall
+# without failing, which once held a build up for hours: three tries, each with
+# time enough for a slow line.
+for try in 1 2 3; do
+  timeout -k 30 25m ./mach --no-interactive configure && break
+  [ "$try" -lt 3 ] || { echo "the tools could not be fetched"; exit 1; }
+  echo "trying again"
+done
 ./mach --no-interactive build
 ./mach --no-interactive package
 
