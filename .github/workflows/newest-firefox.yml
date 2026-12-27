@@ -1,0 +1,224 @@
+# Keeps Nimbus on the newest Firefox, for its security fixes. Once a week it
+# looks for a new version; if there is one it puts Nimbus on top, builds the
+# installer, tries it on a real Windows and leaves a draft release. Nobody gets
+# a draft: people get the update when you publish it.
+# When Firefox changed something Nimbus changes too, it opens an issue instead.
+# Run it by hand from the Actions tab to build what's in a branch as it is.
+name: Newest Firefox
+
+on:
+  schedule:
+    - cron: "23 5 * * 3"
+  workflow_dispatch:
+    inputs:
+      move:
+        description: Move to the newest Firefox first, and leave a draft release
+        type: boolean
+        default: false
+  # Trying out a change to this file: builds and tests, no release.
+  push:
+    branches-ignore: [main]
+    paths: [.github/workflows/newest-firefox.yml]
+
+concurrency: newest-firefox
+
+# With pipefail, which GitHub's default shell leaves out.
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+env:
+  MOVE: ${{ github.event_name == 'schedule' || inputs.move == true }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      built: ${{ steps.source.outputs.build }}
+      moved: ${{ steps.source.outputs.moved }}
+      version: ${{ steps.source.outputs.version }}
+      firefox: ${{ steps.source.outputs.firefox }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: nimbus
+
+      - name: Firefox's source, with Nimbus on top
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q firefox
+          git -C firefox remote add origin https://github.com/mozilla-firefox/firefox
+          git -C firefox fetch -q --depth 1 origin "$(cat nimbus/patches/BASE)"
+          src=$PWD/firefox
+          moved=false
+          if [ "$MOVE" = true ]; then
+            code=0
+            nimbus/tools/update-firefox.sh firefox "$PWD/firefox-next" 2>&1 | tee move.log || code=${PIPESTATUS[0]}
+            if [ "$code" = 3 ]; then
+              echo "build=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$code" != 0 ]; then
+              title="Moving to the newest Firefox needs a hand"
+              open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+              { echo "\`tools/update-firefox.sh\` stopped:"; echo '```'; tail -n 60 move.log; echo '```'; echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > body.md
+              if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" -F body.md; else gh issue create -R "$GITHUB_REPOSITORY" -t "$title" -F body.md; fi
+              exit 1
+            fi
+            src=$PWD/firefox-next
+            moved=true
+          else
+            git -C firefox checkout -q --detach "$(cat nimbus/patches/BASE)"
+          fi
+          cd nimbus
+          version=$(sed -n 's/.*VERSION = "\([0-9.]*\)".*/\1/p' firefox/browser/nimbus/content/version.mjs)
+          # A version that's out already gets the next number.
+          if [ "$moved" = true ] && gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            next="${version%.*}.$((${version##*.} + 1))"
+            sed -i "s/VERSION = \"$version\"/VERSION = \"$next\"/" firefox/browser/nimbus/content/version.mjs
+            sed -i "/NimbusVersion/s/\"$version\"/\"$next\"/" firefox/browser/branding/nimbus/branding.nsi
+            version=$next
+          fi
+          { echo "build=true"; echo "moved=$moved"; echo "version=$version"; echo "src=$src"; echo "firefox=$(cat "$src/browser/config/version.txt")"; } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Room and tools
+        if: steps.source.outputs.build == 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell
+          sudo docker image prune --all --force >/dev/null
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -q
+          sudo apt-get install -yq msitools 7zip libc6:i386 libgcc-s1:i386 libstdc++6:i386 libunwind8:i386
+          df -h . | tail -n 1
+
+      - name: Build the installer
+        if: steps.source.outputs.build == 'true'
+        run: nimbus/tools/build-on-linux.sh "${{ steps.source.outputs.src }}" "$PWD/release"
+
+      - name: How full the disk got
+        if: always() && steps.source.outputs.build == 'true'
+        run: df -h . | tail -n 1
+
+      - uses: actions/upload-artifact@v4
+        if: steps.source.outputs.build == 'true'
+        with:
+          name: installer
+          path: release/*.exe
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v4
+        if: steps.source.outputs.moved == 'true'
+        with:
+          name: source
+          path: |
+            nimbus/patches
+            nimbus/firefox/browser/nimbus/content/version.mjs
+            nimbus/firefox/browser/branding/nimbus/branding.nsi
+
+  windows:
+    needs: build
+    if: needs.build.outputs.built == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: installer
+
+      - name: Install it, as the updater does
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem installer -Filter *.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList '/S' -PassThru
+          if (-not $p.WaitForExit(300000)) { throw 'the installer did not finish in 5 minutes' }
+          $exe = 'C:\Program Files\Primnox\Nimbus\nimbus.exe'
+          if (-not (Test-Path $exe)) { throw 'Nimbus is not where it should be' }
+          "NIMBUS_EXE=$exe" >> $env:GITHUB_ENV
+          (Get-Item $exe).VersionInfo | Format-List ProductName, CompanyName, FileVersion
+
+      - name: Try it
+        shell: pwsh
+        run: |
+          New-Item results -ItemType Directory -Force | Out-Null
+          $rows = @('| Test | Result |', '|---|---|')
+          $bad = 0
+          foreach ($t in 'newtab-focus', 'adblock', 'safety', 'sleep', 'sites', 'tidy', 'idle', 'backup', 'crash', 'privacy', 'workspaces', 'tabclose', 'newtab-steady', 'settings') {
+            $p = Start-Process node -ArgumentList "tools/test-$t.js" -RedirectStandardOutput "results/$t.txt" -RedirectStandardError "results/$t.err" -NoNewWindow -PassThru
+            $null = $p.Handle
+            $done = $p.WaitForExit(420000)
+            if (-not $done) { $p.Kill() }
+            Get-Process nimbus, crashreporter -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep 2
+            $text = @(Get-Content "results/$t.txt", "results/$t.err" -ErrorAction SilentlyContinue)
+            $failed = @($text | Where-Object { $_ -cmatch '^\s*(FAIL|ERROR)\b' } | Select-Object -Unique)
+            $passed = @($text | Where-Object { $_ -cmatch '^\s*PASS\b' }).Count
+            $ok = $done -and $p.ExitCode -eq 0 -and -not $failed
+            if (-not $ok) { $bad++ }
+            $rows += "| $t | $(if ($ok) { "passed ($passed)" } elseif (-not $done) { "did not finish ($passed passed)" } else { "$($failed.Count) failed, $passed passed" }) |"
+            "== $t"; $text | ForEach-Object { if ($_.Length -gt 400) { $_.Substring(0, 400) } else { $_ } }
+          }
+          $names = node tools/check-names.js 'C:\Program Files\Primnox\Nimbus' 2>&1
+          $names
+          $rows += "| Firefox names left | $(if ($LASTEXITCODE -eq 0) { 'none new' } else { $bad++; 'some, see the log' }) |"
+          $rows -join "`n" | Set-Content results/summary.md
+          $rows -join "`n" >> $env:GITHUB_STEP_SUMMARY
+          if ($bad) { "::warning::$bad of the checks did not pass" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          path: results
+
+  draft:
+    needs: [build, windows]
+    if: needs.build.outputs.moved == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+      FIREFOX: ${{ needs.build.outputs.firefox }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: made
+      - name: A branch with the new source, and a draft release
+        run: |
+          # A draft from an earlier week makes way; a release people have doesn't.
+          case "$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" in
+            true) gh release delete "v$VERSION" --yes ;;
+            false) echo "v$VERSION is published already"; exit 1 ;;
+          esac
+          branch="firefox-$FIREFOX-$GITHUB_RUN_NUMBER"
+          git switch -c "$branch"
+          cp -r made/source/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches firefox
+          git commit -qm "Nimbus $VERSION on Firefox $FIREFOX"
+          git push -u origin "$branch"
+          setup=made/installer/Primnox-Nimbus-Setup-$VERSION.exe
+          {
+            echo "Primnox's Nimbus $VERSION, on Firefox $FIREFOX with its security fixes."
+            echo
+            echo "sha256: $(sha256sum "$setup" | cut -d' ' -f1)"
+            echo
+            echo "<!-- Before publishing: merge the branch $branch, and read how it did on Windows."
+            cat made/results/summary.md
+            echo "-->"
+          } > notes.md
+          gh release create "v$VERSION" "$setup" --draft --target "$branch" --title "Nimbus $VERSION" --notes-file notes.md
