@@ -38,7 +38,6 @@ CHANGES = [
     (f"{B}/addonNotifications.ftl", "violates Mozilla’s policies", "violates add-on policies", 1),
     (f"{B}/unifiedExtensions.ftl", "violating Mozilla’s policies", "violating add-on policies", 1),
     (f"{B}/unifiedExtensions.ftl", "violates Mozilla’s policies", "violates add-on policies", 1),
-    (f"{B}/unifiedExtensions.ftl", "a reading view. { -brand-short-name } runs extensions made for Firefox.", "a reading view.", 1),
     (f"{B}/appExtensionFields.ftl", "=Firefox Alpenglow", "=Alpenglow", 1),
     (f"{T}/about/aboutAddons.ftl", "Official extension built by Mozilla. Meets", "Official extension. Meets", 1),
     (f"{T}/about/aboutAddons.ftl", "Firefox only recommends extensions that meet standards for security and performance", "Recommended extensions meet standards for security and performance", 1),
@@ -97,6 +96,10 @@ CHANGES = [
 
 
 def main():
+    # The files this changes, for tools/update-firefox.sh.
+    if sys.argv[1:] == ["--files"]:
+        print("\n".join(sorted({rel for rel, *_ in CHANGES})))
+        return
     problems = []
     done = 0
     for rel, old, new, count in CHANGES:

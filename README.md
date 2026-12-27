@@ -88,6 +88,16 @@ Without Windows, `tools/build-on-linux.sh` makes the same installer on Linux.
 What it needs is at the top of the script; the first build takes about an hour
 and a half on 4 cores.
 
+## Staying on the newest Firefox
+
+Firefox's security fixes only reach people through a new Nimbus. Once a week
+`.github/workflows/newest-firefox.yml` looks for a new Firefox. When there is
+one it moves Nimbus to it with `tools/update-firefox.sh`, builds the installer,
+tries it on a real Windows and leaves a draft release with the results. To
+release it, merge the branch it names and publish the draft. If Firefox changed
+something Nimbus changes too, it opens an issue instead. It follows stable
+Firefox once that has caught up with the version Nimbus is on.
+
 ## Testing
 
 The Node scripts in `tools/` drive the browser through `tools/marionette.js`.
