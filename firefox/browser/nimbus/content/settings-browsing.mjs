@@ -171,6 +171,12 @@ export function tabsCards({ cleanupRow, prefRow }) {
           [720, "12 hours"],
         ].map(([value, label]) => ({ value, label, prefs: { "nimbus.tabs.sleepMinutes": value } })),
       }),
+      switchRow({
+        id: "perf.tidy",
+        label: "Give memory back while you're in another app",
+        hint: "After two minutes, Nimbus frees memory it only keeps to be quick. Your tabs stay open and nothing reloads. It waits while something is playing or you're on a call.",
+        pref: "nimbus.memory.tidyWhenAway",
+      }),
       prefRow("Put tabs to sleep when memory runs low", "Sleeping tabs reload when you return to them.", "browser.tabs.unloadOnLowMemory", true),
       // Firefox runs each site's tabs in up to 4 processes of their own, each
       // with its own copy of the site's code, styles, fonts and images. One

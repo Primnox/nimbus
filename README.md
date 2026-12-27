@@ -98,6 +98,7 @@ node tools/test-adblock.js
 node tools/test-youtube-adblock.js
 node tools/test-sleep.js
 node tools/test-idle.js
+node tools/test-tidy.js
 node tools/test-sites.js
 node tools/test-sidebar-overflow.js
 node tools/test-move-profiles.js

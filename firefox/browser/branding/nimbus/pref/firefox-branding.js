@@ -69,6 +69,9 @@ pref("dom.ipc.processCount.webIsolated", 1);
 // Tabs not looked at for this many minutes go to sleep and give their memory
 // back; 0 is never. Settings, Tabs has the choice.
 pref("nimbus.tabs.sleepMinutes", 60);
+// While another program is in front, free the caches and leftovers Nimbus and
+// its pages hold. No tab closes or reloads. Settings, Tabs has the switch.
+pref("nimbus.memory.tidyWhenAway", true);
 // When Windows itself runs short of memory, Firefox puts tabs to sleep only once
 // 200 MB are left, when everything is already slow. Start at 1 GB.
 pref("browser.low_commit_space_threshold_mb", 1024);

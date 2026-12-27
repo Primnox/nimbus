@@ -2,7 +2,7 @@
 
 Nimbus runs all tabs of one site in one process, so they share what the site's pages have in common. Settings shows each open site with its memory and can put its background tabs to sleep. This page covers what the feature does, how it works, what it costs and how to check it. The research behind it is in [cross-tab-memory-research.md](cross-tab-memory-research.md).
 
-Status: in the source since 2026-11-03 (commit `497393a`). Memory for each tab and sleeping by itself came with 1.0.13.
+Status: in the source since 2026-11-03 (commit `497393a`). Memory for each tab, sleeping by itself and giving memory back while you're away came with 1.0.13.
 
 ## What you see
 
@@ -12,6 +12,8 @@ Settings, Tabs, **Memory and speed** has a new switch:
 - It replaces "Pages that can run at once". That row set `dom.ipc.processCount`, which with Fission only sizes the shared process for pages whose site can't be worked out. It never controlled how many processes a site used.
 
 - **Put tabs to sleep when you haven't used them for** an hour, or another time from 15 minutes to 12 hours, or never. Besides the tabs the Sleep buttons leave awake (below), tabs on a call or sharing the screen, tabs still loading, and sites allowed to send notifications stay awake: a sleeping mail or chat tab couldn't tell you anything.
+
+- **Give memory back while you're in another app.** After two minutes with another program in front, or five without anyone touching the PC, Nimbus frees what it and its pages only keep to be quick: decoded images, caches, leftovers and the spare processes. No tab closes or reloads. It waits while something is playing or a call is on, and does it again every half hour you're away. Pressing Back afterwards may load the earlier page again.
 
 Settings, Tabs, **Memory by site and tab** is a new card:
 
@@ -63,11 +65,23 @@ The card is `sitesCard()` in `settings-browsing.mjs`, styled by `.memory-sites` 
 - **A busy tab can slow the site's other tabs.** They share one main thread. This is why Firefox picked 4 after a Nightly experiment comparing 1 with 4 ([bug 1727158](https://bugzilla.mozilla.org/show_bug.cgi?id=1727158)).
 - **A crash takes down all of that site's tabs**, not just one.
 - **Background tabs of a site lose some priority handling.** The process counts as in the foreground while any one of its tabs is selected, so Firefox can't lower the priority of the others.
-- **Sleeping a tab frees less** when its site shares a process. Only its own page goes; the shared process stays. In the Chromium chat-app test, a closed tab gave back 49 MB from a shared process against 93 MB from a process of its own.
+- **Sleeping one tab frees only its own page** when its site shares a process; the process stays for the others. Sleeping several still gives nearly everything back (see below).
 
 ## What it saves
 
-These figures are from Chromium 153, not from Nimbus. Nimbus couldn't run where the measurements were taken. Section 10 of the research report has the details.
+In Nimbus 1.0.13 itself, measured on Linux (resident memory, medians of 3 runs, `tools/test-memory.js` on the chat app from `gen_chat.py`):
+
+| Tabs of the chat app | Up to 4 processes | One process for the site | Saved |
+|---|---|---|---|
+| 2 | 165 MB | 123 MB | 42 MB (25%) |
+| 8 | 462 MB | 355 MB | 107 MB (23%) |
+
+- **Sleeping 7 of 8 tabs** took the shared process from 455 MB to 83 MB within half a minute (2 runs).
+- **Giving memory back while away**, with six different sites open and 90 seconds of quiet first: 829 MB to 710 MB for the whole browser (14%), 721 MB 40 seconds later, 785 MB after visiting every tab again. It took 0.2 seconds (4 runs with different settings, 707 to 712 MB).
+
+Commit size on Windows differs from resident memory on Linux, so expect other figures there.
+
+The earlier figures below are from Chromium 153. Section 10 of the research report has the details.
 
 | Test page | Tabs | A process per tab | One process for the site | Saved |
 |---|---|---|---|---|
@@ -77,7 +91,7 @@ These figures are from Chromium 153, not from Nimbus. Nimbus couldn't run where 
 
 - **The second chat tab cost 44% less:** 83 MB in a shared process against 147 MB in a process of its own.
 - **It's the app that's duplicated, not the text.** The same conversation in every tab gave nearly the same figures.
-- **Expect Nimbus to save somewhat less than this.** Chromium's tabs in one process share one JS heap, while Gecko keeps a separate JS zone for each tab.
+- **Nimbus saves somewhat less than this**, as measured above. Chromium's tabs in one process share one JS heap, while Gecko keeps a separate JS zone for each tab.
 - **Sleeping background tabs saves more still.** Closing 9 of 10 tabs (a stand-in for sleeping them) cut memory by 67%. Sharing and sleeping overlap: once the background tabs are asleep, the process setting matters little.
 
 ## Checking it
@@ -89,6 +103,7 @@ These figures are from Chromium 153, not from Nimbus. Nimbus couldn't run where 
   - that Sleep sends the two background tabs to sleep;
   - the Settings rows;
   - that turning the switch off spreads new tabs over separate processes, and that turning it on again works.
+- `node tools/test-tidy.js` checks that memory is given back only while you're away, that no page reloads, and that it waits while something is playing.
 - `node tools/test-memory.js` measures memory with each process setting. To measure Nimbus on the same test pages as the Chromium figures:
   ```
   python -I notes/cross-tab-memory/gen_site.py site
@@ -102,5 +117,7 @@ These figures are from Chromium 153, not from Nimbus. Nimbus couldn't run where 
 
 These are from the research, in order:
 
-1. **Free memory when a tab goes to the background:** `dom.memory.memory_pressure_on_background`. In the Chromium tests, a memory-pressure signal freed 15–24% in three of the four cases, and little in the chat app's shared process, which was already low.
+1. **Tried and left out:**
+   - `dom.memory.memory_pressure_on_background` at 1 and at 2 saved 1 to 2 MB of 829 MB with six sites open.
+   - One spare process instead of three (`dom.ipc.processPrelaunch.fission.number`) saved 30 MB, but opening four new sites at once took 4.0 seconds instead of 2.8. That's one run each, so measure it again before relying on it.
 2. **Set the per-site limit from installed RAM**, as Chrome does. For example, 1 on small machines and 2 on large ones.
