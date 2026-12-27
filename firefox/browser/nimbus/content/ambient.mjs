@@ -190,55 +190,6 @@ const EFFECTS = {
     },
   },
 
-  fireflies: {
-    count: 26,
-    spawn: (r, W, H) => ({ x: r() * W, y: H * (0.3 + r() * 0.7), dir: r() * 6.3, v: 8 + r() * 14, f: 0.8 + r() * 1.6, ph: r() * 6.3, s: 1.2 + r() * 1.2 }),
-    step: (p, dt, t, W, H) => {
-      p.dir += (Math.sin(t * 0.7 + p.ph) * 0.9) * dt;
-      p.x += Math.cos(p.dir) * p.v * dt;
-      p.y += Math.sin(p.dir) * p.v * dt;
-      if (p.x < -20 || p.x > W + 20 || p.y < H * 0.15 || p.y > H + 20) {
-        p.dir += Math.PI;
-      }
-      return true;
-    },
-    draw: (ctx, p, t, c) => glowDot(ctx, p.x, p.y, p.s, c.accent, 0.15 + 0.75 * Math.max(0, Math.sin(t * p.f + p.ph))),
-  },
-
-  rays: {
-    count: 18,
-    spawn: (r, W, H, first) => ({ x: r() * W, y: first ? r() * H : H + 8, vy: -(3 + r() * 5), s: 0.6 + r() * 1.2, a: 0.2 + r() * 0.35, sway: r() * 6.3 }),
-    step: (p, dt, t) => {
-      p.y += p.vy * dt;
-      p.x += Math.sin(t * 0.4 + p.sway) * 5 * dt;
-      return p.y > -8;
-    },
-    draw: (ctx, p, t, c) => glowDot(ctx, p.x, p.y, p.s, c.light, p.a),
-    backdrop: (ctx, t, W, H, c) => {
-      // Soft beams of morning light from the upper left, swaying slowly.
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = 0; i < 4; i++) {
-        const a = -0.55 + i * 0.16 + Math.sin(t * 0.12 + i * 1.7) * 0.05;
-        const w = 0.05 + (i % 2) * 0.03;
-        const len = Math.hypot(W, H) * 1.2;
-        const ox = -W * 0.05;
-        const oy = -H * 0.1;
-        const g = ctx.createLinearGradient(ox, oy, ox + Math.cos(-a) * len * 0.7, oy + Math.sin(-a) * len * 0.7);
-        g.addColorStop(0, rgba(c.light, 0.16));
-        g.addColorStop(1, rgba(c.light, 0));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(ox, oy);
-        ctx.lineTo(ox + Math.cos(-a - w) * len, oy + Math.sin(-a - w) * len);
-        ctx.lineTo(ox + Math.cos(-a + w) * len, oy + Math.sin(-a + w) * len);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-    },
-  },
-
   ripples: {
     count: 7,
     spawn: (r, W, H, first) => ({ x: r() * W, y: H * (0.45 + r() * 0.5), age: first ? r() * 4 : 0, life: 3.5 + r() * 2, max: 50 + r() * 70 }),
@@ -637,23 +588,6 @@ const EFFECTS = {
     },
   },
 
-  // Iris: glossy drops of color that slowly change shape, lit from the top
-  // left, and a few glints.
-  liquid: {
-    count: 7,
-    spawn: (r, W, H, first) => ({ x: W * (0.3 + r() * 0.65), y: H * r() * 0.7, s: 1.4 + r() * 2.4, age: -r() * (first ? 5 : 4), life: 1.8 + r() * 1.6 }),
-    step: (p, dt) => {
-      p.age += dt;
-      return p.age < p.life;
-    },
-    draw: (ctx, p, t, c) => p.age > 0 && glint(ctx, p.x, p.y, p.s, c.light, 0.8 * Math.sin((p.age / p.life) * Math.PI)),
-    backdrop: (ctx, t, W, H, c) => {
-      const size = Math.min(W, H);
-      liquidDrop(ctx, W * (0.2 + 0.025 * Math.sin(t * 0.05)), H * (0.9 + 0.02 * Math.cos(t * 0.04)), size * 0.38, t, 0, c);
-      liquidDrop(ctx, W * (0.88 + 0.02 * Math.sin(t * 0.06 + 2)), H * (0.16 + 0.03 * Math.cos(t * 0.05 + 2)), size * 0.16, t, 2.1, c);
-    },
-  },
-
   // Obsidian: smoke rising slowly behind the glass and curling as it goes,
   // and a little ash catching the light.
   smoke: {
@@ -732,74 +666,6 @@ function drawSmoke(b, t, w, h, c) {
     }
   });
   b.globalAlpha = 1;
-}
-
-// A drop of liquid glass: its outline swells and gives as a few slow waves
-// run around it; it is deep in the middle, lit at the top left, with a rim
-// of light where it turns away.
-function liquidDrop(ctx, x, y, R, t, ph, c) {
-  const pts = [];
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * TAU;
-    const k = 1 + 0.07 * Math.sin(3 * a + t * 0.3 + ph) + 0.045 * Math.sin(5 * a - t * 0.42 + ph * 1.7) + 0.03 * Math.sin(2 * a + t * 0.21);
-    pts.push([x + Math.cos(a) * R * k, y + Math.sin(a) * R * k]);
-  }
-  const path = new Path2D();
-  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-  const start = mid(pts[63], pts[0]);
-  path.moveTo(start[0], start[1]);
-  for (let i = 0; i < 64; i++) {
-    const m = mid(pts[i], pts[(i + 1) % 64]);
-    path.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]);
-  }
-  path.closePath();
-  const white = [255, 255, 255];
-  const deep = c.accent2;
-  // Lit from the top left, deepening across to the bottom right, and a
-  // little clear, so the painting shows faintly through.
-  const body = ctx.createLinearGradient(x - R, y - R, x + R, y + R);
-  body.addColorStop(0, rgba(mix(c.wash, white, 0.5), 0.9));
-  body.addColorStop(0.38, rgba(c.wash, 0.9));
-  body.addColorStop(0.72, rgba(deep, 0.92));
-  body.addColorStop(1, rgba(mix(deep, [10, 14, 60], 0.35), 0.94));
-  ctx.fillStyle = body;
-  ctx.fill(path);
-  // Light coming back through the far side.
-  const back = ctx.createRadialGradient(x + R * 0.42, y + R * 0.46, 0, x + R * 0.42, y + R * 0.46, R * 0.55);
-  back.addColorStop(0, rgba(mix(c.wash, white, 0.6), 0.4));
-  back.addColorStop(1, rgba(c.wash, 0));
-  ctx.fillStyle = back;
-  ctx.fill(path);
-  // Where the surface turns away it catches the light: a glowing band
-  // inside the edge, brightest along the top.
-  ctx.save();
-  ctx.clip(path);
-  const rim = ctx.createLinearGradient(x, y - R, x, y + R);
-  rim.addColorStop(0, rgba(mix(c.wash, white, 0.75), 0.55));
-  rim.addColorStop(0.5, rgba(mix(c.wash, white, 0.5), 0.22));
-  rim.addColorStop(1, rgba(mix(c.wash, white, 0.6), 0.36));
-  ctx.strokeStyle = rim;
-  ctx.lineWidth = R * 0.16;
-  ctx.globalAlpha = 0.5;
-  ctx.stroke(path);
-  ctx.lineWidth = R * 0.05;
-  ctx.globalAlpha = 1;
-  ctx.stroke(path);
-  ctx.restore();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-  ctx.stroke(path);
-  // The bright spot where the light hits.
-  ctx.save();
-  ctx.translate(x - R * 0.4, y - R * 0.44);
-  ctx.rotate(-0.6);
-  ctx.scale(1, 0.55);
-  const spot = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.3);
-  spot.addColorStop(0, "rgba(255, 255, 255, 0.85)");
-  spot.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = spot;
-  ctx.fillRect(-R * 0.3, -R * 0.3, R * 0.6, R * 0.6);
-  ctx.restore();
 }
 
 // Petals with depth: the closest drift in front of the page.

@@ -6,12 +6,17 @@ const results = [];
 const check = (name, ok, info = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${name}${info ? '  (' + info + ')' : ''}`);
 
 (async () => {
-  const m = await launch({ prefs: { 'nimbus.media.systemSessions': false } });
+  // Themes that are gone, still chosen in a profile from before.
+  const GONE = { 'nimbus.scene': 'pine', 'nimbus.wallpaper.pine': '{"name":"mine.png","tone":"dark"}', 'nimbus.workspaces': '[{"id":"home","name":"Home","scene":null},{"id":"ws-1","name":"Work","scene":"iris"}]' };
+  const m = await launch({ prefs: { 'nimbus.media.systemSessions': false, ...GONE } });
   try {
     await m.wait(5000);
     await m.context('chrome');
     const themes = await m.runAsync(`const done = arguments[arguments.length - 1]; import('chrome://browser/content/nimbus/scenes.mjs').then((mod) => done(Object.entries(mod.SCENES).map(([id, s]) => ({ id, feel: s.feel, shape: s.shape, type: s.type || 'default', ambient: s.ambient }))));`);
-    check('all themes load', themes.length === 18, String(themes.length));
+    check('all themes load', themes.length === 15, String(themes.length));
+    const now = await m.run(`return ['nimbus.scene', 'nimbus.wallpaper.dusk', 'nimbus.wallpaper.pine', 'nimbus.workspaces'].map((p) => Services.prefs.getStringPref(p, '')).concat(document.documentElement.getAttribute('nimbus-theme'));`);
+    check('a theme that is gone becomes its look-alike, with your wallpaper, in workspaces too', now[0] === 'dusk' && /mine\.png/.test(now[1]) && !now[2] && /"scene":"lavender"/.test(now[3]) && now[4] === 'dusk', JSON.stringify(now));
+    await m.run(`Services.prefs.clearUserPref('nimbus.wallpaper.dusk'); Services.prefs.clearUserPref('nimbus.workspaces');`);
     const painted = () => m.run(`const img = document.querySelector('#nimbus-atmo .atmo-scene:last-child .atmo-paint'); return img && img.complete && img.naturalWidth > 0 ? img.src : null;`);
     let last = await painted();
     const costs = [];

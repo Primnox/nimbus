@@ -78,8 +78,6 @@ const AMBIENT_NAMES = {
   grains: "blowing sand",
   petals: "petals, with depth",
   stars: "stars",
-  fireflies: "fireflies",
-  rays: "light rays",
   ripples: "ripples",
   bubbles: "bubbles",
   embers: "sparks",
@@ -89,7 +87,6 @@ const AMBIENT_NAMES = {
   shimmer: "glints of sun",
   bokeh: "soft lights",
   droplets: "condensation",
-  liquid: "a glossy drop",
   smoke: "smoke",
 };
 

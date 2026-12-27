@@ -92,43 +92,6 @@ export const SCENES = {
     feel: 'night',
     shape: 'default',
   },
-  pine: {
-    name: 'Forest',
-    mood: 'Smooth and fluid. Fireflies wander.',
-    tone: 'dark',
-    paper: '#151b18',
-    washes: [
-      { c: '#203029', a: 0.8 },
-      { c: '#2b4136', a: 0.75 },
-      { c: '#385444', a: 0.68 },
-      { c: '#466853', a: 0.58 },
-    ],
-    accent: '#9fd8b5',
-    seed: 71,
-    mirror: true,
-    ambient: 'fireflies',
-    feel: 'flow',
-    shape: 'default',
-  },
-  dawn: {
-    name: 'Dawn',
-    mood: 'Gentle, with serif headings. Morning light sways.',
-    tone: 'light',
-    form: 'horizon',
-    paper: '#f8f0e9',
-    washes: [
-      { c: '#f2cdb8', a: 0.55 },
-      { c: '#ecc3b5', a: 0.5 },
-      { c: '#d4aac2', a: 0.52 },
-      { c: '#a48fb8', a: 0.48 },
-    ],
-    accent: '#8a5a7a',
-    seed: 83,
-    ambient: 'rays',
-    feel: 'breeze',
-    shape: 'soft',
-    type: 'serif',
-  },
   lagoon: {
     name: 'Lagoon',
     mood: 'Round and fluid. Ripples spread on the water.',
@@ -317,26 +280,6 @@ export const SCENES = {
     shape: 'glass',
     type: 'serif',
   },
-  iris: {
-    name: 'Iris',
-    mood: 'Liquid and bright. A glossy drop of color changes shape.',
-    tone: 'light',
-    paint: 'glass',
-    paper: '#aab1f4',
-    sky: ['#c6cafa', '#a6adf4', '#8d96ec'],
-    angle: 160,
-    washes: [
-      { c: '#e9ebff', a: 0.6, at: [0.72, 0.16, 0.38] },
-      { c: '#6f7cf7', a: 0.56, at: [0.14, 0.76, 0.46] },
-      { c: '#c9b6ff', a: 0.5, at: [0.92, 0.86, 0.3] },
-      { c: '#3b55e6', a: 0.42, at: [0.02, 0.98, 0.26] },
-    ],
-    accent: '#3d4fd6',
-    seed: 213,
-    ambient: 'liquid',
-    feel: 'liquid',
-    shape: 'glass',
-  },
   obsidian: {
     name: 'Obsidian',
     mood: 'Dark and glowing, in smoked glass. Smoke curls up.',
@@ -361,6 +304,25 @@ export const SCENES = {
 
 export const DEFAULT_SCENE = 'meadow';
 
+// Themes that went because another looks much the same. Whoever had one gets
+// the other, with the wallpaper of their own they had on it.
+export const RETIRED = { dawn: 'bloom', pine: 'dusk', iris: 'lavender' };
+
+export function retire(prefs = Services.prefs) {
+  const chosen = prefs.getStringPref('nimbus.scene', '');
+  if (RETIRED[chosen]) prefs.setStringPref('nimbus.scene', RETIRED[chosen]);
+  const spaces = prefs.getStringPref('nimbus.workspaces', '');
+  const moved = Object.entries(RETIRED).reduce((s, [was, now]) => s.replaceAll(`"scene":"${was}"`, `"scene":"${now}"`), spaces);
+  if (moved !== spaces) prefs.setStringPref('nimbus.workspaces', moved);
+  for (const [was, now] of Object.entries(RETIRED)) {
+    const own = prefs.getStringPref(`nimbus.wallpaper.${was}`, '');
+    if (own && !prefs.getStringPref(`nimbus.wallpaper.${now}`, '')) {
+      prefs.setStringPref(`nimbus.wallpaper.${now}`, own);
+      prefs.clearUserPref(`nimbus.wallpaper.${was}`);
+    }
+  }
+}
+
 // Text that reads on an accent: white on most, dark on the light accents of
 // the night paintings.
 export function inkOn(hex) {
@@ -381,7 +343,7 @@ export function effectiveScene(id, date = new Date()) {
     const ids = Object.keys(SCENES);
     return ids[(Math.imul(dayNumber(date), 2654435761) >>> 0) % ids.length];
   }
-  if (id !== 'auto') return SCENES[id] ? id : DEFAULT_SCENE;
+  if (id !== 'auto') return SCENES[id] ? id : RETIRED[id] || DEFAULT_SCENE;
   const h = date.getHours();
   if (h >= 5 && h < 10) return 'meadow';
   if (h >= 10 && h < 15) return 'tide';
@@ -395,7 +357,7 @@ export function scenePreview(scene) {
   if (scene.preview) return scene.preview;
   if (scene.paint === 'glass') return glassPreview(scene);
   const [a, b, c, d] = scene.washes.map((w) => w.c);
-  const angle = { valley: '180deg', horizon: '180deg', dunes: scene.mirror ? '200deg' : '160deg', sky: '0deg' }[scene.form] || (scene.mirror ? '215deg' : '145deg');
+  const angle = { valley: '180deg', dunes: scene.mirror ? '200deg' : '160deg', sky: '0deg' }[scene.form] || (scene.mirror ? '215deg' : '145deg');
   return `linear-gradient(${angle}, ${scene.paper} 0 46%, ${a} 46% 58%, ${b} 58% 70%, ${c} 70% 84%, ${d} 84%)`;
 }
 

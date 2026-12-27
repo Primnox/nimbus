@@ -93,12 +93,6 @@ function shapeOf(form, k, t, rand, flip) {
     // Washes from both lower corners, meeting in a valley.
     case "valley":
       return { startY: 0.9 + t * 0.32 + j() * 0.05, rise: 0.62 - t * 0.12 + j() * 0.08, rough: 0.08 - t * 0.03, mirror: (k % 2 === 1) !== flip, fromTop: false, wave: 0 };
-    // Bands across the lower half, under a wash of sky.
-    case "horizon":
-      if (k === 0) {
-        return { startY: 0.16 + j() * 0.06, rise: j() * 0.1, rough: 0.05, mirror: flip, fromTop: true, wave: 0.02 };
-      }
-      return { startY: 0.5 + t * 0.36 + j() * 0.04, rise: j() * 0.14, rough: 0.045 - t * 0.015, mirror: rand() < 0.5, fromTop: false, wave: 0.015 };
     // Long, soft swells.
     case "dunes":
       return { startY: 0.95 + t * 0.3 + j() * 0.04, rise: 0.55 - t * 0.08 + j() * 0.06, rough: 0.025, mirror: flip, fromTop: false, wave: 0.05 + rand() * 0.03 };

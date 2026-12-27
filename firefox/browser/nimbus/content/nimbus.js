@@ -121,7 +121,7 @@ var gNimbus = {
     const root = document.documentElement;
     root.setAttribute("nimbus", "true");
 
-    const [{ Atmosphere }, { effectiveScene, sceneOf, sceneSeed, inkOn, scenePreview }, { MiniPlayer, FullPlayer }, { paletteFrom, icon }, { AppDock }, { Ambient }, { Workspaces }, { LinkPeek }, { NotebookPanel }, { VERSION }] = await Promise.all([
+    const [{ Atmosphere }, { effectiveScene, sceneOf, sceneSeed, inkOn, scenePreview, retire }, { MiniPlayer, FullPlayer }, { paletteFrom, icon }, { AppDock }, { Ambient }, { Workspaces }, { LinkPeek }, { NotebookPanel }, { VERSION }] = await Promise.all([
       import("chrome://browser/content/nimbus/atmosphere.mjs"),
       import("chrome://browser/content/nimbus/scenes.mjs"),
       import("chrome://browser/content/nimbus/player.mjs"),
@@ -159,6 +159,7 @@ var gNimbus = {
     };
     window.addEventListener("mousemove", (e) => this.ambient.lookAt((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1));
     this.themeSheet();
+    retire();
     this.applyScene();
     this.clockTimer = setInterval(() => this.applyScene(), 60_000);
 
