@@ -4,6 +4,7 @@ A web browser for Windows, built on Firefox. Tabs run across the top or down a
 glass sidebar, over a watercolor painting that changes with the theme.
 
 - Workspaces: separate sets of tabs, each with its own painting
+- Nim, a small cloud on the new tab who looks around, naps and says hello
 - Pinned apps beside the page, like WhatsApp and Telegram
 - Link peek: Alt+click a link to open it in a floating card
 - A notebook for pages to read later and quick notes
@@ -113,6 +114,7 @@ node tools/test-sleep.js
 node tools/test-idle.js
 node tools/test-tidy.js
 node tools/test-crash.js
+node tools/test-nim.js
 node tools/test-safety.js
 node tools/test-backup.js
 node tools/test-sites.js

@@ -1,0 +1,28 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Nimbus illustration: Nim, the cloud from the new tab (nim.mjs), when something is wrong. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="100" viewBox="56 104 408 300">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.35" stop-color="#e3eaf1"/>
+      <stop offset="1" stop-color="#aebccb"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="258" cy="382" rx="158" ry="12" fill="#1d2a3a" opacity="0.16"/>
+  <path d="M138 372C96 372 76 342 80 314C84 282 112 262 144 266C150 214 194 182 246 186C268 146 330 136 366 172C392 198 396 228 388 250C428 256 446 290 440 320C434 352 408 372 376 372Z" fill="url(#body)" stroke="#8ea3b8" stroke-width="6"/>
+  <path d="M118 290C128 278 142 272 156 272M214 214C228 198 248 192 266 194M300 168C318 160 338 162 352 172" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  <g fill="#ff8fa3" opacity="0.42">
+    <ellipse cx="184" cy="316" rx="20" ry="11"/>
+    <ellipse cx="332" cy="316" rx="20" ry="11"/>
+  </g>
+  <g fill="#28323f">
+    <ellipse cx="212" cy="284" rx="12" ry="16"/>
+    <ellipse cx="304" cy="284" rx="12" ry="16"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="216" cy="278" r="4.5"/>
+    <circle cx="308" cy="278" r="4.5"/>
+  </g>
+  <path d="M240 330Q258 316 276 330" fill="none" stroke="#28323f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

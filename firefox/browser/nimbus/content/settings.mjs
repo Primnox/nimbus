@@ -736,6 +736,7 @@ async function buildPane(id) {
           wallpaperRow(),
           wallpaperLinkRow(),
           layoutCards(),
+          prefToggle("Show Nim, the cloud, on new tabs", "Nim looks around, naps when nothing happens, and has a few words when you click.", "nimbus.newtab.nim", true),
           prefToggle("Show the clock on new tabs", null, "nimbus.newtab.clock", false),
           prefs.bool("nimbus.newtab.clock", false) ? clockCards(toneScene || applyTone()) : null,
           prefToggle("Let the painting breathe", "A very slow drift. Turn it off to keep everything still.", "nimbus.motion", true),
