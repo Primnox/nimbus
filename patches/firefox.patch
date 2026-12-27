@@ -5184,6 +5184,47 @@ index 8977e390cc..a3227e75c0 100644
              VALUE "FileDescription", MY_FILEDESCRIPTION MY_DEBUG_STR "\0"
              VALUE "FileVersion", NSSUTIL_VERSION "\0"
              VALUE "InternalName", MY_INTERNAL_NAME "\0"
+diff --git a/toolkit/crashreporter/client/app/src/glean.rs b/toolkit/crashreporter/client/app/src/glean.rs
+index f5a5da28fb..eb4e73bc8b 100644
+--- a/toolkit/crashreporter/client/app/src/glean.rs
++++ b/toolkit/crashreporter/client/app/src/glean.rs
+@@ -20,23 +20,15 @@ pub struct InitOptions {
+ impl InitOptions {
+     /// Create a basic `InitOptions`.
+     ///
+-    /// This initializes `upload_enabled` to `true` because of the following cases:
+-    ///  - No profile directory: we cannot determine whether telemetry is enabled or not. However,
+-    ///    disabling telemetry in this case will cause us to entirely miss the class of crashes that
+-    ///    occur before the profile is set up, so we leave it enabled.
+-    ///  - No prefs file: the pref is not set, so we assume the default (enabled).
+-    ///  - We failed to read the prefs file: Like the no-profile-dir case, if we can't read the prefs
+-    ///    file, this might be the cause of some crash that we are trying to report. So disabling
+-    ///    telemetry in this case would make us blind to the issue.
+-    ///
+-    /// Thus, `with_prefs` only sets this to `false` if we successfully read the pref and it was
+-    /// `false`.
++    /// This initializes `upload_enabled` to `false`: Nimbus doesn't report to Mozilla. Its default
++    /// for the pref is inside omni.ja, where this program doesn't look, so a pref that isn't found
++    /// means no. `with_prefs` only sets this to `true` if the profile says so.
+     pub fn new(data_dir: ::std::path::PathBuf) -> Self {
+         InitOptions {
+             data_dir,
+             locale: None,
+             server_endpoint: None,
+-            upload_enabled: true,
++            upload_enabled: false,
+         }
+     }
+ 
+@@ -54,7 +46,7 @@ impl InitOptions {
+     /// Set `server_endpoint` and `upload_enabled` based on loaded preferences.
+     pub fn with_prefs(mut self, prefs: &Prefs) -> Self {
+         self.server_endpoint = prefs.telemetry_server().map(Into::into);
+-        self.upload_enabled = prefs.telemetry_enabled().unwrap_or(true);
++        self.upload_enabled = prefs.telemetry_enabled().unwrap_or(false);
+         self
+     }
+ 
 diff --git a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl b/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
 index 631677bb50..fe58934288 100644
 --- a/toolkit/locales/en-US/toolkit/about/aboutAddons.ftl
