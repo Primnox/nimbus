@@ -191,6 +191,7 @@ var gNimbus = {
     this.applyLayout();
     this.setupPeek();
     this.keys();
+    this.tabSearchEntry();
     this.settingsEntry();
     this.aboutAddresses();
     this.aboutEntry();
@@ -818,6 +819,47 @@ var gNimbus = {
       });
       document.getElementById(`key_nimbusWorkspace${i}`).removeAttribute("reserved");
     }
+  },
+
+  // Finds any open tab. Loaded and built the first time it's asked for.
+  async searchTabs() {
+    this.tabSearch ||= import("chrome://browser/content/nimbus/tabsearch.mjs").then(({ TabSearch }) => new TabSearch(window));
+    (await this.tabSearch).toggle();
+  },
+
+  // Firefox already has a "Search tabs", on Ctrl+Shift+A, in the History menu
+  // and in the list of all tabs: the address field, limited to open tabs. Each
+  // of them opens Nimbus's tab search, and so do the tabs' right-click menus.
+  // Firefox's add-ons page is on Ctrl+Shift+F and in the menus, as before.
+  tabSearchEntry() {
+    PlacesCommandHook.searchTabs = () => this.searchTabs();
+    window.addEventListener(
+      "command",
+      (e) => {
+        // The list's own code loads when the list first opens, so it can't be
+        // changed before then.
+        if (e.target.id === "allTabsMenu-searchTabs") {
+          gTabsPanel.searchTabs = () => this.searchTabs();
+        }
+      },
+      true
+    );
+    // Like Nimbus's other shortcuts, a page can't keep it for itself.
+    document.getElementById("key_searchTabs")?.setAttribute("reserved", "true");
+    const entry = (id, attrs = {}) => {
+      const item = document.createXULElement("menuitem");
+      for (const [k, v] of Object.entries({ id, label: "Search tabs", accesskey: "a", key: "key_searchTabs", ...attrs })) {
+        item.setAttribute(k, v);
+      }
+      item.addEventListener("command", () => this.searchTabs());
+      return item;
+    };
+    // At the end, where Firefox leaves room for other people's entries: it
+    // puts the rest of a tab's menu in an order of its own.
+    document.getElementById("tabContextMenu")?.append(entry("nimbus-search-tabs"));
+    // The menu of the strip around the tabs; "tabbar" keeps it out of the
+    // other toolbars' menus.
+    document.getElementById("toolbar-context-undoCloseTab")?.after(entry("nimbus-search-tabs-strip", { contexttype: "tabbar" }));
   },
 
   // Every way into Firefox's settings opens Nimbus Settings, at the section the

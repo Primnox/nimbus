@@ -60,7 +60,8 @@ export class LinkPeek {
     });
     parent.append(this.root);
     this.win.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && this.isOpen) {
+      // Tab search opens over the card, and Esc is for the one on top.
+      if (e.key === "Escape" && this.isOpen && !e.target.closest?.("#nimbus-tabsearch")) {
         e.preventDefault();
         this.close();
       }

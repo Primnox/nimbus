@@ -635,6 +635,7 @@ const SHORTCUTS = [
   ["Search or enter address", "Ctrl+L"],
   ["New tab", "Ctrl+T"],
   ["Reopen closed tab", "Ctrl+Shift+T"],
+  ["Search tabs", "Ctrl+Shift+A"],
   ["Compact sidebar", "Ctrl+Shift+B"],
   ["Hide or show the sidebar", "Ctrl+\\"],
   ["Open the player", "Ctrl+Shift+M"],

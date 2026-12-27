@@ -830,7 +830,7 @@
   margin: 0 !important;
   transition: none !important;
 }
-:root[nimbus][inDOMFullscreen] :is(#sidebar-container, #nimbus-edge, #nimbus-app-panel, #nimbus-peek, #nimbus-notebook) {
+:root[nimbus][inDOMFullscreen] :is(#sidebar-container, #nimbus-edge, #nimbus-app-panel, #nimbus-peek, #nimbus-notebook, #nimbus-tabsearch) {
   display: none !important;
 }
 
@@ -2029,6 +2029,235 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 4px 2px 12px;
+}
+
+/* ---- tab search ---------------------------------------------------------------
+   Every open tab in a list under a field, over the window. */
+#nimbus-tabsearch {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  background: rgba(20, 18, 28, 0.26);
+  -moz-window-dragging: no-drag;
+}
+#nimbus-tabsearch[hidden] {
+  display: none;
+}
+#nimbus-tabsearch .ts-card {
+  width: min(560px, 84vw);
+  max-height: min(560px, 76vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--nimbus-panel);
+  backdrop-filter: blur(30px) saturate(1.4);
+  color: var(--nimbus-fg);
+  box-shadow: 0 0 0 1px var(--nimbus-line), 0 30px 80px -24px rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+  /* The panel lets some of the page through, so its small text is darker than
+     Nimbus's usual second colour, to read over any page. */
+  --ts-quiet: color-mix(in srgb, var(--nimbus-fg) 80%, transparent);
+  animation: nimbus-tabsearch-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes nimbus-tabsearch-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+:root[nimbus-still] #nimbus-tabsearch .ts-card {
+  animation: none;
+}
+#nimbus-tabsearch .ts-field {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  margin: 10px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--nimbus-field);
+  box-shadow: inset 0 0 0 1px var(--nimbus-line);
+  color: var(--ts-quiet);
+}
+#nimbus-tabsearch .ts-field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--nimbus-accent);
+}
+#nimbus-tabsearch .ts-input {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--nimbus-fg);
+  font: inherit;
+  font-size: 14px;
+}
+#nimbus-tabsearch .ts-input::placeholder {
+  color: var(--ts-quiet);
+  opacity: 1;
+}
+#nimbus-tabsearch .ts-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 10px 10px;
+  overflow-y: auto;
+  scroll-padding: 4px 0 10px;
+  scrollbar-color: var(--nimbus-fg-3) transparent;
+}
+#nimbus-tabsearch .ts-list[hidden],
+#nimbus-tabsearch .ts-none[hidden],
+#nimbus-tabsearch .ts-foot[hidden] {
+  display: none;
+}
+#nimbus-tabsearch .ts-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  /* Rows out of sight aren't laid out, which keeps typing quick with
+     hundreds of tabs. */
+  content-visibility: auto;
+  contain-intrinsic-height: 44px;
+}
+#nimbus-tabsearch .ts-row:hover {
+  background: var(--nimbus-hover);
+}
+#nimbus-tabsearch .ts-row[aria-selected="true"] {
+  background: color-mix(in srgb, var(--nimbus-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--nimbus-accent);
+}
+#nimbus-tabsearch .ts-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 4px;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+#nimbus-tabsearch .ts-letter {
+  display: grid;
+  place-items: center;
+  background: var(--nimbus-accent);
+  color: var(--nimbus-on-accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+#nimbus-tabsearch .ts-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#nimbus-tabsearch :is(.ts-title, .ts-site) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#nimbus-tabsearch .ts-title {
+  font-weight: 600;
+}
+#nimbus-tabsearch .ts-site {
+  color: var(--ts-quiet);
+  font-size: 11.5px;
+}
+#nimbus-tabsearch .ts-asleep {
+  flex: none;
+  display: grid;
+  color: var(--ts-quiet);
+}
+#nimbus-tabsearch .ts-workspace {
+  flex: none;
+  max-width: 130px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nimbus-accent) 16%, transparent);
+  font-size: 11.5px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#nimbus-tabsearch .ts-close {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--ts-quiet);
+}
+#nimbus-tabsearch .ts-row:not(:hover, [aria-selected="true"]) .ts-close {
+  opacity: 0;
+}
+#nimbus-tabsearch .ts-close:hover {
+  background: var(--nimbus-press);
+  color: var(--nimbus-fg);
+}
+#nimbus-tabsearch .ts-label {
+  padding: 12px 8px 6px;
+  color: var(--ts-quiet);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+#nimbus-tabsearch .ts-none {
+  margin: 4px 18px 18px;
+  color: var(--ts-quiet);
+}
+#nimbus-tabsearch .ts-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--nimbus-line);
+}
+#nimbus-tabsearch .ts-done {
+  flex: 1;
+  padding-inline-start: 8px;
+}
+#nimbus-tabsearch .ts-action {
+  appearance: none;
+  height: 34px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--nimbus-line);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#nimbus-tabsearch .ts-action:only-child {
+  flex: 1;
+}
+#nimbus-tabsearch .ts-action:hover {
+  background: var(--nimbus-hover);
+}
+#nimbus-tabsearch .ts-action:focus-visible {
+  outline: 2px solid var(--nimbus-accent);
+  outline-offset: -2px;
+}
+/* For screen readers only: how many tabs match, what was closed. */
+#nimbus-tabsearch .ts-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* ---- mouse gestures: which one ran ---------------------------------------- */

@@ -81,6 +81,8 @@ browser.jar:
     content/browser/nimbus/version.mjs      (content/version.mjs)
     content/browser/nimbus/workspaces.mjs   (content/workspaces.mjs)
     content/browser/nimbus/linkpeek.mjs     (content/linkpeek.mjs)
+    content/browser/nimbus/tabsearch.mjs    (content/tabsearch.mjs)
+    content/browser/nimbus/NimbusTabSearchChild.sys.mjs (content/NimbusTabSearchChild.sys.mjs)
     content/browser/nimbus/NimbusTabCleanup.sys.mjs (content/NimbusTabCleanup.sys.mjs)
     content/browser/nimbus/NimbusMemoryChild.sys.mjs (content/NimbusMemoryChild.sys.mjs)
     content/browser/nimbus/NimbusSites.sys.mjs (content/NimbusSites.sys.mjs)

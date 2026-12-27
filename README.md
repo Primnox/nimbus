@@ -4,6 +4,7 @@ A web browser for Windows. Tabs run across the top or down a
 glass sidebar, over a watercolor painting that changes with the theme.
 
 - Workspaces: separate sets of tabs, each with its own painting
+- Tab search: Ctrl+Shift+A finds any open tab, in every workspace and window
 - Pinned apps beside the page, like WhatsApp and Telegram
 - Link peek: Alt+click a link to open it in a floating card
 - A notebook for pages to read later and quick notes
