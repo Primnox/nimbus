@@ -9,7 +9,6 @@
 import { sceneOf, effectiveScene, inkOn } from "chrome://browser/content/nimbus/scenes.mjs";
 import { h, icon } from "chrome://browser/content/nimbus/dom.mjs";
 import { makeClock } from "chrome://browser/content/nimbus/clocks.mjs";
-import { Nim } from "chrome://browser/content/nimbus/nim.mjs";
 
 const { NewTabUtils } = ChromeUtils.importESModule("resource://gre/modules/NewTabUtils.sys.mjs");
 const { PrivateBrowsingUtils } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
@@ -22,7 +21,6 @@ const isPrivate = PrivateBrowsingUtils.isContentWindowPrivate(window);
 const root = document.getElementById("ntp");
 const DIAL_PREF = "nimbus.speedDial";
 const DIAL_SIZE = 8;
-const NIM_PREF = "nimbus.newtab.nim";
 
 function applyTone() {
   const win = chromeWin && chromeWin.gNimbus;
@@ -79,37 +77,6 @@ async function searchField() {
     await engineIcon(),
     h(document, "span", { text: "Search the web" })
   );
-}
-
-// Nim, the cloud on the search field. One for as long as the page is open, so
-// a redraw doesn't start Nim over.
-let nim = null;
-function nimRoot() {
-  const wanted = !!chromeWin && Services.prefs.getBoolPref(NIM_PREF, true);
-  if (!wanted) {
-    nim?.leave();
-    nim = null;
-    return null;
-  }
-  nim ??= new Nim(document, chromeWin, () => ({
-    hour: new Date().getHours(),
-    offline: !navigator.onLine,
-    isPrivate,
-    get ads() {
-      return Services.prefs.getBoolPref("nimbus.adblock", true) ? Services.prefs.getIntPref("nimbus.adblock.count", 0) : 0;
-    },
-    get asleep() {
-      return [...Services.wm.getEnumerator("navigator:browser")]
-        .filter((w) => !w.closed && w.gBrowser && !PrivateBrowsingUtils.isWindowPrivate(w))
-        .reduce((n, w) => n + w.gBrowser.tabs.filter((t) => !t.linkedPanel).length, 0);
-    },
-  }));
-  nim.settle();
-  return nim.root;
-}
-
-async function searchSpot() {
-  return h(document, "div", { class: "search-spot" }, await searchField(), nimRoot());
 }
 
 function pinned() {
@@ -246,14 +213,14 @@ async function render() {
         class: "private-text",
         text: "Nimbus forgets this window's history, cookies and site data when you close it. Downloads and bookmarks you make here are kept.",
       }),
-      await searchSpot()
+      await searchField()
     );
   } else {
     if (Services.prefs.getBoolPref("nimbus.newtab.clock", false)) {
       const styleId = Services.prefs.getStringPref("nimbus.newtab.clock.style", "thin");
       parts.push(makeClock(document, styleId, scene));
     }
-    parts.push(await searchSpot(), await speedDial());
+    parts.push(await searchField(), await speedDial());
   }
   let i = 0;
   for (const part of parts) {
@@ -284,14 +251,14 @@ const unwatchUpdates = NimbusUpdates.subscribe((st) => {
 window.addEventListener("unload", unwatchUpdates);
 
 const observer = { observe: () => render() };
-for (const pref of ["nimbus.scene", "nimbus.newtab.clock", "nimbus.motion", "nimbus.wallpaper.", DIAL_PREF, NIM_PREF]) {
+for (const pref of ["nimbus.scene", "nimbus.newtab.clock", "nimbus.motion", "nimbus.wallpaper.", DIAL_PREF]) {
   Services.prefs.addObserver(pref, observer);
 }
 // The window's painting changed, from a workspace switch for instance.
 const sceneWatch = { observe: (subject) => subject === chromeWin && render() };
 Services.obs.addObserver(sceneWatch, "nimbus-scene-changed");
 window.addEventListener("unload", () => {
-  for (const pref of ["nimbus.scene", "nimbus.newtab.clock", "nimbus.motion", "nimbus.wallpaper.", DIAL_PREF, NIM_PREF]) {
+  for (const pref of ["nimbus.scene", "nimbus.newtab.clock", "nimbus.motion", "nimbus.wallpaper.", DIAL_PREF]) {
     Services.prefs.removeObserver(pref, observer);
   }
   Services.obs.removeObserver(sceneWatch, "nimbus-scene-changed");

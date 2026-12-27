@@ -62,8 +62,6 @@ pref("nimbus.media.miniPlayer", true);
 pref("nimbus.media.tint", true);
 pref("nimbus.media.systemSessions", true);
 pref("nimbus.newtab", true);
-// Nim, the cloud who lives on the new tab.
-pref("nimbus.newtab.nim", true);
 // Tabs of the same site share one process, so they share the site's code,
 // styles, fonts and images; each tab keeps its own page. Firefox's default
 // spreads them over up to 4 processes. Settings, Tabs has the switch.
