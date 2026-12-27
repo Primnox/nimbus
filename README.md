@@ -81,6 +81,10 @@ as parameters (`tools/build-setup.ps1` still looks for the compilers in
 6. For an installer, `tools/release.ps1` builds, runs `tools/check-names.js`,
    packages and wraps it in Nimbus Setup (needs Node and Rust).
 
+Without Windows, `tools/build-on-linux.sh` makes the same installer on Linux.
+What it needs is at the top of the script; the first build takes about an hour
+and a half on 4 cores.
+
 ## Testing
 
 The Node scripts in `tools/` drive the browser through `tools/marionette.js`.

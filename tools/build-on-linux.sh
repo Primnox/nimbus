@@ -39,7 +39,7 @@ moz="$HOME/.mozbuild"
 msvc=$(ls -d "$moz"/vs/VC/Tools/MSVC/* | sort -V | tail -n 1)
 kits="$moz/vs/Windows Kits/10"
 sdk=$(ls "$kits/Lib" | sort -V | tail -n 1)
-export NIMBUS_PAYLOAD=$(ls -t "$obj"/dist/install/sea/*.installer.exe "$obj"/dist/*.installer.exe 2>/dev/null | head -n 1)
+export NIMBUS_PAYLOAD=$(ls -t "$obj"/dist/*.installer.exe 2>/dev/null | head -n 1)
 [ -n "$NIMBUS_PAYLOAD" ] || { echo "no installer was made"; exit 1; }
 export PATH="$moz/clang/bin:$PATH"
 export LIB="$msvc/lib/x64;$kits/Lib/$sdk/um/x64;$kits/Lib/$sdk/ucrt/x64"
