@@ -46,6 +46,25 @@ const check = (name, ok, info = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${n
     }
     console.log('frame cost: ' + costs.join(', '));
 
+    // Trying themes one after another, quicker than they fade in, leaves the
+    // last one on screen: each painting used to clear away the newer ones too.
+    const [first, second] = themes.slice(-2).map((t) => t.id);
+    const left = await m.runAsync(`const done = arguments[arguments.length - 1]; (async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const out = [];
+      for (const gap of [0, 400, 900]) {
+        Services.prefs.setStringPref('nimbus.scene', '${first}');
+        await wait(gap);
+        Services.prefs.setStringPref('nimbus.scene', '${second}');
+        await wait(4500);
+        out.push(document.querySelectorAll('#nimbus-atmo .atmo-scene').length);
+        Services.prefs.setStringPref('nimbus.scene', '${first}');
+        await wait(4000);
+      }
+      return out;
+    })().then(done, (e) => done(String(e)));`);
+    check('quick theme changes leave one painting on screen', String(left) === '1,1,1', String(left));
+
     // On an ordinary page the layer rests.
     await m.run(`gBrowser.selectedBrowser.fixupAndLoadURIString('https://example.com/', { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });`);
     await m.wait(3000);
@@ -65,6 +84,7 @@ const check = (name, ok, info = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${n
   } finally {
     console.log(results.filter((r) => r.startsWith('FAIL')).join('\n') || 'no failures');
     console.log(`${results.filter((r) => r.startsWith('PASS')).length} of ${results.length} passed`);
+    process.exitCode = results.every((r) => r.startsWith('PASS')) ? 0 : 1;
     await m.quit();
   }
 })();

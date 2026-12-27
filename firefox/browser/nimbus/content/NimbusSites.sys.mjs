@@ -14,6 +14,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
+ChromeUtils.defineLazyGetter(lazy, "idle", () => Cc["@mozilla.org/widget/useridleservice;1"].getService(Ci.nsIUserIdleService));
 
 export const SHARE_PREF = "dom.ipc.processCount.webIsolated";
 
@@ -177,7 +178,8 @@ async function measure(tabs) {
 // ten seconds or more later, and then only bit by bit. This has it done at once.
 // Tabs that go to sleep together share one round, and the wait lets their pages
 // finish closing first. It holds the process up for a moment, so one with
-// something playing is left to do it in its own time.
+// something playing, or with the page you're using right now, is left to do it
+// in its own time.
 const leftBehind = new Set();
 
 const pidsOf = (tab) => (tab.linkedPanel && tab.linkedBrowser?.browsingContext?.getAllBrowsingContextsInSubtree().map((c) => c.currentWindowGlobal?.osPid).filter((pid) => pid > 0)) || [];
@@ -186,8 +188,8 @@ function giveBack(pids) {
   if (!leftBehind.size) {
     lazy.setTimeout(() => {
       for (const win of Services.wm.getEnumerator("navigator:browser")) {
-        const playing = win.gBrowser?.tabs.filter((t) => t.soundPlaying || t.pictureinpicture) ?? [];
-        playing.flatMap(pidsOf).forEach((pid) => leftBehind.delete(pid));
+        const busy = win.gBrowser?.tabs.filter((t) => t.soundPlaying || t.pictureinpicture || (t.selected && win === Services.focus.activeWindow && lazy.idle.idleTime < 3000)) ?? [];
+        busy.flatMap(pidsOf).forEach((pid) => leftBehind.delete(pid));
       }
       for (let i = 0; i < Services.ppmm.childCount; i++) {
         const page = Services.ppmm.getChildAt(i);

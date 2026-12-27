@@ -30,6 +30,19 @@ index 5ef8d2a02a..63fd501f7c 100644
  WIN32_MODULE_DESCRIPTION=@MOZ_APP_DISPLAYNAME@
  WIN32_MODULE_PRODUCTNAME=@MOZ_APP_DISPLAYNAME@
  WIN32_MODULE_NAME=@MOZ_APP_DISPLAYNAME@
+diff --git a/browser/app/nsBrowserApp.cpp b/browser/app/nsBrowserApp.cpp
+index bbc523ea68..efbbb883a9 100644
+--- a/browser/app/nsBrowserApp.cpp
++++ b/browser/app/nsBrowserApp.cpp
+@@ -144,7 +144,7 @@ static MOZ_FORMAT_PRINTF(1, 2) void Output(const char* fmt, ...) {
+       decltype(MessageBoxW)* messageBoxW =
+           (decltype(MessageBoxW)*)GetProcAddress(user32, "MessageBoxW");
+       if (messageBoxW) {
+-        messageBoxW(nullptr, wide_msg, L"Firefox",
++        messageBoxW(nullptr, wide_msg, L"Nimbus",
+                     MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+       } else {
+         showMessageBox = false;
 diff --git a/browser/app/pbproxy/module.ver b/browser/app/pbproxy/module.ver
 index 5ef8d2a02a..63fd501f7c 100644
 --- a/browser/app/pbproxy/module.ver
@@ -91,6 +104,21 @@ index dd02e32066..ebb7a05660 100644
              "private_browsing.VisualElementsManifest.xml",
          ]
          FINAL_TARGET_FILES.VisualElements += [
+diff --git a/browser/components/aboutlogins/LoginBreaches.sys.mjs b/browser/components/aboutlogins/LoginBreaches.sys.mjs
+index f1d79257f8..66c61d1777 100644
+--- a/browser/components/aboutlogins/LoginBreaches.sys.mjs
++++ b/browser/components/aboutlogins/LoginBreaches.sys.mjs
+@@ -121,10 +121,6 @@ export const LoginBreaches = {
+         }
+ 
+         let breachAlertURL = new URL(breach.Name, baseBreachAlertURL);
+-        breachAlertURL.searchParams.set("utm_source", "firefox-desktop");
+-        breachAlertURL.searchParams.set("utm_medium", "referral");
+-        breachAlertURL.searchParams.set("utm_campaign", "about-logins");
+-        breachAlertURL.searchParams.set("utm_content", "about-logins");
+         breach.breachAlertURL = breachAlertURL.href;
+         breachesByLoginGUID.set(login.guid, breach);
+       }
 diff --git a/browser/components/migration/ChromeMigrationUtils.sys.mjs b/browser/components/migration/ChromeMigrationUtils.sys.mjs
 index 3853476d0c..c860d972bc 100644
 --- a/browser/components/migration/ChromeMigrationUtils.sys.mjs
@@ -1312,8 +1340,31 @@ index 66af072644..15e5fc2271 100644
      {
        name: "gmail",
        src: "chrome://browser/skin/sidebar/gmail.svg",
+diff --git a/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs b/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
+index 29fd7b9af5..04497c1ff1 100644
+--- a/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
++++ b/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
+@@ -137,17 +137,9 @@ const DEFAULT_ACTIONS = {
+     icon: "chrome://global/skin/icons/help.svg",
+     label: "quickactions-help",
+     onPick: openUrlFun(
+-      "https://support.mozilla.org/products/firefox?as=u&utm_source=inproduct"
++      "https://primnox.github.io/nimbus/"
+     ),
+   },
+-  firefoxview: {
+-    l10nCommands: ["quickactions-cmd-firefoxview"],
+-    icon: "chrome://browser/skin/firefox-view.svg",
+-    label: "quickactions-firefoxview",
+-    onPick: (_queryContext, controller) => {
+-      controller.browserWindow.FirefoxViewHandler.openTab();
+-    },
+-  },
+   inspect: {
+     l10nCommands: ["quickactions-cmd-inspector2"],
+     icon: "chrome://devtools/skin/images/open-inspector.svg",
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
-index 096e88979f..600a80048f 100644
+index 096e88979f..7970d76591 100644
 --- a/browser/installer/package-manifest.in
 +++ b/browser/installer/package-manifest.in
 @@ -148,7 +148,7 @@
@@ -1344,6 +1395,17 @@ index 096e88979f..600a80048f 100644
  
  ; [ Native Messaging Host Proxy ]
  ;
+@@ -463,10 +462,6 @@ bin/libfreebl_64int_3.so
+ @RESPATH@/jogfile.json
+ #endif
+ 
+-#if defined(DESKTOP_LAUNCHER_ENABLED)
+-@BINPATH@/desktop-launcher/desktop-launcher@BIN_SUFFIX@
+-#endif
+-
+ #if defined(BUILT_BY_MOZILLA)
+ @RESPATH@/distribution/*
+ #endif
 diff --git a/browser/installer/removed-files.in b/browser/installer/removed-files.in
 index 198fc4e812..c6ce09d955 100644
 --- a/browser/installer/removed-files.in
@@ -1398,9 +1460,18 @@ index 54c5d79c9d..50583d89ce 100644
  
  #ifdef RELEASE_OR_BETA
 diff --git a/browser/installer/windows/nsis/installer.nsi b/browser/installer/windows/nsis/installer.nsi
-index bdae08d333..f7a9466d1d 100755
+index bdae08d333..ac6f36d244 100755
 --- a/browser/installer/windows/nsis/installer.nsi
 +++ b/browser/installer/windows/nsis/installer.nsi
+@@ -79,7 +79,7 @@ Var NotificationHelperStopExitCode
+ ; are a member of the Administrators group.
+ !define NONADMIN_ELEVATE
+ 
+-!define AbortSurveyURL "http://www.kampyle.com/feedback_form/ff-feedback-form.php?site_code=8166124&form_id=12116&url="
++!define AbortSurveyURL "https://github.com/Primnox/nimbus/issues/new?title=Nimbus%20setup%2C%20"
+ 
+ ; Other included files may depend upon these includes!
+ ; The following includes are provided by NSIS.
 @@ -160,9 +160,9 @@ VIAddVersionKey "OriginalFilename" "setup.exe"
  Name "${BrandFullName}"
  OutFile "setup.exe"
@@ -1413,10 +1484,83 @@ index bdae08d333..f7a9466d1d 100755
  !endif
  ShowInstDetails nevershow
  
+@@ -485,11 +485,11 @@ Section "-Application" APP_IDX
+   ; In Win8, the delegate execute handler picks up the value in FirefoxURL- and
+   ; FirefoxHTML- to launch the desktop browser when it needs to.
+   ${AddDisabledDDEHandlerValues} "FirefoxHTML-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                 "${AppRegName} HTML Document" ""
++                                 "${BrandProductName} HTML Document" ""
+   ${AddDisabledDDEHandlerValues} "FirefoxPDF-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
+-                                 "${AppRegName} PDF Document" ""
++                                 "${BrandProductName} PDF Document" ""
+   ${AddDisabledDDEHandlerValues} "FirefoxURL-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                 "${AppRegName} URL" "true"
++                                 "${BrandProductName} URL" "true"
+ 
+   ; The keys below can be set in HKCU if needed.
+   ${If} $RegHive == "HKLM"
+@@ -855,12 +855,6 @@ Section "-InstallEndCleanup"
+   Call WriteInstallationTelemetryData
+ 
+   StrCpy $InstallResult "success"
+-
+-  ; When we're using the GUI, .onGUIEnd sends the ping, but of course that isn't
+-  ; invoked when we're running silently.
+-  ${If} ${Silent}
+-    Call SendPingIfApplicable
+-  ${EndIf}
+ SectionEnd
+ 
+ ################################################################################
+@@ -1026,22 +1020,6 @@ Function LaunchAppFromElevatedProcess
+   ${EndIf}
+ FunctionEnd
+ 
+-; Send a telemetry ping to the server if needed.
+-;
+-; We do _not_ want to send the ping if we were launched by the stub installer,
+-; since we'd be double-counting the number of installations. The stub installer
+-; is repsonsible for sending the ping in that case.
+-Function SendPingIfApplicable
+-  ClearErrors
+-  ${GetParameters} $0
+-  ${GetOptions} $0 "/LaunchedFromStub" $0
+-  ${If} ${Errors}
+-    GetFunctionAddress $0 PrepareFullInstallPing
+-    Push $0
+-    Call SendTelemetryPing
+-  ${EndIf}
+-FunctionEnd
+-
+ ; Record data about this installation for use in in-app Telemetry pings.
+ ;
+ ; This should be run only after a successful installation, as it will
+@@ -1813,5 +1791,4 @@ FunctionEnd
+ 
+ Function .onGUIEnd
+   ${OnEndCommon}
+-  Call SendPingIfApplicable
+ FunctionEnd
 diff --git a/browser/installer/windows/nsis/shared.nsh b/browser/installer/windows/nsis/shared.nsh
-index 8cd458bc30..461fdf6260 100755
+index 8cd458bc30..b91bd8a568 100755
 --- a/browser/installer/windows/nsis/shared.nsh
 +++ b/browser/installer/windows/nsis/shared.nsh
+@@ -329,12 +329,12 @@ FunctionEnd
+   ; An empty string is used for the 5th param because FirefoxHTML- is not a
+   ; protocol handler.  Ditto for FirefoxPDF-.
+   ${AddDisabledDDEHandlerValues} "FirefoxHTML$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                 "${AppRegName} HTML Document" ""
++                                 "${BrandProductName} HTML Document" ""
+ 
+   ${AddDisabledDDEHandlerValues} "FirefoxPDF$5" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
+-                                 "${AppRegName} PDF Document" ""
++                                 "${BrandProductName} PDF Document" ""
+ 
+-  ${AddDisabledDDEHandlerValues} "FirefoxURL$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" "${AppRegName} URL" \
++  ${AddDisabledDDEHandlerValues} "FirefoxURL$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" "${BrandProductName} URL" \
+                                  "true"
+   ; An empty string is used for the 4th & 5th params because the following
+   ; protocol handlers already have a display name and the additional keys
 @@ -653,7 +653,11 @@ FunctionEnd
    IntOp $R2 $R2 & 0x0000FFFF ; $R2 now contains major version
    IntOp $R3 $R0 & 0x0000FFFF ; $R3 now contains minor version
@@ -1429,11 +1573,64 @@ index 8cd458bc30..461fdf6260 100755
    ${WriteRegStr2} $RegHive "$0" "VersionMajor" "$R2" 0
    ${WriteRegStr2} $RegHive "$0" "VersionMinor" "$R3" 0
  
+@@ -701,7 +705,7 @@ FunctionEnd
+     ${WriteRegStr2} $RegHive "$0" "DisplayName" "${BrandFullNameInternal}$3 (${ARCH} ${AB_CD})" 0
+     ${WriteRegStr2} $RegHive "$0" "HelpLink" "${HelpLink}" 0
+     ${WriteRegStr2} $RegHive "$0" "InstallLocation" "$8" 0
+-    ${WriteRegStr2} $RegHive "$0" "Publisher" "Mozilla" 0
++    ${WriteRegStr2} $RegHive "$0" "Publisher" "${CompanyName}" 0
+     ${WriteRegStr2} $RegHive "$0" "UninstallString" "$\"$8\uninstall\helper.exe$\"" 0
+     DeleteRegValue SHCTX "$0" "URLInfoAbout"
+ ; Don't add URLUpdateInfo which is the release notes url except for the release
+@@ -814,12 +818,12 @@ FunctionEnd
+     ; An empty string is used for the 5th param because FirefoxHTML is not a
+     ; protocol handler.
+     ${AddDisabledDDEHandlerValues} "FirefoxHTML-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                   "${AppRegName} HTML Document" ""
++                                   "${BrandProductName} HTML Document" ""
+   ${Else}
+     ${IsHandlerForInstallDir} "FirefoxHTML" $R9
+     ${If} "$R9" == "true"
+       ${AddDisabledDDEHandlerValues} "FirefoxHTML" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                     "${AppRegName} HTML Document" ""
++                                     "${BrandProductName} HTML Document" ""
+     ${EndIf}
+   ${EndIf}
+ 
+@@ -829,17 +833,17 @@ FunctionEnd
+   ; being present, so the invocation here will only happen for installed
+   ; directories, not unpackaged directories.
+   ${AddDisabledDDEHandlerValues} "FirefoxPDF-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
+-                                 "${AppRegName} PDF Document" ""
++                                 "${BrandProductName} PDF Document" ""
+ 
+   ${IsHandlerForInstallDir} "FirefoxURL-$AppUserModelID" $R9
+   ${If} "$R9" == "true"
+     ${AddDisabledDDEHandlerValues} "FirefoxURL-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                   "${AppRegName} URL" "true"
++                                   "${BrandProductName} URL" "true"
+   ${Else}
+     ${IsHandlerForInstallDir} "FirefoxURL" $R9
+     ${If} "$R9" == "true"
+       ${AddDisabledDDEHandlerValues} "FirefoxURL" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                     "${AppRegName} URL" "true"
++                                     "${BrandProductName} URL" "true"
+     ${EndIf}
+   ${EndIf}
+ 
 diff --git a/browser/installer/windows/nsis/uninstaller.nsi b/browser/installer/windows/nsis/uninstaller.nsi
-index 3088b18b95..1285468017 100755
+index 3088b18b95..b6d65ff79c 100755
 --- a/browser/installer/windows/nsis/uninstaller.nsi
 +++ b/browser/installer/windows/nsis/uninstaller.nsi
-@@ -150,7 +150,9 @@ OutFile "helper.exe"
+@@ -46,7 +46,6 @@ ManifestDPIAware true
+ Var TmpVal
+ Var MaintCertKey
+ Var ShouldOpenSurvey
+-Var ShouldSendPing
+ Var InstalledVersion
+ Var InstalledBuildID
+ Var ShouldPromptForRefresh
+@@ -150,10 +149,12 @@ OutFile "helper.exe"
  !endif
  ShowUnInstDetails nevershow
  
@@ -1443,7 +1640,117 @@ index 3088b18b95..1285468017 100755
 +!define URLUninstallSurvey "https://github.com/Primnox/nimbus/issues/new?title=Why%20I%20uninstalled%20Nimbus&body=Nimbus%20${AppVersion}%2C%20Windows%20"
  
  ; Support for the profile refresh feature
- !define URLProfileRefreshHelp "https://support.mozilla.org/kb/refresh-firefox-reset-add-ons-and-settings"
+-!define URLProfileRefreshHelp "https://support.mozilla.org/kb/refresh-firefox-reset-add-ons-and-settings"
++!define URLProfileRefreshHelp "https://primnox.github.io/nimbus/#refresh"
+ 
+ ; Arguments to add to the command line when launching FileMainEXE for profile refresh
+ !define ArgsProfileRefresh "-reset-profile -migration -uninstaller-profile-refresh"
+@@ -327,80 +328,6 @@ Function un.OpenRefreshHelpURL
+   ExecShell "open" "${URLProfileRefreshHelp}"
+ FunctionEnd
+ 
+-Function un.SendUninstallPing
+-  ; Notably, we only check the non-private AUMID here. There's no good reason
+-  ; to send the uninstall ping twice.
+-  ${If} $AppUserModelID == ""
+-    Return
+-  ${EndIf}
+-
+-  Push $0   ; $0 = Find handle
+-  Push $1   ; $1 = Found ping file name
+-  Push $2   ; $2 = Directory containing the pings
+-  Push $3   ; $3 = Ping file name filespec
+-  Push $4   ; $4 = Offset of ID in file name
+-  Push $5   ; $5 = URL, POST result
+-  Push $6   ; $6 = Full path to the ping file
+-
+-  Call un.GetCommonDirectory
+-  Pop $2
+-
+-  ; The ping ID is in the file name, so that we can get it for the submission URL
+-  ; without having to parse the ping. Since we don't know the exact name, use FindFirst
+-  ; to locate the file.
+-  ; Format is uninstall_ping_$AppUserModelID_$PingUUID.json
+-
+-  ; File name base
+-  StrCpy $3 "uninstall_ping_$AppUserModelID_"
+-  ; Get length of the fixed prefix, this is the offset of ping ID in the file name
+-  StrLen $4 $3
+-  ; Finish building filespec
+-  StrCpy $3 "$2\$3*.json"
+-
+-  ClearErrors
+-  FindFirst $0 $1 $3
+-  ; Build the full path
+-  StrCpy $6 "$2\$1"
+-
+-  ${IfNot} ${Errors}
+-    ; Copy the ping ID, starting after $AppUserModelID_, ending 5 from the end to remove .json
+-    StrCpy $5 $1 -5 $4
+-
+-    ; Build the full submission URL from the ID
+-    ; https://docs.telemetry.mozilla.org/concepts/pipeline/http_edge_spec.html#special-handling-for-firefox-desktop-telemetry
+-    ; It's possible for the path components to disagree with the contents of the ping,
+-    ; but this should be rare, and shouldn't affect the collection.
+-    StrCpy $5 "${TELEMETRY_BASE_URL}/${TELEMETRY_UNINSTALL_PING_NAMESPACE}/$5/${TELEMETRY_UNINSTALL_PING_DOCTYPE}/${AppName}/$InstalledVersion/${UpdateChannel}/$InstalledBuildID?v=4"
+-
+-    HttpPostFile::Post $6 "Content-Type: application/json$\r$\n" $5
+-    ; Pop the result. This could indicate an error if it's something other than
+-    ; "success", but we don't have any recovery path here anyway.
+-    Pop $5
+-
+-    ${Do}
+-      Delete $6
+-
+-      ; Continue to delete any other pings from this install. Only the first found will be sent:
+-      ; there should only be one ping, if there are more than one then something has gone wrong,
+-      ; it seems preferable to not try to send them all.
+-      ClearErrors
+-      FindNext $0 $1
+-      ; Build the full path
+-      StrCpy $6 "$2\$1"
+-    ${LoopUntil} ${Errors}
+-
+-    FindClose $0
+-  ${Endif}
+-
+-  Pop $6
+-  Pop $5
+-  Pop $4
+-  Pop $3
+-  Pop $2
+-  Pop $1
+-  Pop $0
+-FunctionEnd
+-
+ ################################################################################
+ # Install Sections
+ ; Empty section required for the installer to compile as an uninstaller
+@@ -997,13 +924,7 @@ Function un.preConfirm
+ FunctionEnd
+ 
+ Function un.onUninstSuccess
+-  ; Send a ping at un.onGUIEnd, to avoid freezing the GUI.
+-  StrCpy $ShouldSendPing "1"
+-
+-  ${If} ${Silent}
+-    ; If this is a silent uninstall then un.onGUIEnd doesn't run, so do it now.
+-    Call un.SendUninstallPing
+-  ${EndIf}
++  ; Nimbus reports to nobody.
+ FunctionEnd
+ 
+ Function un.preFinish
+@@ -1145,9 +1066,4 @@ Function un.onGUIEnd
+     ; we'll manually invoke Edge using Edge's custom URI scheme.
+     ExecInExplorer::Exec "microsoft-edge:$R1"
+   ${EndIf}
+-
+-  ; Finally send the ping, there's no GUI to freeze in case it is slow.
+-  ${If} $ShouldSendPing == "1"
+-    Call un.SendUninstallPing
+-  ${EndIf}
+ FunctionEnd
 diff --git a/browser/locales/en-US/browser/aboutLogins.ftl b/browser/locales/en-US/browser/aboutLogins.ftl
 index b2e58faedb..80d3698535 100644
 --- a/browser/locales/en-US/browser/aboutLogins.ftl
@@ -1886,19 +2193,63 @@ index 4f1d43cbbf..fa4164559d 100644
 +  }
  }
 diff --git a/browser/modules/ContentCrashHandlers.sys.mjs b/browser/modules/ContentCrashHandlers.sys.mjs
-index 3e683e1a4c..3c1fb59577 100644
+index 3e683e1a4c..1c6fd62013 100644
 --- a/browser/modules/ContentCrashHandlers.sys.mjs
 +++ b/browser/modules/ContentCrashHandlers.sys.mjs
-@@ -688,7 +688,8 @@ export var TabCrashHandler = {
+@@ -79,6 +79,18 @@ class BrowserWeakMap extends WeakMap {
+   }
+ }
+ 
++/**
++ * Whether there is an address to send crash reports to. Nimbus has none, and
++ * asking for it then throws.
++ */
++function canSendReports() {
++  try {
++    return !!Services.appinfo.serverURL;
++  } catch {
++    return false;
++  }
++}
++
+ export var TabCrashHandler = {
+   _crashedTabCount: 0,
+   childMap: new Map(),
+@@ -385,6 +397,11 @@ export var TabCrashHandler = {
+    *        Minidump id of the crash.
+    */
+   async showSubFrameNotification(browser, childID, dumpID) {
++    // The bar only asks for a report.
++    if (!canSendReports()) {
++      return;
++    }
++
+     let gBrowser = browser.getTabBrowser();
+     let notificationBox = gBrowser.getNotificationBox(browser);
+ 
+@@ -688,7 +705,8 @@ export var TabCrashHandler = {
        this.unseenCrashedChildIDs.splice(index, 1);
      }
  
 -    let dumpID = this.getDumpID(browser);
 +    // Without an address to send them to, the page doesn't offer to send reports.
-+    let dumpID = Services.appinfo.serverURL && this.getDumpID(browser);
++    let dumpID = canSendReports() && this.getDumpID(browser);
      if (!dumpID) {
        return {
          hasReport: false,
+diff --git a/browser/modules/ProcessHangMonitor.sys.mjs b/browser/modules/ProcessHangMonitor.sys.mjs
+index 7f928eed19..6679a751c2 100644
+--- a/browser/modules/ProcessHangMonitor.sys.mjs
++++ b/browser/modules/ProcessHangMonitor.sys.mjs
+@@ -482,7 +482,7 @@ export var ProcessHangMonitor = {
+ 
+       buttons.unshift({
+         "l10n-id": "process-hang-addon-learn-more",
+-        link: "https://support.mozilla.org/kb/warning-unresponsive-script#w_other-causes",
++        link: "https://primnox.github.io/nimbus/#slow-add-ons",
+       });
+     } else {
+       let scriptBrowser = report.scriptBrowser;
 diff --git a/browser/moz.build b/browser/moz.build
 index 5bf9902f1e..4653ed1869 100644
 --- a/browser/moz.build
@@ -1931,18 +2282,21 @@ index 0901e04d1d..d5d617f9f4 100644
  # Include the DevTools client, not just the server (which is the default)
  imply_option("MOZ_DEVTOOLS", "all")
 diff --git a/browser/themes/addons/alpenglow/manifest.json b/browser/themes/addons/alpenglow/manifest.json
-index 8c6a8f8f05..d982f5ea5f 100644
+index 8c6a8f8f05..d0fcc47866 100644
 --- a/browser/themes/addons/alpenglow/manifest.json
 +++ b/browser/themes/addons/alpenglow/manifest.json
-@@ -7,7 +7,7 @@
+@@ -7,9 +7,9 @@
      }
    },
  
 -  "name": "Firefox Alpenglow",
 +  "name": "Alpenglow",
    "description": "Use a colorful appearance for buttons, menus, and windows.",
-   "author": "Mozilla",
+-  "author": "Mozilla",
++  "author": "Nimbus",
    "version": "1.5.3",
+   "icons": { "32": "icon.svg" },
+ 
 diff --git a/browser/themes/addons/dark/manifest.json b/browser/themes/addons/dark/manifest.json
 index 974229eeef..66a4b215d6 100644
 --- a/browser/themes/addons/dark/manifest.json
@@ -2140,6 +2494,19 @@ index 85e5c7df9e..cecbda83fe 100644
  # LOCALIZATION NOTE: %S is a comma-separated list of codecs (e.g. 'video/mp4, video/webm')
  MediaPlatformDecoderNotFound=The video on this page can’t be played. Your system may not have the required video codecs for: %S
  MediaUnsupportedLibavcodec=The video on this page can’t be played. Your system has an unsupported version of libavcodec
+diff --git a/gfx/thebes/PrintTargetSkPDF.cpp b/gfx/thebes/PrintTargetSkPDF.cpp
+index ddc3c4be30..88bfbe9f80 100644
+--- a/gfx/thebes/PrintTargetSkPDF.cpp
++++ b/gfx/thebes/PrintTargetSkPDF.cpp
+@@ -256,7 +256,7 @@ nsresult PrintTargetSkPDF::BeginPrinting(const nsAString& aTitle,
+   NS_ConvertUTF16toUTF8 title(aTitle);
+   SkPDF::Metadata metadata = GetDefaultMetadata();
+   metadata.fTitle = SkString(title.get(), title.Length());
+-  metadata.fCreator = "Firefox";
++  metadata.fCreator = "Nimbus";
+   SkPDF::DateTime now = {0};
+   SkPDFUtils::GetDateTime(&now);
+   metadata.fCreation = now;
 diff --git a/ipc/app/module.ver b/ipc/app/module.ver
 index 8abbd23f0e..ccb2c9b446 100644
 --- a/ipc/app/module.ver
@@ -6099,8 +6466,21 @@ index 5ee13f271e..296d9d624b 100644
        );
      }
      return Promise.all(removalPromises);
+diff --git a/toolkit/components/pdfjs/content/build/pdf.worker.editor.mjs b/toolkit/components/pdfjs/content/build/pdf.worker.editor.mjs
+index 72febd157c..64de4abdf1 100644
+--- a/toolkit/components/pdfjs/content/build/pdf.worker.editor.mjs
++++ b/toolkit/components/pdfjs/content/build/pdf.worker.editor.mjs
+@@ -2432,7 +2432,7 @@ class PDFEditor {
+     infoMap.delete("ModDate");
+     infoMap.set("CreationDate", _core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getModificationDate());
+     infoMap.set("Creator", "PDF.js");
+-    infoMap.set("Producer", "Firefox");
++    infoMap.set("Producer", "Nimbus");
+     if (this.author) {
+       infoMap.set("Author", this.author);
+     }
 diff --git a/toolkit/components/search/ConfigSearchEngine.sys.mjs b/toolkit/components/search/ConfigSearchEngine.sys.mjs
-index be18988049..9efb3aa146 100644
+index be18988049..418fdd419b 100644
 --- a/toolkit/components/search/ConfigSearchEngine.sys.mjs
 +++ b/toolkit/components/search/ConfigSearchEngine.sys.mjs
 @@ -847,6 +847,12 @@ export class ConfigSearchEngine extends SearchEngine {
@@ -6116,21 +6496,37 @@ index be18988049..9efb3aa146 100644
      for (const [type, urlData] of Object.entries(engineConfig.urls)) {
        if (urlData) {
          this.#setUrl(type, urlData, partnerCodeMap);
-@@ -885,6 +891,14 @@ export class ConfigSearchEngine extends SearchEngine {
+@@ -885,6 +891,17 @@ export class ConfigSearchEngine extends SearchEngine {
          .map(p => p.name);
  
        for (const param of urlData.params) {
-+        // Nor do they say Firefox some other way. Suggestions keep Google's
-+        // client=firefox: it asks for the format this code can read.
++        // Nor do they say Firefox some other way. Suggestions and trending
++        // searches keep Google's client=firefox: it asks for the format this
++        // code can read, and Google refuses trending searches without it.
 +        if (
 +          urlType != lazy.SearchUtils.URL_TYPE.SUGGEST_JSON &&
-+          /firefox|mozilla|^moz/i.test(param.value)
++          urlType != lazy.SearchUtils.URL_TYPE.TRENDING_JSON &&
++          (/firefox|mozilla|^moz|^ff(ab)?$/i.test(param.value) ||
++            /^ff-/i.test(param.name))
 +        ) {
 +          continue;
 +        }
          switch (true) {
            case param.value != undefined:
              if (!isEnterprise || !enterpriseParams.includes(param.name)) {
+diff --git a/toolkit/content/net-error-card.mjs b/toolkit/content/net-error-card.mjs
+index 06bd5c7be5..d2f543cc6c 100644
+--- a/toolkit/content/net-error-card.mjs
++++ b/toolkit/content/net-error-card.mjs
+@@ -741,7 +741,7 @@ export class NetErrorCard extends MozLitElement {
+         data-l10n-id="fp-cert-error-code"
+         data-l10n-name="error-code-link"
+         data-telemetry-id="error_code_link"
+-        data-l10n-args='{"error": "${this.errorConfig.errorCode}"}'
++        data-l10n-args='{"error": "${this.errorConfig.errorCode.replace("MOZILLA_PKIX", "PKIX")}"}'
+         @click=${this.toggleCertErrorDebugInfoShowing}
+         href="#certificateErrorDebugInformation"
+       ></a>
 diff --git a/toolkit/content/neterror/supportpages/connection-not-secure.html b/toolkit/content/neterror/supportpages/connection-not-secure.html
 index 4fbce332ed..52ab3c8a22 100644
 --- a/toolkit/content/neterror/supportpages/connection-not-secure.html
@@ -6573,6 +6969,19 @@ index 409e3b9159..85d5434b6b 100644
      }
  
      try {
+diff --git a/toolkit/modules/ResetProfile.sys.mjs b/toolkit/modules/ResetProfile.sys.mjs
+index 33a2060ffb..7b5d8e92e4 100644
+--- a/toolkit/modules/ResetProfile.sys.mjs
++++ b/toolkit/modules/ResetProfile.sys.mjs
+@@ -114,7 +114,7 @@ export var ResetProfile = {
+ 
+     if (params.learnMore) {
+       win.openTrustedLinkIn(
+-        "https://support.mozilla.org/kb/refresh-firefox-reset-add-ons-and-settings",
++        "https://primnox.github.io/nimbus/#refresh",
+         "tab"
+       );
+       return;
 diff --git a/toolkit/mozapps/extensions/default-theme/manifest.json b/toolkit/mozapps/extensions/default-theme/manifest.json
 index 7855445ac4..5f112aa220 100644
 --- a/toolkit/mozapps/extensions/default-theme/manifest.json

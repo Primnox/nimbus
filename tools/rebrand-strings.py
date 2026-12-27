@@ -79,6 +79,19 @@ CHANGES = [
     (f"{B}/backupSettings.ftl", "go to Settings > Sync\n", "go to Settings > Search and startup\n", 2),
     (f"{B}/backupSettings.ftl", "Click “Restore your data” and select this file\n", "Beside “Restore a backup”, click “Choose a file” and pick this one\n", 2),
     (f"{B}/backupSettings.ftl", "= Restart { -brand-short-name } when asked\n", "= Click “Restore and restart”\n", 2),
+    # Firefox's names for its own features. The ones Nimbus has carry its name;
+    # Mozilla's services keep a plain one, so nothing says Nimbus provides them.
+    (f"{T}/branding/brandings.ftl", "-monitor-brand-name = Firefox Monitor", "-monitor-brand-name = Monitor", 1),
+    (f"{T}/branding/brandings.ftl", "-mozilla-vpn-brand-name = Mozilla VPN", "-mozilla-vpn-brand-name = VPN", 1),
+    (f"{T}/branding/brandings.ftl", "-profiler-brand-name = Firefox Profiler", "-profiler-brand-name = Profiler", 1),
+    (f"{T}/branding/brandings.ftl", "-relay-brand-name = Firefox Relay", "-relay-brand-name = Relay", 1),
+    (f"{T}/branding/brandings.ftl", "-firefox-suggest-brand-name = Firefox Suggest", "-firefox-suggest-brand-name = Suggest", 1),
+    (f"{T}/branding/brandings.ftl", "-firefox-home-brand-name = Firefox Home", "-firefox-home-brand-name = Nimbus Home", 1),
+    (f"{T}/branding/brandings.ftl", "-firefoxview-brand-name = Firefox View", "-firefoxview-brand-name = Nimbus View", 1),
+    (f"{T}/branding/brandings.ftl", "-firefoxlabs-brand-name = Firefox Labs", "-firefoxlabs-brand-name = Nimbus Labs", 1),
+    (f"{B}/unifiedExtensions.ftl", ".label = Discover extensions", ".label = Find extensions", 1),
+    (f"{B}/unifiedExtensions.ftl", "onboarding2 = A few extensions go a long way", "onboarding2 = No extensions yet", 1),
+    (f"{B}/unifiedExtensions.ftl", "onboarding2 = We’ve got recommendations to help you improve focus, privacy, and more.", "onboarding2 = Extensions add features, like a password manager or a reading view.", 1),
     # Help pages Firefox carries for when there's no connection.
     (f"{N}/time-errors.html", "Firefox", "Nimbus", 2),
     (f"{N}/connection-not-secure.html", "description of the error, an option to report the error to Mozilla and a\n", "description of the error and a\n", 1),
@@ -91,6 +104,7 @@ CHANGES = [
     ("browser/themes/addons/dark/manifest.json", '"author": "Mozilla"', '"author": "Nimbus"', 1),
     ("browser/themes/addons/light/manifest.json", '"author": "Mozilla"', '"author": "Nimbus"', 1),
     ("browser/themes/addons/alpenglow/manifest.json", '"name": "Firefox Alpenglow"', '"name": "Alpenglow"', 1),
+    ("browser/themes/addons/alpenglow/manifest.json", '"author": "Mozilla"', '"author": "Nimbus"', 1),
     # More of the developer tools, and what add-ons are told they can't do.
     (f"{D}/aboutdebugging.ftl", "This version of Firefox cannot debug", "This version of { -brand-shorter-name } cannot debug", 1),
     (f"{D}/aboutdebugging.ftl", "Please update Firefox. <a>", "Please update { -brand-shorter-name }. <a>", 1),

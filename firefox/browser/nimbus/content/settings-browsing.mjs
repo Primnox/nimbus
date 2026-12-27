@@ -494,6 +494,8 @@ function fontOptions() {
     fonts = enumerator.EnumerateFonts(group, "");
     fallback = enumerator.getDefaultFont(group, "");
   }
+  // The emoji font that comes with the browser isn't one to read in.
+  fonts = fonts.filter((f) => !/^Twemoji/.test(f));
   return [{ value: "", label: fallback ? `${fallback} (default)` : "Default", prefs: { [pref]: "" } }, ...fonts.map((f) => ({ value: f, label: f, prefs: { [pref]: f } }))];
 }
 

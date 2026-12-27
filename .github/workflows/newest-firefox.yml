@@ -204,6 +204,8 @@ jobs:
           esac
           branch="firefox-$FIREFOX-$GITHUB_RUN_NUMBER"
           git switch -c "$branch"
+          # Pictures the new Firefox no longer has go too.
+          git ls-files firefox | while read -r f; do [ -e "made/source/$f" ] || git rm -q "$f"; done
           cp -r made/source/. .
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

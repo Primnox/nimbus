@@ -110,14 +110,14 @@ const rowWith = (pattern) => `const doc = gBrowser.selectedBrowser.contentDocume
     check('the log says the size and SHA-256 matched', logged[0] === 'downloaded' && logged[1] === 'ok' && /size and SHA-256 match/.test(logged[2]), logged.join(' | '));
 
     // What runs after Nimbus closes.
-    const s = await call(`return [NimbusUpdates.installScript('C:\\\\Temp\\\\setup.exe'), Services.dirsvc.get('ProfD', Ci.nsIFile).path, Services.dirsvc.get('XREExeF', Ci.nsIFile).parent.path, NimbusUpdates.logPath()];`);
-    const [script, profile, dir, logPath] = s;
+    const s = await call(`return [NimbusUpdates.installScript('C:\\\\Temp\\\\setup.exe'), Services.dirsvc.get('ProfD', Ci.nsIFile).path, Services.dirsvc.get('XREExeF', Ci.nsIFile).parent.path, NimbusUpdates.logPath(), Services.dirsvc.get('XREExeF', Ci.nsIFile).path];`);
+    const [script, profile, dir, logPath, exe] = s;
     const steps = script.split('; ');
     check('it waits for every Nimbus process, not only the window', script.includes('while ((Get-Process') && script.includes(dir.replace(/'/g, "''")), steps.find((x) => x.startsWith('while')));
     check('it gives up on a Nimbus that will not close, instead of waiting for ever', script.includes('.WaitForExit(120000)') && !script.includes('Wait-Process') && /if \(\$main -and -not \$main\.WaitForExit\(120000\)\) \{ Say 'timeout' .* 'problem'; exit \}/.test(script), steps.find((x) => x.startsWith('if ($main')));
     check("it clears Windows' internet mark on the checked download", script.includes("Unblock-File -LiteralPath 'C:\\Temp\\setup.exe'"));
     check('it installs into this copy\'s own folder', script.includes(`-ArgumentList '/S', '/D=${dir}'`), steps.find((x) => x.startsWith('try')));
-    check('it reopens Nimbus on this profile with fresh code, even if Windows says no', steps.at(-1) === `Start-Process -FilePath '${path.join(dir, 'firefox.exe').replace(/'/g, "''")}' -ArgumentList '-profile', '"${profile}"', '-purgecaches'` && /try \{ \$p = Start-Process .*-Verb RunAs -Wait -PassThru -ErrorAction Stop;.*\} catch \{ Say 'install-failed'/.test(script), steps.at(-1));
+    check('it reopens Nimbus on this profile with fresh code, even if Windows says no', steps.at(-1) === `Start-Process -FilePath '${exe.replace(/'/g, "''")}' -ArgumentList '-profile', '"${profile}"', '-purgecaches'` && /try \{ \$p = Start-Process .*-Verb RunAs -Wait -PassThru -ErrorAction Stop;.*\} catch \{ Say 'install-failed'/.test(script), steps.at(-1));
     check('it logs every step, the installer\'s exit code included', script.includes(logPath.replace(/'/g, "''")) && ['waiting', 'timeout', 'busy', 'installing', 'installed', 'install-failed', 'reopening'].every((k) => script.includes(`Say '${k}'`)) && script.includes('$p.ExitCode'));
     const parsed = execFileSync('powershell.exe', ['-NoProfile', '-Command', '$e = $null; [void][System.Management.Automation.Language.Parser]::ParseInput(($input | Out-String), [ref]$null, [ref]$e); $e.Count'], { input: script }).toString().trim();
     check('the script is valid PowerShell', parsed === '0', parsed);
@@ -212,6 +212,7 @@ const rowWith = (pattern) => `const doc = gBrowser.selectedBrowser.contentDocume
     check('no exceptions (after a good update)', false, e.stack);
   } finally {
     console.log(results.join('\n'));
+    process.exitCode = results.every((r) => r.startsWith('PASS')) ? 0 : 1;
     await m.quit();
     server.close();
   }

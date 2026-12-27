@@ -147,9 +147,59 @@ pref("browser.contentblocking.report.show_mobile_app", false);
 pref("browser.uitour.enabled", false);
 pref("toolkit.telemetry.server_owner", "Nimbus");
 
+// Crash reports would go to Mozilla. Nimbus sends none (the crash window and the
+// crashed tab page don't offer to), and without this address about:crashes
+// doesn't either.
+pref("breakpad.reportURL", "");
+
 // Which country the PC is in, for things like which search engines to offer.
 // Firefox asks a Mozilla server; Nimbus reads it from Windows (Region.sys.mjs).
 pref("browser.region.network.url", "");
+
+// Is there a Wi-Fi login page in the way? This asks the page Windows itself asks
+// on every network, not a Mozilla one; the second, only when the first says yes.
+pref("captivedetect.canonicalURL", "http://www.msftconnecttest.com/connecttest.txt");
+pref("captivedetect.canonicalContent", "Microsoft Connect Test");
+pref("captivedetect.httpsCheck.url", "https://www.gstatic.com/generate_204");
+pref("network.connectivity-service.IPv4.url", "http://www.msftconnecttest.com/connecttest.txt");
+pref("network.connectivity-service.IPv6.url", "http://ipv6.msftconnecttest.com/connecttest.txt");
+
+// Reporting a scam site, or a wrong warning, goes to Google, where Mozilla's
+// address sends it on to.
+pref("browser.safebrowsing.reportPhishURL", "https://safebrowsing.google.com/safebrowsing/report_phish/?url=");
+pref("browser.safebrowsing.provider.google.reportPhishMistakeURL", "https://safebrowsing.google.com/safebrowsing/report_error/?url=");
+pref("browser.safebrowsing.provider.google.reportMalwareMistakeURL", "https://safebrowsing.google.com/safebrowsing/report_error/?url=");
+pref("browser.safebrowsing.provider.google4.reportPhishMistakeURL", "https://safebrowsing.google.com/safebrowsing/report_error/?url=");
+pref("browser.safebrowsing.provider.google4.reportMalwareMistakeURL", "https://safebrowsing.google.com/safebrowsing/report_error/?url=");
+pref("browser.safebrowsing.provider.google5.reportPhishMistakeURL", "https://safebrowsing.google.com/safebrowsing/report_error/?url=");
+pref("browser.safebrowsing.provider.google5.reportMalwareMistakeURL", "https://safebrowsing.google.com/safebrowsing/report_error/?url=");
+
+// About a leak a saved password was in: the page of the site that keeps the
+// list, not Mozilla Monitor.
+pref("signon.management.page.breachAlertUrl", "https://haveibeenpwned.com/Breach/");
+
+// No add-ons pushed by Mozilla, no messages or tips from it, no shortcuts it
+// picks for the address bar, and no Mozilla weather.
+pref("extensions.systemAddon.update.enabled", false);
+pref("browser.newtabpage.activity-stream.asrouter.providers.cfr", "{\"id\":\"cfr\",\"enabled\":false}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.message-groups", "{\"id\":\"message-groups\",\"enabled\":false}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.messaging-experiments", "{\"id\":\"messaging-experiments\",\"enabled\":false}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.onboarding", "{\"id\":\"onboarding\",\"enabled\":false}");
+pref("browser.topsites.useRemoteSetting", false);
+pref("browser.topsites.contile.enabled", false);
+pref("browser.contentblocking.report.vpn.enabled", false);
+pref("browser.contentblocking.report.hide_vpn_banner", true);
+pref("browser.newtabpage.activity-stream.default.sites", "");
+pref("browser.newtabpage.activity-stream.widgets.weather.enabled", false);
+// A Windows notification with Mozilla's help page, when Windows asks to pick a
+// default browser by hand.
+pref("browser.shell.setDefaultGuidanceNotifications", false);
+// Finds antivirus programs that look into secure pages by asking Mozilla;
+// Nimbus trusts the certificates they add to Windows anyway.
+pref("security.certerrors.mitm.priming.enabled", false);
+// Searching history by meaning downloads an AI model from Mozilla and keeps it
+// in memory. Off, history is searched by words.
+pref("places.semanticHistory.featureGate", false);
 
 // The download link in a backup file (NimbusBackup).
 pref("browser.backup.template.fallback-download.default", "https://primnox.github.io/nimbus/");
@@ -161,7 +211,7 @@ pref("browser.backup.template.fallback-download.esr", "https://primnox.github.io
 
 // Nothing is reported to Mozilla: no usage or health data, telemetry pings,
 // studies or experiments, and no recommendations built from them. Crash
-// reports stay on this computer unless you choose to send one.
+// reports stay on this computer.
 pref("datareporting.healthreport.uploadEnabled", false);
 pref("datareporting.policy.dataSubmissionEnabled", false);
 pref("datareporting.usage.uploadEnabled", false);

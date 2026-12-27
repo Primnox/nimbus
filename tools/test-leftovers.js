@@ -127,12 +127,23 @@ async function preferences(m) {
     const { SearchService } = ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs');
     await SearchService.init();
     const out = {};
-    for (const e of await SearchService.getVisibleEngines()) out[e.name] = [e.getSubmission('two words').uri.spec, e.getSubmission('two words', 'application/x-suggestions+json')?.uri.spec || ''];
+    for (const e of await SearchService.getVisibleEngines()) out[e.name] = [e.getSubmission('two words').uri.spec, e.getSubmission('two words', 'application/x-suggestions+json')?.uri.spec || '', e.getSubmission('', 'application/x-trending+json')?.uri.spec || ''];
     return out;`);
   const coded = Object.entries(searches).filter(([, [url]]) => /firefox|mozilla|=moz|=ffab/i.test(new URL(url).search));
   check("no search carries Mozilla's partner codes", Object.keys(searches).length > 3 && coded.length === 0, JSON.stringify(coded));
   check('and each still asks for what you typed', Object.values(searches).every(([url]) => /two(\+|%20)words/.test(url)), Object.values(searches).map(([u]) => u).join(' '));
-  check('suggestions from Google still come in the format the address bar reads', /client=firefox/.test(searches.Google?.[1] || ''), searches.Google?.[1]);
+  check('suggestions and trending searches from Google still come in the format the address bar reads', /client=firefox/.test(searches.Google?.[1] || '') && /client=firefox/.test(searches.Google?.[2] || ''), searches.Google?.slice(1).join(' '));
+
+  // Nobody to send crash reports to, so nothing offers to.
+  const crash = await call(m, `
+    const { TabCrashHandler } = ChromeUtils.importESModule('resource:///modules/ContentCrashHandlers.sys.mjs');
+    let address = '';
+    try { address = Services.appinfo.QueryInterface(Ci.nsICrashReporter).serverURL?.spec || ''; } catch {}
+    const box = gBrowser.getNotificationBox();
+    const bars = box.allNotifications.length;
+    await TabCrashHandler.showSubFrameNotification(gBrowser.selectedBrowser, 1, 'x');
+    return { address, page: TabCrashHandler.onAboutTabCrashedLoad ? TabCrashHandler.onAboutTabCrashedLoad(gBrowser.selectedBrowser).hasReport : null, bars: box.allNotifications.length - bars, list: Services.prefs.getCharPref('breakpad.reportURL') };`);
+  check('nothing offers to send a crash report', crash.address === '' && crash.page === false && crash.bars === 0 && crash.list === '', JSON.stringify(crash));
 
   // The country comes from the PC's own settings; Firefox asks a Mozilla server.
   const country = await call(m, `
@@ -147,6 +158,34 @@ async function preferences(m) {
   const place = /-([A-Z]{2})$/.exec(country.set)?.[1] || '';
   // Firefox takes "US" only from a PC in a US time zone.
   check('the country comes from the PC, not from a Mozilla server', country.url === '' && country.asked.length === 0 && country.found === (place === 'US' && !country.zoneUS ? '' : place), JSON.stringify(country));
+
+  // Every address in the settings. Any of Mozilla's that isn't listed here is new.
+  const addresses = await call(m, `
+    const all = Services.prefs.getDefaultBranch('');
+    return all.getChildList('').filter((p) => all.getPrefType(p) === all.PREF_STRING).map((p) => { try { return [p, all.getStringPref(p)]; } catch { return [p, '']; } })
+      .filter(([, v]) => /(https?|wss?|chrome|about|moz-\\w+):/.test(v) && /mozilla\\.(org|com|net)|firefox\\.com|mozgcp|firefox-portal|mozilla[-.a-z]*fastly/i.test(v));`);
+  const KNOWN = [
+    // The add-on store, its updates and its list of harmful add-ons.
+    /^extensions\.(getAddons|update|blocklist|abuseReport|addonAbuseReport)\./, /^browser\.(dictionaries\.download|search\.searchEngines)U?\.?(url|URL)$/, /^webextensions\.storage\.sync\.serverURL$/,
+    // Lists of trackers and bad certificates, notifications from sites, video modules, and tools for web developers.
+    /^services\.settings\./, /^browser\.safebrowsing\.provider\.mozilla\./, /^dom\.push\.serverURL$/, /^media\.gmp-manager\.url$/, /^devtools\./,
+    // Features Nimbus has off: accounts and Sync, Monitor, Relay, VPN, the start page, suggestions, AI, tours, system add-ons, reports.
+    /^identity\./, /^browser\.contentblocking\.report\./, /^signon\.firefoxRelay\./, /^browser\.ipProtection\./, /^browser\.newtabpage\./, /^browser\.topsites\.contile\./, /^browser\.urlbar\.merino\./,
+    /^browser\.(ml|smartwindow|widgets|uitour)\./, /^extensions\.systemAddon\.update\.url$/, /^security\.certerrors\.mitm\.priming\.endpoint$/, /^(dap|toolkit\.shopping|toolkit\.telemetry\.dap)\./,
+  ];
+  const strangers = addresses.filter(([p]) => !KNOWN.some((k) => k.test(p)));
+  check('no other setting has an address of Mozilla in it', Array.isArray(addresses) && addresses.length > 20 && strangers.length === 0, JSON.stringify(Array.isArray(addresses) ? strangers : addresses));
+  const off = await call(m, `const on = (p) => Services.prefs.getBoolPref(p, false); return ['identity.fxaccounts.enabled', 'browser.contentblocking.report.monitor.enabled', 'browser.contentblocking.report.vpn.enabled', 'browser.newtabpage.activity-stream.showSponsoredTopSites',
+    'browser.newtabpage.activity-stream.widgets.weather.enabled', 'browser.urlbar.quicksuggest.enabled', 'browser.uitour.enabled', 'extensions.systemAddon.update.enabled', 'security.certerrors.mitm.priming.enabled', 'places.semanticHistory.featureGate',
+    'browser.smartwindow.enabled', 'extensions.widgets.generated.enabled', 'browser.topsites.useRemoteSetting', 'browser.shell.setDefaultGuidanceNotifications'].filter(on);`);
+  check('and those features are off', Array.isArray(off) && off.length === 0, JSON.stringify(off));
+  const quick = await call(m, `
+    const { QuickActionsLoaderDefault } = ChromeUtils.importESModule('moz-src:///browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs');
+    const { ActionsProviderQuickActions } = ChromeUtils.importESModule('moz-src:///browser/components/urlbar/ActionsProviderQuickActions.sys.mjs');
+    await QuickActionsLoaderDefault.load();
+    const text = await (await fetch('moz-src:///browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs')).text();
+    return { view: !!ActionsProviderQuickActions.getAction?.('firefoxview'), help: !!ActionsProviderQuickActions.getAction?.('help'), sends: /mozilla\\.org\\/(products|kb)/.test(text) };`);
+  check('typing "help" in the address bar opens Nimbus\'s site', quick.sends === false && quick.view === false && quick.help === true, JSON.stringify(quick));
 
   // The sidebar's tip about pinning tabs had one too.
   const tip = await call(m, `

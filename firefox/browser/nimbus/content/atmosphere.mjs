@@ -74,10 +74,9 @@ export class Atmosphere {
           doc.defaultView.requestAnimationFrame(() => {
             layer.classList.remove("entering");
             setTimeout(() => {
-              for (const old of [...this.scenes.children]) {
-                if (old !== layer) {
-                  old.remove();
-                }
+              // Only the ones under it: a newer one may have come meanwhile.
+              while (layer.previousElementSibling) {
+                layer.previousElementSibling.remove();
               }
               // Gone from the page, the kept painting mustn't stay decoded.
               if (this.placeholderLayer && !this.placeholderLayer.isConnected) {
