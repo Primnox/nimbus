@@ -207,6 +207,7 @@ var gNimbus = {
     this.sidebarPages();
 
     this.unsubscribe = NimbusMedia.subscribe((st) => this.onMedia(st));
+    this.followBattery();
 
     this.prefObserver = {
       observe: (subject, topic, pref) => {
@@ -214,6 +215,7 @@ var gNimbus = {
           this.applyLayout();
           return;
         }
+        this.followBattery();
         this.applyScene();
         if (this.lastMedia) {
           this.onMedia(this.lastMedia);
@@ -403,10 +405,50 @@ var gNimbus = {
     if (this.prefObserver) {
       Services.prefs.removeObserver("nimbus.", this.prefObserver);
     }
+    this.followBattery(false);
   },
 
+  // Whether Nimbus may move: your own setting, and never while saving the
+  // battery.
   motion() {
-    return Services.prefs.getBoolPref("nimbus.motion", true);
+    return Services.prefs.getBoolPref("nimbus.motion", true) && !this.saving();
+  },
+
+  // While a laptop runs on its battery, Nimbus holds still and unused tabs go
+  // to sleep sooner (see NimbusTabCleanup). A PC without a battery always counts
+  // as charging, so nothing changes there.
+  saving() {
+    return this.battery?.charging === false;
+  },
+
+  // Tests put a battery of their own here.
+  askBattery: () => navigator.getBattery(),
+
+  // With the setting off, nobody asks about the battery or listens to it.
+  async followBattery(on = Services.prefs.getBoolPref("nimbus.battery.saver", true)) {
+    if (on === !!this.following) {
+      return;
+    }
+    this.following = on;
+    this.onPower ||= () => this.applyScene();
+    this.battery?.removeEventListener("chargingchange", this.onPower);
+    this.battery = null;
+    if (!on) {
+      return;
+    }
+    try {
+      const battery = await this.askBattery();
+      if (!this.following) {
+        return;
+      }
+      this.battery = battery;
+      battery.addEventListener("chargingchange", this.onPower);
+      if (this.saving()) {
+        this.applyScene();
+      }
+    } catch (e) {
+      console.warn("Nimbus: can't tell whether this PC is on battery", e);
+    }
   },
 
   sceneId() {

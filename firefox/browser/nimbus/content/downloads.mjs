@@ -57,7 +57,7 @@ function applyTone() {
   root.dataset.feel = scene.feel || "calm";
   root.dataset.shape = scene.shape || "default";
   root.dataset.type = scene.type || "default";
-  root.toggleAttribute("data-still", !prefs.getBoolPref("nimbus.motion", true));
+  root.toggleAttribute("data-still", !(win ? win.motion() : prefs.getBoolPref("nimbus.motion", true)));
   const accent = (wall && wall.accent) || scene.accent;
   root.style.setProperty("--accent", accent);
   root.style.setProperty("--on-accent", inkOn(accent));
@@ -889,6 +889,8 @@ d.addEventListener("visibilitychange", syncIndicator);
 const toneObserver = { observe: applyTone };
 const whereObserver = { observe: drawWhere };
 Services.prefs.addObserver("nimbus.", toneObserver);
+// Also when the laptop goes on battery, and Nimbus holds still.
+Services.obs.addObserver(toneObserver, "nimbus-scene-changed");
 Services.prefs.addObserver("browser.download.", whereObserver);
 
 applyTone();
@@ -905,6 +907,7 @@ window.addEventListener(
     data.removeView(page);
     CS.getIndicatorData(window).attentionSuppressed &= ~suppress;
     Services.prefs.removeObserver("nimbus.", toneObserver);
+    Services.obs.removeObserver(toneObserver, "nimbus-scene-changed");
     Services.prefs.removeObserver("browser.download.", whereObserver);
   },
   { once: true }

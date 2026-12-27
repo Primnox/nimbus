@@ -43,7 +43,7 @@ function applyTone() {
   el.dataset.feel = scene.feel || "calm";
   el.dataset.shape = scene.shape || "default";
   el.dataset.type = scene.type || "default";
-  el.toggleAttribute("data-still", !Services.prefs.getBoolPref("nimbus.motion", true));
+  el.toggleAttribute("data-still", !(chromeWin.gNimbus ? chromeWin.gNimbus.motion() : Services.prefs.getBoolPref("nimbus.motion", true)));
   const accent = (wall && wall.accent) || scene.accent;
   el.style.setProperty("--accent", accent);
   el.style.setProperty("--on-accent", inkOn(accent));

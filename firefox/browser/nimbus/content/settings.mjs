@@ -46,7 +46,7 @@ function applyTone() {
   root.dataset.feel = scene.feel || "calm";
   root.dataset.shape = scene.shape || "default";
   root.dataset.type = scene.type || "default";
-  root.toggleAttribute("data-still", !prefs.bool("nimbus.motion", true));
+  root.toggleAttribute("data-still", !(win ? win.motion() : prefs.bool("nimbus.motion", true)));
   const accent = (wall && wall.accent) || scene.accent;
   root.style.setProperty("--accent", accent);
   root.style.setProperty("--on-accent", inkOn(accent));
@@ -738,7 +738,13 @@ async function buildPane(id) {
           layoutCards(),
           prefToggle("Show the clock on new tabs", null, "nimbus.newtab.clock", false),
           prefs.bool("nimbus.newtab.clock", false) ? clockCards(toneScene || applyTone()) : null,
-          prefToggle("Let the painting breathe", "A very slow drift. Turn it off to keep everything still.", "nimbus.motion", true),
+          ui.switchRow({
+            id: "nimbus.motion",
+            label: "Let the painting breathe",
+            hint: () => (chromeWin.gNimbus?.saving() ? "Resting while this PC runs on battery. You can change that in Tabs, under Memory and speed." : "A very slow drift. Turn it off to keep everything still."),
+            pref: "nimbus.motion",
+            default: true,
+          }),
           ui.segmentRow({
             id: "appearance.websites",
             label: "Websites look",
@@ -885,12 +891,23 @@ const observer = {
 for (const pref of ["nimbus.scene", "nimbus.layout", "nimbus.wallpaper.", "nimbus.workspaces", "nimbus.newtab.clock"]) {
   Services.prefs.addObserver(pref, observer);
 }
+// The window also says when it starts or stops holding still.
+const stillWatch = {
+  observe(subject) {
+    if (subject === chromeWin) {
+      applyTone();
+      ui.recheck();
+    }
+  },
+};
+Services.obs.addObserver(stillWatch, "nimbus-scene-changed");
 window.addEventListener("unload", () => {
   for (const unsubscribe of [appsUnsubscribe, updatesUnsubscribe, updatesLogUnsubscribe, tweaksUnsubscribe]) {
     if (unsubscribe) {
       unsubscribe();
     }
   }
+  Services.obs.removeObserver(stillWatch, "nimbus-scene-changed");
   ui.stopWatching();
   for (const pref of ["nimbus.scene", "nimbus.layout", "nimbus.wallpaper.", "nimbus.workspaces", "nimbus.newtab.clock"]) {
     Services.prefs.removeObserver(pref, observer);

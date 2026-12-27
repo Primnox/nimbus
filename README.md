@@ -10,6 +10,7 @@ glass sidebar, over a watercolor painting that changes with the theme.
 - Split view, tab groups and built-in ad blocking
 - One player for whatever is playing, in a tab or in another app
 - Tabs you haven't used for an hour go to sleep and give their memory back
+- A memory limit, if you set one, and less motion while a laptop runs on battery
 - Tabs of the same site share memory, and Settings shows what each site and tab
   uses
 - A warning before scam and virus sites open, from free lists checked on your PC
@@ -115,6 +116,7 @@ node tools/test-youtube-adblock.js
 node tools/test-sleep.js
 node tools/test-idle.js
 node tools/test-tidy.js
+node tools/test-saving.js
 node tools/test-crash.js
 node tools/test-safety.js
 node tools/test-backup.js

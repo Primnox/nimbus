@@ -72,6 +72,12 @@ pref("nimbus.tabs.sleepMinutes", 60);
 // While another program is in front, free the caches and leftovers Nimbus and
 // its pages hold. No tab closes or reloads. Settings, Tabs has the switch.
 pref("nimbus.memory.tidyWhenAway", true);
+// How much memory Nimbus may use, in MB, before it frees some and puts the
+// longest-unused tabs to sleep; 0 is no limit, and then nothing is measured.
+pref("nimbus.memory.limitMB", 0);
+// On battery, Nimbus's own motion stops and unused tabs sleep sooner. Settings,
+// Tabs has both.
+pref("nimbus.battery.saver", true);
 // When Windows itself runs short of memory, Firefox puts tabs to sleep only once
 // 200 MB are left, when everything is already slow. Start at 1 GB.
 pref("browser.low_commit_space_threshold_mb", 1024);

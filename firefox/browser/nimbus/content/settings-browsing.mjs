@@ -12,6 +12,7 @@ import { h, text, button, card, lead, switchRow, choiceRow, actionRow, dialogBut
 // Not a plain import: this page only takes those from chrome: addresses.
 const { webContentLocales } = ChromeUtils.importESModule("moz-src:///intl/locale/webContentLocales.mjs");
 const { NimbusSites, SHARE_PREF, putToSleep, sizeText } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusSites.sys.mjs");
+const { NimbusTabCleanup } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusTabCleanup.sys.mjs");
 
 const d = document;
 const DIALOGS = "chrome://browser/content/preferences/dialogs/";
@@ -133,7 +134,36 @@ function containersCard() {
   );
 }
 
+// How much memory Nimbus may use, with what it uses now underneath. Only
+// limits this PC has the memory for are offered.
+const LIMIT_PREF = "nimbus.memory.limitMB";
+const LIMITS_GB = [1, 2, 3, 4, 6, 8, 12, 16];
+
+function limitRow() {
+  const has = Services.sysinfo.getProperty("memsize") / 1024 ** 3;
+  const limit = () => Services.prefs.getIntPref(LIMIT_PREF, 0);
+  const row = choiceRow({
+    id: "perf.limit",
+    label: "Memory limit",
+    hint: "Checked once a minute. Over the limit, Nimbus frees memory it only keeps to be quick, then puts the tabs you haven't used for longest to sleep. The tabs that always stay awake still do, so it can go over.",
+    options: [0, ...LIMITS_GB.filter((gb) => gb < has)].map((gb) => ({ value: gb * 1024, label: gb ? `${gb} GB` : "Off", prefs: { [LIMIT_PREF]: gb * 1024 } })),
+    otherLabel: sizeText(limit() * 1024 ** 2),
+    after: () => show(),
+  });
+  const now = h(d, "span", { class: "row-hint memory-now" });
+  row.querySelector(".row-text").append(now);
+  let used = 0;
+  const show = (total = used) => {
+    used = total;
+    const over = limit() > 0 && used > limit() * 1024 ** 2;
+    const why = NimbusTabCleanup.cannotGoLower() ? " That's over the limit, but the tabs left are in use or have to stay awake. It tries again every few minutes." : " That's over the limit.";
+    now.textContent = used ? `Nimbus is using ${sizeText(used)} now.${over ? why : ""}` : "";
+  };
+  return { row, show };
+}
+
 export function tabsCards({ cleanupRow, prefRow }) {
+  const limit = limitRow();
   return [
     card(
       "Tabs",
@@ -173,11 +203,18 @@ export function tabsCards({ cleanupRow, prefRow }) {
           [720, "12 hours"],
         ].map(([value, label]) => ({ value, label, prefs: { "nimbus.tabs.sleepMinutes": value } })),
       }),
+      limit.row,
       switchRow({
         id: "perf.tidy",
         label: "Give memory back while you're in another app",
         hint: "After two minutes, Nimbus frees memory it only keeps to be quick. Your tabs stay open and nothing reloads. It waits while something is playing or you're on a call.",
         pref: "nimbus.memory.tidyWhenAway",
+      }),
+      switchRow({
+        id: "perf.battery",
+        label: "Save the battery",
+        hint: "While this PC runs on battery, the painting and Nimbus's other motion hold still, and unused tabs go to sleep after a quarter of the time you chose above. Websites aren't slowed down. Plugged in, nothing changes.",
+        pref: "nimbus.battery.saver",
       }),
       prefRow("Put tabs to sleep when memory runs low", "Sleeping tabs reload when you return to them.", "browser.tabs.unloadOnLowMemory", true),
       // Firefox runs each site's tabs in up to 4 processes of their own, each
@@ -202,7 +239,7 @@ export function tabsCards({ cleanupRow, prefRow }) {
         watch: ["browser.preferences.defaultPerformanceSettings.enabled"],
       })
     ),
-    sitesCard(),
+    sitesCard(limit.show),
   ];
 }
 
@@ -215,11 +252,11 @@ function plural(n, one, many = `${one}s`) {
 // All the memory Nimbus uses, then each open site and each of its tabs with
 // theirs, redrawn every few seconds while Settings is in view. Background tabs
 // can be put to sleep from here, one, a site's or all; they load again when
-// selected.
+// selected. `onTotal` hears the total too, for the row with the memory limit.
 const MOST_SITES = 12;
 const MOST_TABS = 10;
 
-function sitesCard() {
+function sitesCard(onTotal) {
   const list = h(d, "div", { class: "site-list memory-sites" });
   const total = h(d, "span", { class: "row-label memory-total" });
   const split = h(d, "span", { class: "row-hint" });
@@ -241,6 +278,7 @@ function sitesCard() {
       const usage = await NimbusSites.usage();
       const sites = usage.sites.slice(0, MOST_SITES);
       total.textContent = `Nimbus is using ${sizeText(usage.total)}`;
+      onTotal(usage.total);
       split.textContent = usage.tabs ? `${sizeText(usage.tabs)} for your tabs, ${sizeText(usage.total - usage.tabs)} for the browser itself.` : "";
       const sleepable = usage.sites.reduce((n, s) => n + s.sleepable, 0);
       all.disabled = !sleepable;

@@ -13,6 +13,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
+  webrtcUI: "resource:///modules/webrtcUI.sys.mjs",
 });
 ChromeUtils.defineLazyGetter(lazy, "idle", () => Cc["@mozilla.org/widget/useridleservice;1"].getService(Ci.nsIUserIdleService));
 
@@ -48,6 +49,21 @@ export function canSleep(tab) {
     !tab.pictureinpicture &&
     !tab.linkedBrowser.hasBeforeUnload
   );
+}
+
+// Whether something is playing or a call is on. A cleanup holds each process
+// up for a moment, which could make those stutter.
+export function inUse(tab) {
+  const browser = tab.linkedBrowser;
+  if (tab.soundPlaying || tab.pictureinpicture) {
+    return true;
+  }
+  try {
+    const bc = tab.linkedPanel && browser.browsingContext;
+    return !!bc && !!(bc.mediaController?.isPlaying || lazy.webrtcUI.browserHasStreams(browser) || bc.currentWindowGlobal?.hasActivePeerConnections());
+  } catch {
+    return false;
+  }
 }
 
 // Divides the processes' memory between the tabs and groups the tabs by site.
@@ -157,6 +173,14 @@ async function describe(tab) {
   return { tab, title: tab.label, site: siteOf(browser && browser.currentURI), asleep, sleepable: canSleep(tab), pid, own };
 }
 
+const sum = (info) => info.memory + info.children.reduce((n, c) => n + c.memory, 0);
+
+// All the memory Nimbus uses. This only asks the system, without weighing any
+// page, so it takes a few milliseconds.
+export async function totalMemory() {
+  return sum(await ChromeUtils.requestProcInfo());
+}
+
 let registered = false;
 
 async function measure(tabs) {
@@ -171,28 +195,30 @@ async function measure(tabs) {
   }
   const described = await Promise.all(tabs.map(describe));
   const info = await ChromeUtils.requestProcInfo();
-  return { info, sites: group(described, info.children.map((c) => ({ pid: c.pid, memory: c.memory }))) };
+  return { total: sum(info), sites: group(described, info.children.map((c) => ({ pid: c.pid, memory: c.memory }))) };
 }
 
 // Left alone, a process that still has other tabs clears out a page that's gone
 // ten seconds or more later, and then only bit by bit. This has it done at once.
 // Tabs that go to sleep together share one round, and the wait lets their pages
 // finish closing first. It holds the process up for a moment, so one with
-// something playing, or with the page you're using right now, is left to do it
-// in its own time.
+// something playing or a call, or with the page you're using right now, is left
+// to do it in its own time.
 const leftBehind = new Set();
 
 const pidsOf = (tab) => (tab.linkedPanel && tab.linkedBrowser?.browsingContext?.getAllBrowsingContextsInSubtree().map((c) => c.currentWindowGlobal?.osPid).filter((pid) => pid > 0)) || [];
 
-function giveBack(pids) {
+const pageProcesses = () => Array.from({ length: Services.ppmm.childCount }, (_, i) => Services.ppmm.getChildAt(i)).filter((p) => !p.isInProcess);
+
+// Without a list, every page process does it, also those nothing left.
+export function giveBack(pids = pageProcesses().map((p) => p.osPid)) {
   if (!leftBehind.size) {
     lazy.setTimeout(() => {
       for (const win of Services.wm.getEnumerator("navigator:browser")) {
-        const busy = win.gBrowser?.tabs.filter((t) => t.soundPlaying || t.pictureinpicture || (t.selected && win === Services.focus.activeWindow && lazy.idle.idleTime < 3000)) ?? [];
+        const busy = win.gBrowser?.tabs.filter((t) => inUse(t) || (t.selected && win === Services.focus.activeWindow && lazy.idle.idleTime < 3000)) ?? [];
         busy.flatMap(pidsOf).forEach((pid) => leftBehind.delete(pid));
       }
-      for (let i = 0; i < Services.ppmm.childCount; i++) {
-        const page = Services.ppmm.getChildAt(i);
+      for (const page of pageProcesses()) {
         if (leftBehind.has(page.osPid)) {
           page.loadProcessScript("chrome://browser/content/nimbus/free-memory.js", false);
         }
@@ -201,6 +227,18 @@ function giveBack(pids) {
     }, 800);
   }
   pids.forEach((pid) => leftBehind.add(pid));
+}
+
+// When a tab was last used. One that slept and was loaded again without being
+// selected, with Reload in its menu, counts as used when that's noticed.
+const wentToSleep = new WeakSet();
+const woken = new WeakMap();
+
+export function lastUsed(tab, now = Date.now()) {
+  if (tab.linkedPanel && wentToSleep.delete(tab)) {
+    woken.set(tab, now);
+  }
+  return Math.max(tab.lastAccessed, woken.get(tab) || 0);
 }
 
 // Puts a tab to sleep: the page goes, the tab stays and loads again when
@@ -214,6 +252,9 @@ export async function putToSleep(tab) {
   // It may have been selected or closed while that ran.
   const pids = pidsOf(tab);
   const slept = canSleep(tab) && gBrowser.discardBrowser(tab);
+  if (slept) {
+    wentToSleep.add(tab);
+  }
   if (slept && pids.length) {
     giveBack(pids);
   }
@@ -228,10 +269,10 @@ export const NimbusSites = {
 
   // The same, with all the memory Nimbus uses and how much of it is the tabs'.
   async usage() {
-    const { info, sites } = await measure([...tabsToList()]);
+    const { total, sites } = await measure([...tabsToList()]);
     return {
       sites,
-      total: info.memory + info.children.reduce((n, c) => n + c.memory, 0),
+      total,
       tabs: sites.reduce((n, s) => n + s.memory, 0),
     };
   },

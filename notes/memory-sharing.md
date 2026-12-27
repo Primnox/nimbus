@@ -56,6 +56,8 @@ The HTTP cache, network connections, the GPU process and video decoding were alr
 
 - `usage()` groups every tab in normal windows by site (`Services.eTLD.getBaseDomain`; an IP address or `localhost` is its own site). It weighs each awake tab's pages with `nsIMemoryReporterManager.sizeOfTab`, through a small actor in the page's process (`NimbusMemoryChild`), and divides the processes' memory from `ChromeUtils.requestProcInfo()` between them. A page's weight is kept for 30 seconds, because weighing a big page takes a moment. A tab with no `linkedPanel` is asleep.
 - `putToSleep(tab)` calls `gBrowser.prepareDiscardBrowser`, which saves the tab's state, and then `gBrowser.discardBrowser`, the way Firefox's own `TabUnloader` does. `sleep(site)` does that for each background tab that `canSleep` allows, and `NimbusTabCleanup.doze()` once a minute for the tabs that have gone unused long enough.
+- `NimbusTabCleanup.keepUnder()` holds the limit in `nimbus.memory.limitMB` (0 is off, and then nothing is measured). Once a minute it asks for the total, which takes about 2 ms. Over the limit it frees caches, then puts the longest-unused tabs to sleep, one to four at a time, waiting for the total to stop falling in between, until it's a tenth below. Tabs used in the last five minutes stay. When nothing more may sleep it rests five minutes, and Settings says so.
+- On battery (`gNimbus.saving()`), `doze()` uses a quarter of the time set, and `gNimbus.motion()` is off.
 - `group()` and `canSleep()` are plain functions, so they can be checked without a browser.
 
 The card is `sitesCard()` in `settings-browsing.mjs`, styled by `.memory-sites` and `.site-mem` in `settings.css`.
@@ -78,6 +80,7 @@ In Nimbus 1.0.13 itself, measured on Linux (resident memory, medians of 3 runs, 
 
 - **Sleeping 7 of 8 tabs** took the shared process from 455 MB to 83 MB within half a minute (2 runs).
 - **Giving memory back while away**, with six different sites open and 90 seconds of quiet first: 829 MB to 710 MB for the whole browser (14%), 721 MB 40 seconds later, 785 MB after visiting every tab again. It took 0.2 seconds (4 runs with different settings, 707 to 712 MB).
+- **A limit of 1 GB**, with 14 sites of 80 MB each open: 1,811 MB to 838 MB in half a minute, with 9 tabs asleep (1 run). Freeing caches alone gave 390 MB of it.
 
 Commit size on Windows differs from resident memory on Linux, so expect other figures there.
 

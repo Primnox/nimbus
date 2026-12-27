@@ -78,6 +78,13 @@ export function watch(names, run) {
   watchers.push({ names: new Set(names), run });
 }
 
+// Has every control look again, after something changed that isn't a pref.
+export function recheck() {
+  for (const w of watchers) {
+    w.run();
+  }
+}
+
 // Things a control listens to besides prefs (permissions, containers, site
 // data) take themselves off again when the page is drawn anew.
 let cleanups = [];

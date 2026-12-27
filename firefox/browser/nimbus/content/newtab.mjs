@@ -32,7 +32,7 @@ function applyTone() {
   root.dataset.feel = scene.feel || "calm";
   root.dataset.shape = scene.shape || "default";
   root.dataset.type = scene.type || "default";
-  root.toggleAttribute("data-still", !Services.prefs.getBoolPref("nimbus.motion", true));
+  root.toggleAttribute("data-still", !(win ? win.motion() : Services.prefs.getBoolPref("nimbus.motion", true)));
   const accent = (wall && wall.accent) || scene.accent;
   root.style.setProperty("--accent", accent);
   root.style.setProperty("--on-accent", inkOn(accent));
