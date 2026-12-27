@@ -33,7 +33,13 @@ const HTTP = PORT + 1;
 const PROFILES = process.env.NIMBUS_PROFILES || os.tmpdir();
 const SHOTS = process.env.NIMBUS_SHOTS || '';
 const profile = (name) => path.join(PROFILES, `nimbus-downloads-${name}`);
-const FILES = path.join(PROFILES, 'nimbus-downloads-files').replace(/\//g, '\\');
+const HERE = path.join(PROFILES, 'nimbus-downloads-files');
+// The same folder as the browser sees it: NIMBUS_WINE is the Windows build
+// under Wine, where this computer's files are on Z:.
+const WINDOWS = process.platform === 'win32' || !!process.env.NIMBUS_WINE;
+const SEP = WINDOWS ? '\\' : '/';
+const FILES = (process.env.NIMBUS_WINE ? 'Z:' : '') + (WINDOWS ? HERE.replaceAll('/', SEP) : HERE);
+const seen = (name) => FILES + SEP + name;
 const ORIGIN = `http://127.0.0.1:${HTTP}`;
 const PAGE = 'chrome://browser/content/nimbus/downloads.html';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -142,7 +148,7 @@ const PRE = `
   const choose = (label) => { const b = [...doc().querySelectorAll('#menu button')].find((x) => x.textContent === label); if (!b) throw new Error('no menu item ' + label); b.click(); };
   const { Downloads } = ChromeUtils.importESModule('resource://gre/modules/Downloads.sys.mjs');
   const ORIGIN = ${JSON.stringify(ORIGIN)};
-  const FILES = ${JSON.stringify(FILES)};
+  const FILES = ${JSON.stringify(FILES)}, SEP = ${JSON.stringify(SEP)};
 `;
 const run = (m, code) => call(m, PRE + code);
 
@@ -153,7 +159,7 @@ const START = `
     const list = await Downloads.getList(extra.isPrivate ? Downloads.PRIVATE : Downloads.PUBLIC);
     const referrerInfo = Cc['@mozilla.org/referrer-info;1'].createInstance(Ci.nsIReferrerInfo);
     referrerInfo.init(Ci.nsIReferrerInfo.EMPTY, true, Services.io.newURI(ORIGIN + '/'));
-    const dl = await Downloads.createDownload({ source: { url: ORIGIN + file, referrerInfo, isPrivate: !!extra.isPrivate }, target: { path: FILES + '\\\\' + name, partFilePath: FILES + '\\\\' + name + '.part' }, tryToKeepPartialData: true });
+    const dl = await Downloads.createDownload({ source: { url: ORIGIN + file, referrerInfo, isPrivate: !!extra.isPrivate }, target: { path: FILES + SEP + name, partFilePath: FILES + SEP + name + '.part' }, tryToKeepPartialData: true });
     await list.add(dl);
     dl.start().catch(() => {});
     return dl;
@@ -169,7 +175,9 @@ async function shot(m, name) {
 
 async function ctrlJ(m) {
   await m.context('chrome');
-  const actions = [{ type: 'key', id: 'keys', actions: [{ type: 'keyDown', value: '' }, { type: 'keyDown', value: 'j' }, { type: 'keyUp', value: 'j' }, { type: 'keyUp', value: '' }] }];
+  // Firefox has another key for it on Linux: Ctrl+Shift+Y.
+  const keys = WINDOWS ? ['\uE009', 'j'] : ['\uE009', '\uE008', 'y'];
+  const actions = [{ type: 'key', id: 'keys', actions: [...keys.map((value) => ({ type: 'keyDown', value })), ...keys.toReversed().map((value) => ({ type: 'keyUp', value }))] }];
   await m.send('WebDriver:PerformActions', { actions });
   await m.send('WebDriver:ReleaseActions');
 }
@@ -246,8 +254,8 @@ async function entryPoints(m) {
 // ---- the main run ----
 
 async function main() {
-  fs.rmSync(FILES, { recursive: true, force: true });
-  fs.mkdirSync(FILES, { recursive: true });
+  fs.rmSync(HERE, { recursive: true, force: true });
+  fs.mkdirSync(HERE, { recursive: true });
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
   }
@@ -286,7 +294,7 @@ async function main() {
       const d = doc();
       return { rows: rows().length, title: d.getElementById('empty-title').textContent, shown: !d.getElementById('empty').hidden, clear: d.getElementById('clear').disabled, where: d.getElementById('where').textContent, note: d.getElementById('private-note').hidden, groups: d.querySelectorAll('.group').length };`);
     check('with no downloads the page says so, and Clear list is off', empty.rows === 0 && empty.shown && empty.title === 'No downloads yet' && empty.clear && empty.groups === 0, JSON.stringify(empty));
-    check('it names the folder files save to, and has no private-window note', empty.where === `Files save to ${path.basename(FILES)}.` && empty.note === true, empty.where);
+    check('it names the folder files save to, and has no private-window note', empty.where === `Files save to ${path.basename(HERE)}.` && empty.note === true, empty.where);
     await shot(m, 'empty');
 
     // A fast file.
@@ -294,14 +302,14 @@ async function main() {
     const fast = await run(m, `await until(() => row('fast-file.txt') && row('fast-file.txt').dataset.state === '1'); return text(row('fast-file.txt'));`);
     check('a finished download is listed with its type, size, site and time', fast && fast.type === 'TXT' && fast.kind === 'document' && /^24 KB · 127\.0\.0\.1:\d+ · \d{1,2}:\d\d/i.test(fast.meta), JSON.stringify(fast));
     check('and offers Open, Show in folder and More options', fast && fast.buttons.join('|') === 'Open|Show fast-file.txt in its folder|More options for fast-file.txt', JSON.stringify(fast && fast.buttons));
-    check('the file is on disk', fs.existsSync(path.join(FILES, 'fast-file.txt')) && fs.statSync(path.join(FILES, 'fast-file.txt')).size === FAST_SIZE);
+    check('the file is on disk', fs.existsSync(path.join(HERE, 'fast-file.txt')) && fs.statSync(path.join(HERE, 'fast-file.txt')).size === FAST_SIZE);
     const grouped = await run(m, `const d = doc(); return { heads: [...d.querySelectorAll('.group h2')].map((h) => h.textContent), empty: d.getElementById('empty').hidden, clear: d.getElementById('clear').disabled };`);
     check('it sits under Today, and Clear list is on', grouped.heads.join() === 'Today' && grouped.empty && !grouped.clear, JSON.stringify(grouped));
 
     // Open and Show in folder.
     await run(m, `click(row('fast-file.txt'), 'Open'); click(row('fast-file.txt'), 'Show'); await wait(300);`);
     const rec = await call(m, `return window.__rec;`);
-    check('Open asks Firefox to open the file in a tab, Show in folder reveals it', rec.open.length === 1 && rec.open[0].path === path.join(FILES, 'fast-file.txt') && rec.open[0].opts.openWhere === 'tab' && rec.show.length === 1 && rec.show[0] === path.join(FILES, 'fast-file.txt'), JSON.stringify(rec));
+    check('Open asks Firefox to open the file in a tab, Show in folder reveals it', rec.open.length === 1 && rec.open[0].path === seen('fast-file.txt') && rec.open[0].opts.openWhere === 'tab' && rec.show.length === 1 && rec.show[0] === seen('fast-file.txt'), JSON.stringify(rec));
     await run(m, `doc().getElementById('open-folder').click(); await wait(400);`);
     check('Open folder reveals the downloads folder', (await call(m, `return window.__rec.dir;`)).join() === FILES);
 
@@ -320,19 +328,19 @@ async function main() {
 
     await run(m, `click(row('slow-file.zip'), 'Pause');`);
     await sleep(700);
-    const paused = await run(m, `const r = row('slow-file.zip'); return { ...text(r), partial: (await IOUtils.stat(FILES + '\\\\slow-file.zip.part').catch(() => ({ size: -1 }))).size };`);
+    const paused = await run(m, `const r = row('slow-file.zip'); return { ...text(r), partial: (await IOUtils.stat(FILES + SEP + 'slow-file.zip.part').catch(() => ({ size: -1 }))).size };`);
     await sleep(700);
-    const still = await run(m, `return (await IOUtils.stat(FILES + '\\\\slow-file.zip.part').catch(() => ({ size: -1 }))).size;`);
+    const still = await run(m, `return (await IOUtils.stat(FILES + SEP + 'slow-file.zip.part').catch(() => ({ size: -1 }))).size;`);
     check('Pause stops it: the row says Paused with Resume, and no more arrives', paused.state === '4' && /^Paused · [\d.]+ [KM]B of 3 MB$/.test(paused.meta) && paused.buttons[0] === 'Resume' && paused.partial > 0 && paused.partial === still, JSON.stringify(paused) + ' then ' + still);
     await shot(m, 'paused');
     await run(m, `click(row('slow-file.zip'), 'Resume');`);
     await sleep(1200);
-    const resumed = await run(m, `const r = row('slow-file.zip'); return { ...text(r), partial: (await IOUtils.stat(FILES + '\\\\slow-file.zip.part').catch(() => ({ size: -1 }))).size };`);
+    const resumed = await run(m, `const r = row('slow-file.zip'); return { ...text(r), partial: (await IOUtils.stat(FILES + SEP + 'slow-file.zip.part').catch(() => ({ size: -1 }))).size };`);
     check('Resume continues from where it stopped (a Range request)', resumed.state === '0' && resumed.partial > paused.partial && state.ranges.length >= 1 && /^bytes=\d+-$/.test(state.ranges[0]), JSON.stringify(state.ranges) + ' ' + resumed.partial);
     state.turbo = true;
     const done = await run(m, `await until(() => row('slow-file.zip') && row('slow-file.zip').dataset.state === '1', 15000); return text(row('slow-file.zip'));`);
     state.turbo = false;
-    check('the finished file is whole and the row has Open again', done && done.buttons[0] === 'Open' && /^3 MB · /.test(done.meta) && fs.statSync(path.join(FILES, 'slow-file.zip')).size === SLOW_SIZE, JSON.stringify(done));
+    check('the finished file is whole and the row has Open again', done && done.buttons[0] === 'Open' && /^3 MB · /.test(done.meta) && fs.statSync(path.join(HERE, 'slow-file.zip')).size === SLOW_SIZE, JSON.stringify(done));
     check('it is listed above the earlier one, same day group', (await run(m, `return rows().map((r) => r.querySelector('.dl-name').textContent).join();`)) === 'slow-file.zip,fast-file.txt');
 
     // Cancel, then try again.
@@ -340,12 +348,12 @@ async function main() {
     await sleep(1500);
     await run(m, `click(row('cancel-me.zip'), 'Cancel');`);
     const canceled = await run(m, `await until(() => row('cancel-me.zip') && row('cancel-me.zip').dataset.state === '3'); return text(row('cancel-me.zip'));`);
-    check('Cancel leaves a Canceled row with Try again and a remove button, and no partial file', canceled && /^Canceled · 127\.0\.0\.1:\d+ · /.test(canceled.meta) && canceled.buttons.join('|') === 'Try again|Remove cancel-me.zip from the list' && !fs.existsSync(path.join(FILES, 'cancel-me.zip.part')) && !fs.existsSync(path.join(FILES, 'cancel-me.zip')), JSON.stringify(canceled));
+    check('Cancel leaves a Canceled row with Try again and a remove button, and no partial file', canceled && /^Canceled · 127\.0\.0\.1:\d+ · /.test(canceled.meta) && canceled.buttons.join('|') === 'Try again|Remove cancel-me.zip from the list' && !fs.existsSync(path.join(HERE, 'cancel-me.zip.part')) && !fs.existsSync(path.join(HERE, 'cancel-me.zip')), JSON.stringify(canceled));
     state.turbo = true;
     await run(m, `click(row('cancel-me.zip'), 'Try again');`);
     const again = await run(m, `await until(() => row('cancel-me.zip') && row('cancel-me.zip').dataset.state === '1', 15000); return text(row('cancel-me.zip'));`);
     state.turbo = false;
-    check('Try again downloads it', again && again.buttons[0] === 'Open' && fs.existsSync(path.join(FILES, 'cancel-me.zip')), JSON.stringify(again));
+    check('Try again downloads it', again && again.buttons[0] === 'Open' && fs.existsSync(path.join(HERE, 'cancel-me.zip')), JSON.stringify(again));
 
     // Failures.
     await run(m, START + `await startDownload('/fail-file.pdf', 'fail-file.pdf'); await startDownload('/flaky-file.bin', 'flaky-file.bin');`);
@@ -379,21 +387,21 @@ async function main() {
     // Delete the file, then remove from the list.
     await run(m, `await menuOf('cancel-me.zip'); choose('Delete file');`);
     const deleted = await run(m, `await until(() => /^File deleted/.test(row('cancel-me.zip').querySelector('.dl-meta').textContent)); return text(row('cancel-me.zip'));`);
-    check('Delete file removes the file and the row says so, with no Open', deleted && /^File deleted · /.test(deleted.meta) && !deleted.buttons.includes('Open') && !fs.existsSync(path.join(FILES, 'cancel-me.zip')), JSON.stringify(deleted));
+    check('Delete file removes the file and the row says so, with no Open', deleted && /^File deleted · /.test(deleted.meta) && !deleted.buttons.includes('Open') && !fs.existsSync(path.join(HERE, 'cancel-me.zip')), JSON.stringify(deleted));
     check('and the menu no longer offers to delete it', !(await run(m, `return await menuOf('cancel-me.zip');`)).includes('Delete file'));
     await run(m, `choose('Remove from list');`);
     check('Remove from list takes it off and the file stays gone', await run(m, `return await until(() => !row('cancel-me.zip'));`));
     await run(m, `await menuOf('flaky-file.bin'); choose('Remove from list');`);
-    check("Remove from list keeps the file", (await run(m, `return await until(() => !row('flaky-file.bin'));`)) && fs.existsSync(path.join(FILES, 'flaky-file.bin')));
+    check("Remove from list keeps the file", (await run(m, `return await until(() => !row('flaky-file.bin'));`)) && fs.existsSync(path.join(HERE, 'flaky-file.bin')));
 
     // Blocked downloads: Firefox's verdict and the same choices.
     const blocked = await run(m, `
       const makeBlocked = async (name, verdict, withData = true) => {
         const list = await Downloads.getList(Downloads.PUBLIC);
-        const dl = await Downloads.createDownload({ source: { url: ORIGIN + '/' + name }, target: FILES + '\\\\' + name });
+        const dl = await Downloads.createDownload({ source: { url: ORIGIN + '/' + name }, target: FILES + SEP + name });
         if (withData) {
-          await IOUtils.writeUTF8(FILES + '\\\\' + name + '.part', 'blocked data');
-          dl.target.partFilePath = FILES + '\\\\' + name + '.part';
+          await IOUtils.writeUTF8(FILES + SEP + name + '.part', 'blocked data');
+          dl.target.partFilePath = FILES + SEP + name + '.part';
         }
         dl.error = new Downloads.Error({ becauseBlockedByReputationCheck: true, reputationCheckVerdict: verdict });
         dl.hasBlockedData = withData;
@@ -414,19 +422,19 @@ async function main() {
     check("Remove or allow asks Firefox's question (chooseUnblock) with the verdict, and Cancel changes nothing", rec2.length === 1 && rec2[0].dialogType === 'chooseUnblock' && rec2[0].reputation === true && rec2[0].verdict === 'Uncommon' && (await run(m, `return row('uncommon.exe').dataset.state;`)) === '8', JSON.stringify(rec2));
     await run(m, `window.__rec.answer = 'unblock'; click(row('uncommon.exe'), 'Remove or allow');`);
     const allowed = await run(m, `await until(() => row('uncommon.exe').dataset.state === '1'); return text(row('uncommon.exe'));`);
-    check('allowing it saves the file and the row becomes an ordinary finished download', allowed.state === '1' && allowed.buttons[0] === 'Open' && fs.existsSync(path.join(FILES, 'uncommon.exe')) && !fs.existsSync(path.join(FILES, 'uncommon.exe.part')), JSON.stringify(allowed));
+    check('allowing it saves the file and the row becomes an ordinary finished download', allowed.state === '1' && allowed.buttons[0] === 'Open' && fs.existsSync(path.join(HERE, 'uncommon.exe')) && !fs.existsSync(path.join(HERE, 'uncommon.exe.part')), JSON.stringify(allowed));
     await run(m, `window.__rec.answer = 'confirmBlock'; click(row('unwanted.exe'), 'Remove or allow');`);
     const removed = await run(m, `await until(() => /^File discarded/.test(row('unwanted.exe').querySelector('.dl-meta').textContent)); return text(row('unwanted.exe'));`);
-    check('choosing Remove file deletes the blocked data', removed && /^File discarded \(Blocked\)/.test(removed.meta) && !fs.existsSync(path.join(FILES, 'unwanted.exe.part')) && !fs.existsSync(path.join(FILES, 'unwanted.exe')), JSON.stringify(removed));
+    check('choosing Remove file deletes the blocked data', removed && /^File discarded \(Blocked\)/.test(removed.meta) && !fs.existsSync(path.join(HERE, 'unwanted.exe.part')) && !fs.existsSync(path.join(HERE, 'unwanted.exe')), JSON.stringify(removed));
     const before = (await call(m, `return window.__rec.confirm.length;`));
     await run(m, `click(row('malware.exe'), 'Remove file');`);
     const mal = await run(m, `await until(() => /^File discarded/.test(row('malware.exe').querySelector('.dl-meta').textContent)); return text(row('malware.exe'));`);
-    check('malware gets no choice: Remove file deletes it at once', mal && !fs.existsSync(path.join(FILES, 'malware.exe.part')) && (await call(m, `return window.__rec.confirm.length;`)) === before, JSON.stringify(mal));
+    check('malware gets no choice: Remove file deletes it at once', mal && !fs.existsSync(path.join(HERE, 'malware.exe.part')) && (await call(m, `return window.__rec.confirm.length;`)) === before, JSON.stringify(mal));
     // The menu's Allow download, and the policy that turns overriding off.
     await run(m, `
       const list = await Downloads.getList(Downloads.PUBLIC);
-      const dl = await Downloads.createDownload({ source: { url: ORIGIN + '/pua.exe' }, target: FILES + '\\\\pua.exe' });
-      await IOUtils.writeUTF8(FILES + '\\\\pua.exe.part', 'x'); dl.target.partFilePath = FILES + '\\\\pua.exe.part';
+      const dl = await Downloads.createDownload({ source: { url: ORIGIN + '/pua.exe' }, target: FILES + SEP + 'pua.exe' });
+      await IOUtils.writeUTF8(FILES + SEP + 'pua.exe.part', 'x'); dl.target.partFilePath = FILES + SEP + 'pua.exe.part';
       dl.error = new Downloads.Error({ becauseBlockedByReputationCheck: true, reputationCheckVerdict: Downloads.Error.BLOCK_VERDICT_MALWARE }); dl.hasBlockedData = true;
       await list.add(dl); await until(() => row('pua.exe'));`);
     const menuBlocked = await run(m, `return await menuOf('pua.exe');`);
@@ -464,7 +472,7 @@ async function main() {
     const cleared = await run(m, `await wait(800); return rows().map((r) => r.querySelector('.dl-name').textContent);`);
     check('Clear list takes off every download that is finished, failed, canceled or blocked, and keeps the one being downloaded', cleared.join() === 'keep-me.zip', cleared.join());
     const visitAfter = await call(m, `const { PlacesUtils } = ChromeUtils.importESModule('resource://gre/modules/PlacesUtils.sys.mjs'); return !!(await PlacesUtils.history.fetch(${JSON.stringify(ORIGIN + '/fast-file.txt')}));`);
-    check('and out of the history of downloads, with the files kept', (!visit || visitAfter === false) && fs.existsSync(path.join(FILES, 'fast-file.txt')), `before ${visit} after ${visitAfter}`);
+    check('and out of the history of downloads, with the files kept', (!visit || visitAfter === false) && fs.existsSync(path.join(HERE, 'fast-file.txt')), `before ${visit} after ${visitAfter}`);
     check('Clear list is off again', await run(m, `return doc().getElementById('clear').disabled;`));
     await run(m, `click(row('keep-me.zip'), 'Cancel'); await wait(500);`);
     await run(m, `click(row('keep-me.zip'), 'Remove'); await wait(300);`);
@@ -485,7 +493,7 @@ async function main() {
       const pw = [...Services.wm.getEnumerator('navigator:browser')].find((w) => w !== window);
       const { Downloads } = ChromeUtils.importESModule('resource://gre/modules/Downloads.sys.mjs');
       const list = await Downloads.getList(Downloads.PRIVATE);
-      const dl = await Downloads.createDownload({ source: { url: ${JSON.stringify(ORIGIN + '/fast-file.txt')}, isPrivate: true }, target: ${JSON.stringify(FILES + '\\private-one.txt')} });
+      const dl = await Downloads.createDownload({ source: { url: ${JSON.stringify(ORIGIN + '/fast-file.txt')}, isPrivate: true }, target: ${JSON.stringify(seen('private-one.txt'))} });
       await list.add(dl); await dl.start();
       await new Promise((r) => setTimeout(r, 800));`);
     const privRows = await call(m, `
@@ -509,7 +517,7 @@ async function main() {
 
     // History from an earlier run: a file deleted outside the browser, and Clear list afterwards.
     const keep = await run(m, `return rows().map((r) => r.querySelector('.dl-name').textContent);`);
-    fs.rmSync(path.join(FILES, 'public-one.txt'));
+    fs.rmSync(path.join(HERE, 'public-one.txt'));
     await call(m, `Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);`);
     await new Promise((resolve) => (m.proc.exitCode !== null ? resolve() : m.proc.once('exit', resolve)));
     m = null;
@@ -542,6 +550,7 @@ async function main() {
       }
     }
     server.closeAllConnections();
+    process.exitCode = results.every((r) => r.startsWith('PASS')) ? 0 : 1;
     server.close();
   }
 }

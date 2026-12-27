@@ -696,7 +696,7 @@ var gNimbus = {
       if (window.SidebarController && SidebarController._state) {
         SidebarController._state.launcherExpanded = vertical && mode !== "compact";
         if (!SidebarController._state.launcherVisible) {
-          SidebarController._state.launcherVisible = true;
+          SidebarController._state.userLauncherVisible = true;
         }
       }
     } catch (e) {

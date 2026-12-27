@@ -182,6 +182,19 @@ function hostOf(download) {
   }
 }
 
+// What a row says about its file. Kept here: Firefox once had these ready-made
+// and then took them away, which left the page empty.
+const SAY = {
+  stateStarting: "Starting…",
+  statePaused: "Paused",
+  stateCanceled: "Canceled",
+  stateBlockedParentalControls: "Blocked by Parental Controls",
+  sizeUnknown: "Unknown size",
+  fileDeleted: "File deleted",
+  fileMovedOrMissing: "File moved or missing",
+  fileBlockedAndDeleted: "File discarded (Blocked)",
+};
+
 // Firefox's own sentences for blocked downloads come either as plain strings or
 // as references to its localisation files; this page reads the two it uses.
 function plain(text) {
@@ -316,7 +329,7 @@ class Row {
   // What the second line says, and whether it is an error.
   status(state) {
     const dl = this.download;
-    const s = CS.strings;
+    const s = SAY;
     const place = [hostOf(dl), whenLabel(this.at())].filter(Boolean);
     const line = (...head) => ({ text: [...head, ...place].filter(Boolean).join(SEP) });
     // A file taken off the disk by "Delete" or "Remove file" says so, whatever
