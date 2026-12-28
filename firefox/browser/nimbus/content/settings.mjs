@@ -465,7 +465,7 @@ function updatesSection() {
       ...fact("Engine", `Gecko ${Services.appinfo.version}, build ${Services.appinfo.appBuildID}`),
       ...fact("Folder", folder),
       ...fact("Updates itself", NimbusUpdates.installable() ? "Yes, the installer put this copy here" : "No, the installer didn't put this copy here"),
-      ...fact("Checks", NimbusUpdates.feed()),
+      ...fact("Checks", NimbusUpdates.feeds()[0]),
       ...fact("Last check", last ? when(last * 1000) : "Never")
     );
     const shown = (st.log || []).slice(-LOG_SHOWN).reverse();

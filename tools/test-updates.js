@@ -49,6 +49,10 @@ const server = http.createServer((req, res) => {
   if (FEEDS[req.url]) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(FEEDS[req.url]));
+  } else if (req.url === '/busy.json') {
+    // What GitHub's API says when an address has asked too often.
+    res.writeHead(403, { 'Content-Type': 'application/json' });
+    res.end('{"message":"API rate limit exceeded"}');
   } else if (req.url === '/setup.exe') {
     downloads++;
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': installer.length });
@@ -119,13 +123,15 @@ const rowWith = (pattern) => `const doc = gBrowser.selectedBrowser.contentDocume
     check('it installs into this copy\'s own folder', script.includes(`-ArgumentList '/S', '/D=${dir}'`), steps.find((x) => x.startsWith('try')));
     check('it reopens Nimbus on this profile with fresh code, even if Windows says no', steps.at(-1) === `Start-Process -FilePath '${exe.replace(/'/g, "''")}' -ArgumentList '-profile', '"${profile}"', '-purgecaches'` && /try \{ \$p = Start-Process .*-Verb RunAs -Wait -PassThru -ErrorAction Stop;.*\} catch \{ Say 'install-failed'/.test(script), steps.at(-1));
     check('it logs every step, the installer\'s exit code included', script.includes(logPath.replace(/'/g, "''")) && ['waiting', 'timeout', 'busy', 'installing', 'installed', 'install-failed', 'reopening'].every((k) => script.includes(`Say '${k}'`)) && script.includes('$p.ExitCode'));
-    const parsed = execFileSync('powershell.exe', ['-NoProfile', '-Command', '$e = $null; [void][System.Management.Automation.Language.Parser]::ParseInput(($input | Out-String), [ref]$null, [ref]$e); $e.Count'], { input: script }).toString().trim();
-    check('the script is valid PowerShell', parsed === '0', parsed);
-    // Its log lines, written by PowerShell itself, read back by Nimbus.
-    const sayFunction = script.slice(0, script.indexOf("; Say 'waiting'"));
-    execFileSync('powershell.exe', ['-NoProfile', '-Command', `${sayFunction}; Say 'probe' 'A line from the installer script, with a quote: ''ok''.' 'info'`]);
-    const back = await call(`const all = await NimbusUpdates.readLog(); const e = all.at(-1); return [all.length, e.event, e.text, e.by];`);
-    check("Nimbus reads the script's log lines", back[1] === 'probe' && back[2] === "A line from the installer script, with a quote: 'ok'." && back[3] === 'script', JSON.stringify(back));
+    if (process.platform === 'win32') {
+      const parsed = execFileSync('powershell.exe', ['-NoProfile', '-Command', '$e = $null; [void][System.Management.Automation.Language.Parser]::ParseInput(($input | Out-String), [ref]$null, [ref]$e); $e.Count'], { input: script }).toString().trim();
+      check('the script is valid PowerShell', parsed === '0', parsed);
+      // Its log lines, written by PowerShell itself, read back by Nimbus.
+      const sayFunction = script.slice(0, script.indexOf("; Say 'waiting'"));
+      execFileSync('powershell.exe', ['-NoProfile', '-Command', `${sayFunction}; Say 'probe' 'A line from the installer script, with a quote: ''ok''.' 'info'`]);
+      const back = await call(`const all = await NimbusUpdates.readLog(); const e = all.at(-1); return [all.length, e.event, e.text, e.by];`);
+      check("Nimbus reads the script's log lines", back[1] === 'probe' && back[2] === "A line from the installer script, with a quote: 'ok'." && back[3] === 'script', JSON.stringify(back));
+    } else console.log('no PowerShell here: the installer script itself is not run');
 
     await call(`Services.prefs.setStringPref('nimbus.update.feed', ${JSON.stringify(BASE + '/bad.json')}); await NimbusUpdates.check(); await NimbusUpdates.download();`);
     const bad = await call(`return [NimbusUpdates.state.status, NimbusUpdates.state.error, NimbusUpdates.entries.at(-1).level];`);
@@ -149,6 +155,19 @@ const rowWith = (pattern) => `const doc = gBrowser.selectedBrowser.contentDocume
 
     const same = await call(`Services.prefs.setStringPref('nimbus.update.feed', ${JSON.stringify(BASE + '/same.json')}); const st = await NimbusUpdates.check(); return st.status;`);
     check('the same version is not offered', same === 'none', same);
+
+    // GitHub too busy for this network: the other address is asked, and when none
+    // answers, the next try is soon, not a day later.
+    const other = await call(`Services.prefs.setStringPref('nimbus.update.feed', ${JSON.stringify(`${BASE}/busy.json ${BASE}/newer.json`)}); const st = await NimbusUpdates.check(); return [st.status, st.version];`);
+    check('when one address is busy, the next one answers', other.join() === `available,${NEXT}`, other.join(': '));
+    const tries = await call(`Services.prefs.setStringPref('nimbus.update.feed', ${JSON.stringify(`${BASE}/nothing.json ${BASE}/busy.json`)}); Services.prefs.setIntPref('nimbus.update.lastCheck', 1000); const out = [];
+      for (let i = 0; i < 4; i++) { const st = await NimbusUpdates.check(); out.push(Math.round((NimbusUpdates.notBefore - Date.now()) / 60000)); if (!i) out.push(st.error); }
+      const log = NimbusUpdates.entries.at(-1).text; const last = Services.prefs.getIntPref('nimbus.update.lastCheck'); let asked = 0; const { check } = NimbusUpdates; NimbusUpdates.check = async () => { asked++; }; Services.prefs.setBoolPref('nimbus.update.auto', true);
+      NimbusUpdates.maybeCheck(); const early = asked; NimbusUpdates.notBefore = Date.now() - 1; NimbusUpdates.maybeCheck(); delete NimbusUpdates.check; Services.prefs.setBoolPref('nimbus.update.auto', false);
+      Services.prefs.setStringPref('nimbus.update.feed', ${JSON.stringify(BASE + '/same.json')}); await NimbusUpdates.check(); return { out, log, last, early, asked, after: [NimbusUpdates.failures, NimbusUpdates.notBefore, Services.prefs.getIntPref('nimbus.update.lastCheck') > 1000] };`);
+    check('a check without an answer is tried again after 15 minutes, an hour, then every 4 hours', tries.out?.filter(Number.isFinite).join() === '15,60,240,240' && /403: too many questions/.test(tries.out[1]), JSON.stringify(tries));
+    check('it does not count as the check of the day', tries.last === 1000 && tries.early === 0 && tries.asked === 1, JSON.stringify(tries));
+    check('and an answer puts everything back', JSON.stringify(tries.after) === '[0,0,true]', JSON.stringify(tries.after));
 
     const missing = await call(`Services.prefs.setStringPref('nimbus.update.feed', ${JSON.stringify(BASE + '/nothing.json')}); const st = await NimbusUpdates.check(); return [st.status, st.error];`);
     check('no releases yet is said plainly', missing[0] === 'error' && /no releases yet/.test(missing[1]), missing.join(': '));

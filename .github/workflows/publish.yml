@@ -51,5 +51,8 @@ jobs:
           [ -f "$text" ] || { echo "write $text first: what people read about this version"; exit 1; }
           sha=$(sha256sum "$setup" | cut -d' ' -f1)
           sed "s/SHA256/$sha/" "$text" > text.md
-          gh release create "v$version" "$setup" --target "$GITHUB_SHA" --title "Nimbus $version" --notes-file text.md
+          # The same facts GitHub's API gives, in a file without its limit of 60
+          # questions an hour. Nimbus asks this first (NimbusUpdates.sys.mjs).
+          python3 -I tools/update-json.py "$setup" "$version" text.md "$GITHUB_REPOSITORY" > update.json
+          gh release create "v$version" "$setup" update.json --target "$GITHUB_SHA" --title "Nimbus $version" --notes-file text.md
           { echo "Nimbus $version is out."; echo; echo "sha256 \`$sha\`"; } >> "$GITHUB_STEP_SUMMARY"

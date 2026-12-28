@@ -34,8 +34,12 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const FEED_PREF = "nimbus.update.feed";
-// GitHub's API for a repository's newest release.
-const DEFAULT_FEED = "https://api.github.com/repos/Primnox/nimbus/releases/latest";
+// Where the newest release is described, in the order they're asked. The first is
+// a file in the release itself (.github/workflows/publish.yml puts it there). The
+// second is GitHub's API, which knows any release but answers only 60 questions
+// an hour from one address. Many homes can share an address, and then it says
+// 403 as often as not.
+const DEFAULT_FEEDS = ["https://github.com/Primnox/nimbus/releases/latest/download/update.json", "https://api.github.com/repos/Primnox/nimbus/releases/latest"];
 const AUTO_PREF = "nimbus.update.auto";
 const LAST_PREF = "nimbus.update.lastCheck";
 // The version an update was installing, until Nimbus opens again.
@@ -49,6 +53,9 @@ const RESUME_PREF = "browser.sessionstore.resume_session_once";
 // after this is stuck, and an installer can't replace files in a running copy.
 const QUIT_WAIT_SECONDS = 120;
 const DAY = 86400;
+// After a check that got no answer: how long until the next tries, in seconds.
+const RETRY = [15 * 60, 3600, 4 * 3600];
+const ONLINE = "network:link-status-changed";
 const LOG_NAME = "nimbus-updates.log";
 // Lines the log keeps; older ones are dropped when Nimbus starts.
 const LOG_KEEP = 300;
@@ -215,6 +222,9 @@ class Updates {
     this.started = false;
     // True from "Restart and update" until a refused quit gives it back.
     this.installing = false;
+    // Checks in a row that got no answer, and when the next may be.
+    this.failures = 0;
+    this.notBefore = 0;
   }
 
   logPath() {
@@ -702,8 +712,10 @@ class Updates {
     }
   }
 
-  feed() {
-    return Services.prefs.getStringPref(FEED_PREF, DEFAULT_FEED);
+  // The setting holds addresses of your own, with spaces between them.
+  feeds() {
+    const own = Services.prefs.getStringPref(FEED_PREF, "").split(" ").filter(Boolean);
+    return own.length ? own : DEFAULT_FEEDS;
   }
 
   // Once a day while Nimbus runs, the first check a little after it starts.
@@ -722,6 +734,13 @@ class Updates {
       this.fixUserFileTypes();
       this.maybeCheck();
     }, 3600_000);
+    // A PC that was offline may just have come back.
+    Services.obs.addObserver((subject, topic, data) => {
+      if (data === "up" && this.failures) {
+        this.notBefore = 0;
+        setTimeout(() => this.maybeCheck(), 5000);
+      }
+    }, ONLINE);
   }
 
   async afterStart() {
@@ -784,7 +803,7 @@ class Updates {
   maybeCheck() {
     const now = Math.floor(Date.now() / 1000);
     // A last check in the future comes from a clock that was wrong then.
-    if (!Services.prefs.getBoolPref(AUTO_PREF, true) || Math.abs(now - Services.prefs.getIntPref(LAST_PREF, 0)) < DAY) {
+    if (!Services.prefs.getBoolPref(AUTO_PREF, true) || Math.abs(now - Services.prefs.getIntPref(LAST_PREF, 0)) < DAY || Date.now() < this.notBefore) {
       return;
     }
     if (["idle", "none", "error"].includes(this.state.status)) {
@@ -792,20 +811,37 @@ class Updates {
     }
   }
 
+  // What the first of the feeds to answer says about the newest release.
+  async newest() {
+    let why = null;
+    for (const feed of this.feeds()) {
+      try {
+        const res = await fetch(feed, { credentials: "omit", cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
+        if (!res.ok) {
+          const busy = res.status === 403 || res.status === 429;
+          throw new Error(res.status === 404 ? "no releases yet" : `the update server answered ${res.status}${busy ? ": too many questions from your network" : ""}`);
+        }
+        return { feed, data: await res.json() };
+      } catch (e) {
+        why = { feed, error: e };
+      }
+    }
+    throw Object.assign(new Error(why.error.message || String(why.error)), { feed: why.feed });
+  }
+
   async check() {
     this.set({ status: "checking", error: null });
-    Services.prefs.setIntPref(LAST_PREF, Math.floor(Date.now() / 1000));
     try {
-      const res = await fetch(this.feed(), { credentials: "omit", cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
-      if (!res.ok) {
-        throw new Error(res.status === 404 ? "no releases yet" : `the update server answered ${res.status}`);
-      }
-      const data = await res.json();
+      const { feed, data } = await this.newest();
+      // Only an answer counts as a check. Without one, the next try is soon.
+      this.failures = 0;
+      this.notBefore = 0;
+      Services.prefs.setIntPref(LAST_PREF, Math.floor(Date.now() / 1000));
       const version = String(data.tag_name || "").replace(/^v/i, "");
       const exes = (data.assets || []).filter((a) => /\.exe$/i.test(a.name || ""));
       const asset = exes.find((a) => /setup|install/i.test(a.name)) || exes[0];
       if (!version || !isNewer(version, VERSION) || !asset) {
-        this.log("check", version ? `Checked ${hostOf(this.feed())}: the newest release is ${version}, and this is ${VERSION}.` : `Checked ${hostOf(this.feed())}: no version in its answer.`);
+        this.log("check", version ? `Checked ${hostOf(feed)}: the newest release is ${version}, and this is ${VERSION}.` : `Checked ${hostOf(feed)}: no version in its answer.`);
         this.set({ status: "none", checkedAt: Date.now() });
         return this.state;
       }
@@ -819,7 +855,12 @@ class Updates {
         asset: { url: asset.browser_download_url, name: asset.name, size: asset.size || 0, digest: asset.digest || null },
       });
     } catch (e) {
-      this.log("check-failed", `Couldn't check ${hostOf(this.feed())}: ${e.message || e}.`, "problem");
+      const wait = RETRY[Math.min(this.failures++, RETRY.length - 1)];
+      this.notBefore = Date.now() + wait * 1000;
+      if (this.started) {
+        setTimeout(() => this.maybeCheck(), wait * 1000 + 1000);
+      }
+      this.log("check-failed", `Couldn't check ${hostOf(e.feed || "")}: ${String(e.message || e).replace(/\.$/, "")}. Trying again in ${wait < 3600 ? `${wait / 60} minutes` : wait === 3600 ? "an hour" : `${wait / 3600} hours`}.`, "problem");
       this.set({ status: "error", error: e.message || String(e) });
     }
     return this.state;
