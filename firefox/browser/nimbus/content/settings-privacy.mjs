@@ -114,7 +114,21 @@ function protectionRows(allowedSites, adblockHint) {
       "Ads and trackers",
       switchRow({ id: "privacy.ads", label: "Block ads", hint: adblockHint, pref: "nimbus.adblock", default: true, watch: ["nimbus.adblock.count"] }),
       listsRow(),
+      switchRow({
+        id: "privacy.cookiePopups",
+        label: "Say no to cookie pop-ups",
+        hint: "Nimbus refuses for you and never accepts. Pop-ups that can't be refused may stay.",
+        pref: "nimbus.cookiePopups",
+        default: true,
+      }),
       allowedSites,
+      switchRow({
+        id: "privacy.cleanLinks",
+        label: "Remove tracking codes from links",
+        hint: "In the pages you open and the links you copy. Everything a site needs to work stays.",
+        pref: "nimbus.cleanLinks",
+        default: true,
+      }),
       segmentRow({
         id: "privacy.tracking",
         label: "Tracking protection",

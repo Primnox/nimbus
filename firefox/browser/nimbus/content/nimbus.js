@@ -199,6 +199,7 @@ var gNimbus = {
     this.polish();
     this.tabPreviews();
     this.adblock();
+    this.cleanLinks();
     this.privacy();
     this.wallpaperMenu();
     this.siteTweaks();
@@ -1148,12 +1149,14 @@ var gNimbus = {
     await NimbusWallpapers.set(id, await blob.arrayBuffer(), blob.type, look);
   },
 
-  // Ad blocking runs once for the whole browser; each window adds a way to
-  // allow ads on the site in front of you.
+  // Ad blocking and the answers to cookie pop-ups run once for the whole
+  // browser; each window adds a way to leave the site in front of you alone.
   adblock() {
     const { NimbusAdblock } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusAdblock.sys.mjs");
+    const { NimbusConsent } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusConsent.sys.mjs");
     NimbusAdblock.init();
     ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusSafety.sys.mjs").NimbusSafety.init();
+    NimbusConsent.init();
     const menu = document.getElementById("contentAreaContextMenu");
     if (!menu) {
       return;
@@ -1173,10 +1176,10 @@ var gNimbus = {
         return;
       }
       const host = hostOf();
-      const show = !!host && NimbusAdblock.enabled() && !(window.gContextMenu && (gContextMenu.isTextSelected || gContextMenu.onEditable));
+      const show = !!host && (NimbusAdblock.enabled() || NimbusConsent.enabled()) && !(window.gContextMenu && (gContextMenu.isTextSelected || gContextMenu.onEditable));
       item.hidden = sep.hidden = !show;
       if (show) {
-        item.setAttribute("label", `Allow ads on ${host}`);
+        item.setAttribute("label", NimbusAdblock.enabled() ? `Allow ads on ${host}` : `Show cookie pop-ups on ${host}`);
         item.toggleAttribute("checked", NimbusAdblock.isAllowed(host));
       }
     });
@@ -1187,6 +1190,13 @@ var gNimbus = {
         gBrowser.selectedBrowser.reload();
       }
     });
+  },
+
+  // Links are opened and copied without their tracking codes.
+  cleanLinks() {
+    const { NimbusLinks } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusLinks.sys.mjs");
+    NimbusLinks.start();
+    NimbusLinks.attach(window);
   },
 
   // Crash reports stay on this computer unless you choose to send one: the
@@ -1500,6 +1510,11 @@ var gNimbus = {
 
 {
   gNimbus.cover();
+  // Taking tracking codes off links is on by default. A choice against it has to
+  // hold before the first page opens and before Tracking protection starts.
+  if (!Services.prefs.getBoolPref("nimbus.cleanLinks", true)) {
+    ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusLinks.sys.mjs").NimbusLinks.apply();
+  }
   const startNimbus = (subject) => {
     if (subject === window) {
       Services.obs.removeObserver(startNimbus, "browser-delayed-startup-finished");

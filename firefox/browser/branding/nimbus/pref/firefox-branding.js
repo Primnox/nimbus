@@ -252,3 +252,20 @@ pref("default-browser-agent.enabled", false);
 pref("browser.crashReports.unsubmittedCheck.enabled", false);
 pref("browser.crashReports.unsubmittedCheck.autoSubmit2", false);
 pref("browser.tabs.crashReporting.sendReport", false);
+
+// Cookie pop-ups are refused, and links lose their tracking codes when they are
+// opened or copied, in private windows too. Settings, Privacy has a switch for
+// each. Firefox's own list of codes comes over the network after the first
+// start, so the one below is what works from the start and offline: the click
+// numbers of ad and mail services, and the campaign names (utm_*) of analytics.
+// Codes that pay someone for a purchase, such as irclickid, are left alone, and
+// so is everything on links within one site.
+pref("nimbus.cookiePopups", true);
+pref("nimbus.cleanLinks", true);
+pref("privacy.query_stripping.enabled", true);
+pref("privacy.query_stripping.enabled.pbmode", true);
+pref("privacy.query_stripping.strip_list", "fbclid gclid gclsrc gbraid wbraid gad_source gad_campaignid dclid srsltid msclkid yclid ysclid _openstat twclid ttclid igshid mibextid li_fat_id epik sccid rdt_cid wickedid mc_cid mc_eid mkt_tok oly_anon_id oly_enc_id vero_id vero_conv __s _hsenc _hsmi __hssc __hstc __hsfp hsctatracking _gl utm_source utm_medium utm_campaign utm_term utm_content utm_id utm_name utm_campaign_id utm_source_platform utm_creative_format utm_marketing_tactic");
+// Sites whose links break without them: archives, which file a page under its
+// whole address, mail filters and ad links that check theirs, file transfers
+// that put them in the links they send, and Plex's sign-in.
+pref("privacy.query_stripping.allow_list", "archive.org,archive-it.org,archive.today,archive.ph,archive.is,archive.li,archive.md,archive.fo,archive.vn,urldefense.com,googleadservices.com,transfernow.net,uploadnow.io,sendgb.com,plex.tv");

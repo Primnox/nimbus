@@ -2360,6 +2360,14 @@
 ) {
   display: none !important;
 }
+
+/* While every copied link loses its tracking codes, Firefox's second command
+   for that would only repeat the first. */
+@media -moz-pref("nimbus.cleanLinks") {
+  :root[nimbus] :is(#context-stripOnShareLink, #strip-on-share) {
+    display: none !important;
+  }
+}
 /* In the hamburger's Help view, the line above About would sit next to the
    one above the removed entries. */
 :root[nimbus] #PanelUI-helpView toolbarseparator:has(+ #appMenu_aboutName) {

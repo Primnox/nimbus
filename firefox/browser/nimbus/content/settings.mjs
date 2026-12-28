@@ -611,7 +611,7 @@ function allowedSites() {
     d,
     "div",
     { class: "row stack" },
-    text("Sites where ads are allowed", hosts.length ? null : "None yet. Right-click a page and choose Allow ads on this site."),
+    text("Sites where ads are allowed", hosts.length ? "Their cookie pop-ups are left to you too." : "None yet. Right-click a page and choose Allow ads on this site. Its cookie pop-ups are then left to you too."),
     hosts.length
       ? h(
           d,
