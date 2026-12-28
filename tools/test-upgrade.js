@@ -122,7 +122,7 @@ const SEED = `
   await step('hidden parts', () => nb('NimbusTweaks', 'NimbusTweaks').addHide('noisy.example', '.banner'));
   await step('ads allowed', () => nb('NimbusAdblock', 'NimbusAdblock').setAllowed('friend.example', true));
   await step('wallpaper', async () => { const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC'), (c) => c.charCodeAt(0)); await nb('NimbusWallpapers', 'NimbusWallpapers').set('dusk', png.buffer, 'image/png', { tone: 'dark', accent: '#c9adff' }); });
-  // Settings: Nimbus's own and Firefox's. 'forest' is a theme that is gone now.
+  // Settings: Nimbus's own and Firefox's.
   const set = { 'nimbus.scene': 'tide', 'nimbus.layout': 'top', 'nimbus.motion': false, 'nimbus.newtab.clock': true, 'nimbus.newtab.clock.style': 'words', 'nimbus.tabs.cleanupHours': 72, 'browser.startup.page': 3, 'browser.tabs.warnOnClose': true, 'privacy.globalprivacycontrol.enabled': false, 'font.minimum-size.x-western': 13, 'general.smoothScroll': false, 'signon.generation.enabled': false };
   for (const [k, v] of Object.entries(set)) { if (typeof v === 'string') Services.prefs.setStringPref(k, v); else if (typeof v === 'number') Services.prefs.setIntPref(k, v); else Services.prefs.setBoolPref(k, v); }
   // Tabs in two workspaces, one of them pinned.
@@ -130,7 +130,8 @@ const SEED = `
     const ws = gNimbus.workspaces; const home = ws.list[0].id; const open = async (n, o = {}) => { const t = gBrowser.addTab(web + '/' + n, { ...system, ...o }); for (let i = 0; i < 100 && (t.hasAttribute('busy') || t.linkedBrowser.currentURI.spec === 'about:blank'); i++) await wait(100); return t; };
     const pinned = await open('pinned'); gBrowser.pinTab(pinned); const first = await open('home-tab'); gBrowser.selectedTab = first;
     ws.create(); await wait(400); const second = ws.list.find((w) => w.id !== home); const study = await open('study-tab'); const more = await open('study-more'); for (const t of [study, more]) ws.moveTab(t, second.id);
-    const all = JSON.parse(Services.prefs.getStringPref('nimbus.workspaces')); const w = (Array.isArray(all) ? all : all.list).find((x) => x.id === second.id); w.name = 'Study'; w.scene = 'forest'; Services.prefs.setStringPref('nimbus.workspaces', JSON.stringify(all)); await wait(400);
+    // 'pine' is Forest, a theme that is gone now.
+    const all = JSON.parse(Services.prefs.getStringPref('nimbus.workspaces')); const w = (Array.isArray(all) ? all : all.list).find((x) => x.id === second.id); w.name = 'Study'; w.scene = 'pine'; Services.prefs.setStringPref('nimbus.workspaces', JSON.stringify(all)); await wait(400);
   });
   await wait(2500);
   return { skipped, set };`;
@@ -146,7 +147,7 @@ const LOOK = `
   return {
     version: (await (await fetch('chrome://browser/content/nimbus/version.mjs')).text()).match(/VERSION = "([^"]+)"/)[1], engine: Services.appinfo.version, profile: PathUtils.profileDir,
     bookmarks: flat(await PlacesUtils.promiseBookmarksTree(PlacesUtils.bookmarks.rootGuid)),
-    history: await attempt(async () => { const db = await PlacesUtils.promiseDBConnection(); return (await db.execute("SELECT url, visit_count FROM moz_places WHERE visit_count > 0 AND url LIKE 'https://visited.example/%' ORDER BY url")).map((r) => r.getResultByIndex(0) + ' ' + r.getResultByIndex(1)); }),
+    history: await attempt(async () => { const db = await PlacesUtils.promiseDBConnection(); return (await db.execute("SELECT url, visit_count FROM moz_places WHERE visit_count > 0 ORDER BY url")).map((r) => r.getResultByIndex(0) + ' ' + r.getResultByIndex(1)).filter((x) => x.startsWith('https://visited.example/')); }),
     passwords: await attempt(async () => (await Services.logins.getAllLogins()).map((l) => [l.origin, l.username, l.password].join(' ')).sort()),
     cookies: Services.cookies.cookies.filter((c) => c.host === '127.0.0.1').map((c) => c.name + '=' + c.value),
     permissions: Services.perms.all.filter((p) => /chat\\.example/.test(p.principal.origin)).map((p) => p.principal.origin + ' ' + p.type + ' ' + p.capability),
@@ -208,7 +209,11 @@ const LOOK = `
     m = await open();
     await go(m, `for (let i = 0; i < 100 && !(window.gNimbus && gNimbus.workspaces); i++) await wait(200); await wait(6000);`);
     const has = await go(m, LOOK, Object.keys(seeded.set));
-    const same = (name, what) => check(name, JSON.stringify(has[what]) === JSON.stringify(had[what]), JSON.stringify(has[what]) === JSON.stringify(had[what]) ? JSON.stringify(has[what]) : `${JSON.stringify(had[what])} became ${JSON.stringify(has[what])}`);
+    // There has to have been something, and all of it has to be there still.
+    const same = (name, what, some = (x) => x && Object.keys(x).length > 0) => {
+      const [was, is] = [JSON.stringify(had[what]), JSON.stringify(has[what])];
+      check(name, was === is && some(had[what]) && !/could not look/.test(was), was === is ? is : `${was} became ${is}`);
+    };
     check(`the new one is ${TO}`, has.version === TO, `${has.version} on ${has.engine}`);
     const moved = Number(FROM.split('.')[2]) < 12;
     check('it opened your profile, not a new one', path.win32.basename(has.profile) === path.win32.basename(had.profile) && /\\Primnox\\Nimbus\\/.test(has.profile) && (moved || has.profile === had.profile), has.profile);
@@ -221,7 +226,8 @@ const LOOK = `
     same('container tabs', 'containers');
     same('the search engine you picked', 'search');
     same('the list of downloads', 'downloads');
-    same('add-ons', 'addons');
+    if (seeded.skipped.some((s) => s.startsWith('add-on'))) console.log('add-ons: not looked at, the store could not be reached');
+    else same('add-ons', 'addons');
     same('notes and pages to read later', 'notebook');
     same('pinned apps', 'apps');
     same('what you hid on sites', 'hidden');
@@ -229,9 +235,9 @@ const LOOK = `
     same('your wallpaper', 'wallpaper');
     same('and its picture', 'wallpapers');
     same('every setting you changed', 'prefs');
-    same('the theme', 'theme');
+    check('the theme', has.prefs['nimbus.scene'] === 'tide' && has.theme === (had.theme === 'pine' ? 'dusk' : had.theme), `${had.theme} became ${has.theme}`);
     check('both workspaces', has.workspaces.map((w) => w.name).join() === had.workspaces.map((w) => w.name).join() && has.workspaces.length === 2, JSON.stringify(has.workspaces));
-    check('a workspace with a theme that is gone has its look-alike', has.workspaces.at(-1).scene && has.workspaces.at(-1).scene !== 'forest', String(has.workspaces.at(-1).scene));
+    check('a workspace with a theme that is gone has its look-alike', had.workspaces.at(-1).scene === 'pine' && has.workspaces.at(-1).scene === 'dusk', `${had.workspaces.at(-1).scene} became ${has.workspaces.at(-1).scene}`);
     const pages = (s) => s.tabs.filter((t) => t.url.startsWith(origin())).map((t) => `${t.url.slice(origin().length)} in ${t.workspace}${t.pinned ? ', pinned' : ''}`).sort().join('; ');
     check('open tabs, each in its workspace, and the pinned one', pages(has) === pages(had) && pages(had).split('; ').length === 4, `${pages(had)} became ${pages(has)}`);
     if (!WINE) check('the update log says it went well', has.log.some?.((l) => l.startsWith('updated:')) || moved, JSON.stringify(has.log));

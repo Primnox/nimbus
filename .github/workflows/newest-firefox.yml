@@ -182,7 +182,7 @@ jobs:
 
   # Nobody loses anything in an update: older Nimbus releases, used for a while,
   # update themselves to the new installer, and everything in them has to be
-  # there afterwards.
+  # there afterwards (tools/test-upgrade.js).
   update:
     needs: build
     if: needs.build.outputs.built == 'true'
