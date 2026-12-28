@@ -20,7 +20,8 @@ on:
     branches-ignore: [main]
     paths: [.github/workflows/newest-firefox.yml]
 
-concurrency: newest-firefox
+# The weekly one runs alone; trying out a change doesn't have to wait for it.
+concurrency: newest-firefox${{ github.event_name == 'push' && format('-{0}', github.sha) || '' }}
 
 # With pipefail, which GitHub's default shell leaves out.
 defaults:
