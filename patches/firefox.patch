@@ -167,14 +167,15 @@ index 3853476d0c..c860d972bc 100644
        macosx: {
          Arc: [["ULibDir", "Application Support", "Arc", "User Data"]],
 diff --git a/browser/components/migration/ChromeProfileMigrator.sys.mjs b/browser/components/migration/ChromeProfileMigrator.sys.mjs
-index 932420239a..221da1eaff 100644
+index 932420239a..8ad529a565 100644
 --- a/browser/components/migration/ChromeProfileMigrator.sys.mjs
 +++ b/browser/components/migration/ChromeProfileMigrator.sys.mjs
-@@ -1412,11 +1412,367 @@ export class OperaGXProfileMigrator extends ChromeProfileMigrator {
+@@ -1412,11 +1412,75 @@ export class OperaGXProfileMigrator extends ChromeProfileMigrator {
    _keychainServiceName = "Opera Safe Storage";
    _keychainAccountName = "Opera";
  
 -  getSourceProfiles() {
+-    return null;
 +  // Nimbus: newer Opera GX keeps its data in profile folders like Chrome
 +  // ("Default"); older versions kept it at the top of the data folder.
 +  async getSourceProfiles() {
@@ -183,301 +184,9 @@ index 932420239a..221da1eaff 100644
 +      return null;
 +    }
 +    return detectedProfiles;
-+  }
-+}
-+
-+/**
-+ * Arc migrator, added by Nimbus. History, passwords and autofill sit in
-+ * Chromium's usual files. Arc's Spaces, their pinned tabs and folders, and
-+ * the Favorites row live in StorableSidebar.json beside its User Data, so
-+ * those become bookmarks: the Favorites on the toolbar, then a folder for
-+ * each Space.
-+ */
-+export class ArcProfileMigrator extends ChromeProfileMigrator {
-+  static get key() {
-+    return "arc";
-+  }
-+
-+  static get displayNameL10nID() {
-+    return "migration-wizard-migrator-display-name-arc";
-+  }
-+
-+  _chromeUserDataPathSuffix = "Arc";
-+  _keychainServiceName = "Arc Safe Storage";
-+  _keychainAccountName = "Arc";
-+
-+  async getResources(aProfile) {
-+    let resources = await super.getResources(aProfile);
-+    let userData = await this._getChromeUserDataPathIfExists();
-+    if (!userData) {
-+      return resources;
-+    }
-+    // The sidebar belongs to Arc as a whole, so it comes with one profile:
-+    // Default, or the first other one. (Asking getSourceProfiles here would
-+    // loop, since it asks each profile for its resources.)
-+    if (aProfile) {
-+      let owner = "Default";
-+      if (!(await IOUtils.exists(PathUtils.join(userData, owner)))) {
-+        let names = (await IOUtils.getChildren(userData))
-+          .map(child => PathUtils.filename(child))
-+          .filter(name => /^Profile \d+$/.test(name))
-+          .sort((a, b) => parseInt(a.slice(8)) - parseInt(b.slice(8)));
-+        owner = names[0];
-+      }
-+      if (aProfile.id != owner) {
-+        return resources;
-+      }
-+    }
-+    let sidebar = await readArcSidebar(
-+      PathUtils.join(PathUtils.parent(userData), "StorableSidebar.json")
-+    );
-+    if (!sidebar) {
-+      return resources;
-+    }
-+    let chromium = resources.find(
-+      r => r.type == MigrationUtils.resourceTypes.BOOKMARKS
-+    );
-+    return [
-+      ...resources.filter(r => r != chromium),
-+      {
-+        type: MigrationUtils.resourceTypes.BOOKMARKS,
-+        migrate(aCallback) {
-+          (async () => {
-+            await MigrationUtils.insertManyBookmarksWrapper(
-+              sidebar,
-+              lazy.PlacesUtils.bookmarks.toolbarGuid
-+            );
-+          })().then(
-+            () => (chromium ? chromium.migrate(aCallback) : aCallback(true)),
-+            ex => {
-+              console.error(ex);
-+              aCallback(false);
-+            }
-+          );
-+        },
-+      },
-+    ];
-+  }
-+}
-+
-+const ARC_MAX_BYTES = 32 * 1024 * 1024;
-+const ARC_MAX_ITEMS = 100000;
-+const ARC_MAX_DEPTH = 32;
-+
-+/**
-+ * Reads Arc's StorableSidebar.json into bookmarks for the toolbar, or null
-+ * when there's nothing to bring over.
-+ *
-+ * @param {string} path
-+ * @returns {Promise<object[]|null>}
-+ */
-+async function readArcSidebar(path) {
-+  let json;
-+  try {
-+    let { size } = await IOUtils.stat(path);
-+    if (size > ARC_MAX_BYTES) {
-+      return null;
-+    }
-+    json = await IOUtils.readJSON(path);
-+  } catch {
-+    return null;
-+  }
-+  try {
-+    return arcSidebarBookmarks(json);
-+  } catch (ex) {
-+    console.error("Nimbus: reading Arc's sidebar", ex);
-     return null;
    }
  }
  
-+/**
-+ * The format isn't documented; this follows what open-source Arc exporters
-+ * read from real files. sidebar.containers holds one entry with `spaces` and
-+ * `items`, flat lists of ids and objects. A Space's newContainerIDs
-+ * (containerIDs in older builds) pairs a {pinned} or {unpinned} marker with a
-+ * container id. An item has id, parentID, childrenIds, title and data:
-+ * data.tab is a tab, data.list a folder, data.splitView tabs side by side,
-+ * and an itemContainer of type topApps is the Favorites row. Newer files may
-+ * keep the same lists under sidebarSyncState as items and spaceModels, each
-+ * object wrapped in value.
-+ *
-+ * @param {object} json The parsed file.
-+ * @returns {object[]|null} Bookmarks for insertManyBookmarksWrapper.
-+ */
-+export function arcSidebarBookmarks(json) {
-+  const isRecord = v => !!v && typeof v == "object" && !Array.isArray(v);
-+  const has = (o, k) =>
-+    isRecord(o) && Object.prototype.hasOwnProperty.call(o, k);
-+  const unwrap = v => (isRecord(v) && isRecord(v.value) ? v.value : v);
-+  const records = list =>
-+    Array.isArray(list) ? list.map(unwrap).filter(isRecord) : [];
-+  const text = v =>
-+    typeof v == "string" ? v.replace(/\s+/g, " ").trim().slice(0, 200) : "";
-+  const webUrl = v => {
-+    if (typeof v != "string" || v.length > 8192) {
-+      return null;
-+    }
-+    try {
-+      let url = new URL(v);
-+      return url.protocol == "http:" || url.protocol == "https:"
-+        ? url.href
-+        : null;
-+    } catch {
-+      return null;
-+    }
-+  };
-+  const FOLDER = lazy.PlacesUtils.bookmarks.TYPE_FOLDER;
-+
-+  let model = null;
-+  let containers = json?.sidebar?.containers;
-+  let container = Array.isArray(containers)
-+    ? containers.find(
-+        c => isRecord(c) && Array.isArray(c.spaces) && Array.isArray(c.items)
-+      )
-+    : null;
-+  if (container) {
-+    model = {
-+      spaces: records(container.spaces),
-+      items: records(container.items),
-+    };
-+  } else if (Array.isArray(json?.sidebarSyncState?.items)) {
-+    model = {
-+      spaces: records(json.sidebarSyncState.spaceModels),
-+      items: records(json.sidebarSyncState.items),
-+    };
-+  }
-+  if (!model) {
-+    return null;
-+  }
-+
-+  let items = new Map();
-+  let byParent = new Map();
-+  for (let item of model.items.slice(0, ARC_MAX_ITEMS)) {
-+    if (typeof item.id != "string" || !item.id || items.has(item.id)) {
-+      continue;
-+    }
-+    items.set(item.id, item);
-+    if (typeof item.parentID == "string") {
-+      if (!byParent.has(item.parentID)) {
-+        byParent.set(item.parentID, []);
-+      }
-+      byParent.get(item.parentID).push(item.id);
-+    }
-+  }
-+  // childrenIds keeps Arc's order; children that only name their parent
-+  // through parentID come after.
-+  const childIds = id => {
-+    let item = items.get(id);
-+    let ordered = Array.isArray(item?.childrenIds)
-+      ? item.childrenIds.filter(c => typeof c == "string" && items.has(c))
-+      : [];
-+    let seen = new Set(ordered);
-+    for (let c of byParent.get(id) || []) {
-+      if (!seen.has(c)) {
-+        seen.add(c);
-+        ordered.push(c);
-+      }
-+    }
-+    return ordered;
-+  };
-+
-+  let claimed = new Set();
-+  const tree = (id, depth) => {
-+    let out = [];
-+    if (depth > ARC_MAX_DEPTH) {
-+      return out;
-+    }
-+    for (let childId of childIds(id)) {
-+      if (claimed.has(childId)) {
-+        continue;
-+      }
-+      claimed.add(childId);
-+      let item = items.get(childId);
-+      let data = isRecord(item.data) ? item.data : {};
-+      if (has(data, "tab")) {
-+        let url = webUrl(data.tab?.savedURL);
-+        if (url) {
-+          out.push({
-+            url,
-+            title: text(item.title) || text(data.tab?.savedTitle) || url,
-+          });
-+        }
-+      } else if (has(data, "list")) {
-+        out.push({
-+          type: FOLDER,
-+          title: text(item.title) || "Folder",
-+          children: tree(childId, depth + 1),
-+        });
-+      } else if (has(data, "splitView")) {
-+        out.push(...tree(childId, depth + 1));
-+      }
-+      // Notes, Easels and anything else have no address to keep.
-+    }
-+    return out;
-+  };
-+  const section = ids =>
-+    ids.flatMap(id => {
-+      if (!items.has(id) || claimed.has(id)) {
-+        return [];
-+      }
-+      claimed.add(id);
-+      return tree(id, 1);
-+    });
-+
-+  let toolbar = [];
-+  // The Favorites row first, once per address.
-+  let seenFavorites = new Set();
-+  for (let item of items.values()) {
-+    if (!has(item.data?.itemContainer?.containerType, "topApps")) {
-+      continue;
-+    }
-+    for (let entry of section([item.id])) {
-+      if (entry.url && !seenFavorites.has(entry.url)) {
-+        seenFavorites.add(entry.url);
-+        toolbar.push(entry);
-+      }
-+    }
-+  }
-+  // Then each Space: its pinned tabs and folders, and its Today tabs in a
-+  // folder of their own.
-+  let untitled = 0;
-+  for (let space of model.spaces) {
-+    if (typeof space.id != "string") {
-+      continue;
-+    }
-+    let list = [];
-+    if (Array.isArray(space.newContainerIDs)) {
-+      list = space.newContainerIDs;
-+    } else if (Array.isArray(space.containerIDs)) {
-+      list = space.containerIDs;
-+    }
-+    let pinned = [];
-+    let today = [];
-+    for (let i = 0; i + 1 < list.length; i++) {
-+      let marker = list[i];
-+      let id = list[i + 1];
-+      if (typeof id != "string") {
-+        continue;
-+      }
-+      if (marker == "pinned" || has(marker, "pinned")) {
-+        pinned.push(id);
-+      } else if (marker == "unpinned" || has(marker, "unpinned")) {
-+        today.push(id);
-+      }
-+    }
-+    let title = text(space.title) || `Space ${++untitled}`;
-+    let children = section(pinned);
-+    let todayTabs = section(today);
-+    if (todayTabs.length) {
-+      children.push({ type: FOLDER, title: "Today", children: todayTabs });
-+    }
-+    if (children.length) {
-+      toolbar.push({ type: FOLDER, title, children });
-+    }
-+  }
-+  return toolbar.length ? toolbar : null;
-+}
-+
 +/**
 + * Nimbus: browsers built on Chromium that Firefox doesn't list. Each needs
 + * only a key, its name (migration-wizard-migrator-display-name-<key>) and
@@ -540,7 +249,7 @@ index 932420239a..221da1eaff 100644
   * Vivaldi migrator
   */
 diff --git a/browser/components/migration/MigrationUtils.sys.mjs b/browser/components/migration/MigrationUtils.sys.mjs
-index 30f8d0080f..ea27711501 100644
+index 30f8d0080f..c1b7f3e582 100644
 --- a/browser/components/migration/MigrationUtils.sys.mjs
 +++ b/browser/components/migration/MigrationUtils.sys.mjs
 @@ -102,7 +102,8 @@ const MIGRATOR_MODULES = Object.freeze({
@@ -553,17 +262,10 @@ index 30f8d0080f..ea27711501 100644
    },
    ChromiumProfileMigrator: {
      moduleURI:
-@@ -139,6 +140,139 @@ const MIGRATOR_MODULES = Object.freeze({
+@@ -139,6 +140,132 @@ const MIGRATOR_MODULES = Object.freeze({
        "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
      platforms: ["macosx", "win"],
    },
-+  // Nimbus: Arc.
-+  ArcProfileMigrator: {
-+    moduleURI:
-+      "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs",
-+    platforms: ["macosx", "win"],
-+  },
-+
 +  // Nimbus: more browsers built on Chromium, and Firefox and its forks.
 +  OperaAirProfileMigrator: {
 +    moduleURI:
@@ -693,7 +395,7 @@ index 30f8d0080f..ea27711501 100644
  
    InternalTestingProfileMigrator: {
      moduleURI:
-@@ -540,6 +674,13 @@ class MigrationUtils {
+@@ -540,6 +667,13 @@ class MigrationUtils {
        Opera: "opera",
        Vivaldi: "vivaldi",
        "Opera GX": "opera-gx",
@@ -1861,14 +1563,13 @@ index 9e2dd64fcc..df8db8f225 100644
  identity-remove-cert-exception =
      .label = Remove Exception
 diff --git a/browser/locales/en-US/browser/migrationWizard.ftl b/browser/locales/en-US/browser/migrationWizard.ftl
-index 205971b21b..bfaa3f4725 100644
+index 205971b21b..80a1d39596 100644
 --- a/browser/locales/en-US/browser/migrationWizard.ftl
 +++ b/browser/locales/en-US/browser/migrationWizard.ftl
-@@ -44,6 +44,33 @@ migration-wizard-migrator-display-name-file-bookmarks = Bookmarks from HTML file
+@@ -44,6 +44,32 @@ migration-wizard-migrator-display-name-file-bookmarks = Bookmarks from HTML file
  migration-wizard-migrator-display-name-ie = Microsoft Internet Explorer
  migration-wizard-migrator-display-name-opera = Opera
  migration-wizard-migrator-display-name-opera-gx = Opera GX
-+migration-wizard-migrator-display-name-arc = Arc
 +migration-wizard-migrator-display-name-opera-air = Opera Air
 +migration-wizard-migrator-display-name-opera-beta = Opera Beta
 +migration-wizard-migrator-display-name-opera-developer = Opera Developer
@@ -6466,6 +6167,22 @@ index 5ee13f271e..296d9d624b 100644
        );
      }
      return Promise.all(removalPromises);
+diff --git a/toolkit/components/nimbus/ExperimentAPI.sys.mjs b/toolkit/components/nimbus/ExperimentAPI.sys.mjs
+index 64997a25cc..1c2a53a4f9 100644
+--- a/toolkit/components/nimbus/ExperimentAPI.sys.mjs
++++ b/toolkit/components/nimbus/ExperimentAPI.sys.mjs
+@@ -529,8 +529,10 @@ export const ExperimentAPI = new (class {
+     return this.labsEnabled || this.rolloutsEnabled || this.studiesEnabled;
+   }
+ 
++  // Primnox's Nimbus has none of Mozilla's trials, so it doesn't fetch their
++  // list either.
+   get labsEnabled() {
+-    return Services.policies.isAllowed("FirefoxLabs");
++    return false;
+   }
+ 
+   get rolloutsEnabled() {
 diff --git a/toolkit/components/pdfjs/content/build/pdf.worker.editor.mjs b/toolkit/components/pdfjs/content/build/pdf.worker.editor.mjs
 index 72febd157c..64de4abdf1 100644
 --- a/toolkit/components/pdfjs/content/build/pdf.worker.editor.mjs

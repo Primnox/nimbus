@@ -664,27 +664,25 @@
 }
 :root[nimbus] {
   background-color: var(--nimbus-paper) !important;
-  --toolbar-bgcolor: transparent;
-  --toolbar-color: var(--nimbus-fg);
+  --toolbar-background-color: transparent;
+  --toolbar-text-color: var(--nimbus-fg);
   --toolbarbutton-icon-fill: var(--nimbus-fg-2);
-  --toolbarbutton-hover-background: var(--nimbus-hover);
-  --toolbarbutton-active-background: var(--nimbus-press);
+  --toolbarbutton-background-color-hover: var(--nimbus-hover);
+  --toolbarbutton-background-color-active: var(--nimbus-press);
   --toolbar-field-background-color: var(--nimbus-field);
-  --toolbar-field-focus-background-color: var(--nimbus-panel);
-  --toolbar-field-color: var(--nimbus-fg);
-  --toolbar-field-focus-color: var(--nimbus-fg);
+  --toolbar-field-background-color-focus: var(--nimbus-panel);
+  --toolbar-field-text-color: var(--nimbus-fg);
+  --toolbar-field-text-color-focus: var(--nimbus-fg);
   --toolbar-field-border-color: transparent;
-  --toolbar-field-focus-border-color: transparent;
-  --tab-selected-bgcolor: var(--nimbus-glass-3);
-  --tab-selected-textcolor: var(--nimbus-fg);
-  --tab-hover-background-color: var(--nimbus-hover);
+  --toolbar-field-border-color-focus: transparent;
+  --tab-background-color-selected: var(--nimbus-glass-3);
+  --tab-text-color-selected: var(--nimbus-fg);
+  --tab-background-color-hover: var(--nimbus-hover);
   --tab-border-radius: 10px;
-  --tab-selected-shadow: inset 0 1px 0 var(--nimbus-edge), 0 6px 18px -10px rgba(0, 0, 0, 0.3);
+  --tab-box-shadow-selected: inset 0 1px 0 var(--nimbus-edge), 0 6px 18px -10px rgba(0, 0, 0, 0.3);
   --tabpanel-background-color: transparent;
   --sidebar-background-color: transparent;
   --sidebar-text-color: var(--nimbus-fg);
-  --arrowpanel-background: var(--nimbus-panel);
-  --arrowpanel-color: var(--nimbus-fg);
   --focus-outline-color: color-mix(in srgb, var(--nimbus-accent) 70%, transparent);
   color: var(--nimbus-fg);
 }
@@ -1201,7 +1199,7 @@
   backdrop-filter: blur(22px) saturate(1.2);
 }
 :root[nimbus-layout="top"] #nav-bar-customization-target > .toolbarbutton-1 {
-  --toolbarbutton-inner-padding: 6px;
+  --toolbarbutton-padding-inner: 6px;
 }
 :root[nimbus-layout="top"] #urlbar-container {
   margin-inline: 2px !important;
@@ -1522,12 +1520,8 @@
   --panel-border-radius: 12px;
   --panel-box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 16px 36px -12px rgba(0, 0, 0, 0.32);
   --menuitem-border-radius: 8px;
-  --arrowpanel-background: var(--nimbus-menu);
-  --arrowpanel-color: var(--nimbus-fg);
-  --arrowpanel-border-color: var(--nimbus-line);
-  --arrowpanel-border-radius: 14px;
-  --panel-item-hover-bgcolor: var(--nimbus-hover-solid);
-  --panel-item-active-bgcolor: var(--nimbus-press-solid);
+  --button-background-color-menu-hover: var(--nimbus-hover-solid);
+  --button-background-color-menu-active: var(--nimbus-press-solid);
 }
 :root[nimbus][nimbus-tone="light"] {
   --nimbus-hover-solid: rgba(40, 52, 40, 0.07);

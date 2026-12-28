@@ -271,7 +271,7 @@ class Adblock {
   // page, only its own site.
   topHost(loadInfo) {
     try {
-      const context = loadInfo.browsingContext || BrowsingContext.get(loadInfo.workerAssociatedBrowsingContextID);
+      const context = loadInfo.browsingContext || BrowsingContext.get(loadInfo.associatedBrowsingContextID);
       const uri = context ? context.top.currentURI : loadInfo.loadingPrincipal.URI;
       return uri && /^https?$/.test(uri.scheme) ? uri.host : "";
     } catch {

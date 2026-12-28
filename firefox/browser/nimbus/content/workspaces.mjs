@@ -347,7 +347,8 @@ export class Workspaces {
       remove.disabled = this.list.length < 2;
       paintings.replaceChildren();
       const option = (id, label) => {
-        const item = xul("menuitem", { type: "radio", label, checked: String((ws && ws.scene) === id) });
+        const item = xul("menuitem", { type: "radio", label });
+        item.toggleAttribute("checked", (ws && ws.scene) === id);
         item.addEventListener("command", () => this.setScene(this.menuFor, id));
         return item;
       };
@@ -374,7 +375,8 @@ export class Workspaces {
         }
         movePopup.replaceChildren(
           ...this.list.map((ws) => {
-            const item = xul("menuitem", { label: ws.name, type: "radio", checked: String(this.of(tab) === ws.id) });
+            const item = xul("menuitem", { label: ws.name, type: "radio" });
+            item.toggleAttribute("checked", this.of(tab) === ws.id);
             item.addEventListener("command", () => {
               const tabs = this.win.TabContextMenu.contextTab.multiselected ? this.gBrowser.selectedTabs : [tab];
               for (const t of tabs) {

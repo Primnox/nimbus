@@ -1177,7 +1177,7 @@ var gNimbus = {
       item.hidden = sep.hidden = !show;
       if (show) {
         item.setAttribute("label", `Allow ads on ${host}`);
-        item.setAttribute("checked", String(NimbusAdblock.isAllowed(host)));
+        item.toggleAttribute("checked", NimbusAdblock.isAllowed(host));
       }
     });
     item.addEventListener("command", () => {

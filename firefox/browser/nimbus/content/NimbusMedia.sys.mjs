@@ -192,9 +192,10 @@ class Media {
   watch(controller, browser) {
     this.watched.add(controller);
     const update = () => {
-      const tab = browser.ownerGlobal && browser.ownerGlobal.gBrowser && browser.ownerGlobal.gBrowser.getTabForBrowser(browser);
+      const win = browser.documentGlobal;
+      const tab = win?.gBrowser?.getTabForBrowser(browser);
       if (tab) {
-        this.refresh(controller, browser, tab, browser.ownerGlobal);
+        this.refresh(controller, browser, tab, win);
       }
     };
     for (const ev of ["activated", "deactivated", "metadatachange", "playbackstatechange", "supportedkeyschange", "audiblechange"]) {

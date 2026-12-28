@@ -147,15 +147,6 @@
   --table-row-background-color-alternate: var(--nl-hover) !important;
   --table-header-background-color: var(--nimbus-accent) !important;
   --table-header-text-color: var(--nimbus-on-accent) !important;
-  --in-content-page-background: var(--nl-paper) !important;
-  --in-content-page-color: var(--nl-fg) !important;
-  --in-content-text-color: var(--nl-fg) !important;
-  --in-content-accent-color: var(--nimbus-accent) !important;
-  --in-content-primary-button-background: var(--nimbus-accent) !important;
-  --in-content-primary-button-text-color: var(--nimbus-on-accent) !important;
-  --in-content-box-background: var(--nl-card) !important;
-  --in-content-border-color: var(--nl-line-2) !important;
-  --in-content-focus-outline-color: var(--nimbus-accent) !important;
   font-family: var(--nl-font) !important;
 }
 :root[nimbus-tone="dark"] {

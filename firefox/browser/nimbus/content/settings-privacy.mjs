@@ -576,22 +576,20 @@ async function importPasswordFile() {
 
 export function passwordsCards({ importBrowser }) {
   const system = Services.scriptSecurityManager.getSystemPrincipal();
-  const count = (() => {
-    try {
-      return Services.logins.countLogins("", "", "");
-    } catch {
-      return 0;
-    }
-  })();
+  const saved = actionRow({
+    id: "passwords.open",
+    label: "Saved passwords",
+    hint: "Saved on this PC",
+    buttons: [["Open Passwords", () => chromeWin.switchToTabHavingURI("about:logins", true, { triggeringPrincipal: system })]],
+  });
+  Services.logins.countLoginsAsync("", "", "").then(
+    (n) => (saved.querySelector(".row-hint").textContent = `${n} saved on this PC`),
+    (e) => console.error("Nimbus: counting passwords", e)
+  );
   return [
     card(
       "Passwords",
-      actionRow({
-        id: "passwords.open",
-        label: "Saved passwords",
-        hint: `${count} saved on this PC`,
-        buttons: [["Open Passwords", () => chromeWin.switchToTabHavingURI("about:logins", true, { triggeringPrincipal: system })]],
-      }),
+      saved,
       switchRow({ id: "passwords.save", label: "Offer to save passwords", hint: "Nimbus asks after you sign in somewhere new.", pref: "signon.rememberSignons" }),
       switchRow({ id: "passwords.fill", label: "Fill in usernames and passwords", pref: "signon.autofillForms" }),
       switchRow({ id: "passwords.suggest", label: "Suggest strong passwords", hint: "When you make a new account.", pref: "signon.generation.enabled" }),

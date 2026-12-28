@@ -128,7 +128,10 @@ export class NotebookPanel {
       try {
         host = new URL(x.url).host.replace(/^www\./, "");
       } catch {}
-      const img = x.icon && /^(data:|https:|page-icon:|chrome:)/.test(x.icon) ? h(d, "img", { class: "nb-fav", src: x.icon, alt: "" }) : h(d, "span", { class: "nb-fav nb-letter", text: (host || "?").charAt(0).toUpperCase() });
+      // Firefox wraps some icons in an address only its tabs can load; the one
+      // it keeps for the page does here.
+      const src = /^moz-remote-image:/.test(x.icon || "") ? `page-icon:${x.url}` : x.icon;
+      const img = src && /^(data:|https:|page-icon:|chrome:)/.test(src) ? h(d, "img", { class: "nb-fav", src, alt: "" }) : h(d, "span", { class: "nb-fav nb-letter", text: (host || "?").charAt(0).toUpperCase() });
       return h(
         d,
         "div",
@@ -148,7 +151,7 @@ export class NotebookPanel {
 
   openLater(x, e) {
     const gb = this.win.gBrowser;
-    const tab = gb.addTab(x.url, { triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}), index: gb.selectedTab._tPos + 1 });
+    const tab = gb.addAdjacentTab(gb.selectedTab, x.url, { triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}) });
     if (!e || !(e.ctrlKey || e.metaKey || e.button === 1)) {
       gb.selectedTab = tab;
     }

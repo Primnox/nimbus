@@ -460,7 +460,7 @@ function neverTranslated() {
 // The languages Nimbus's own menus can use: the ones installed.
 function interfaceLanguageRow() {
   const available = [...Services.locale.availableLocales];
-  const requested = Services.locale.requestedLocales[0] || Services.locale.appLocaleAsBCP47;
+  const requested = Services.locale.requestedLocales[0] || Services.locale.appLocale;
   const names = available.map((code) => ({ value: code, label: languageName(code), prefs: { "intl.locale.requested": code } }));
   return choiceRow({
     id: "languages.interface",
@@ -469,7 +469,7 @@ function interfaceLanguageRow() {
     aria: "Nimbus's language",
     options: names.length ? names : [{ value: requested, label: languageName(requested), prefs: { "intl.locale.requested": requested } }],
     // An empty request follows the system, which is the first language here.
-    get: () => Math.max(0, names.findIndex((n) => n.value === (Services.locale.requestedLocales[0] || Services.locale.appLocaleAsBCP47))),
+    get: () => Math.max(0, names.findIndex((n) => n.value === (Services.locale.requestedLocales[0] || Services.locale.appLocale))),
     states: [],
     watch: ["intl.locale.requested"],
     set: async (o) => {

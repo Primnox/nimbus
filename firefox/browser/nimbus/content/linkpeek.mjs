@@ -136,7 +136,7 @@ export class LinkPeek {
     this.close();
     if (url) {
       const gb = this.win.gBrowser;
-      gb.selectedTab = gb.addTab(url, { triggeringPrincipal: principal, index: gb.selectedTab._tPos + 1 });
+      gb.selectedTab = gb.addAdjacentTab(gb.selectedTab, url, { triggeringPrincipal: principal });
     }
   }
 
@@ -148,12 +148,12 @@ export class LinkPeek {
     const here = gb.selectedTab;
     if (!url || here.pinned || here.splitview) {
       if (url) {
-        gb.selectedTab = gb.addTab(url, { triggeringPrincipal: principal, index: here._tPos + 1 });
+        gb.selectedTab = gb.addAdjacentTab(here, url, { triggeringPrincipal: principal });
       }
       return;
     }
-    const tab = gb.addTab(url, { triggeringPrincipal: principal, index: here._tPos + 1 });
-    gb.addTabSplitView([here, tab], { trigger: "menu_add" });
+    const tab = gb.addAdjacentTab(here, url, { triggeringPrincipal: principal });
+    gb.addTabSplitView([here, tab], { insertBefore: here, trigger: "menu_add" });
     gb.selectedTab = tab;
   }
 
