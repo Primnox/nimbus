@@ -23,6 +23,10 @@ use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows, WindowExtW
 use tao::window::{Icon, WindowBuilder};
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_CANCELLED, WAIT_OBJECT_0};
 use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE};
+use windows_sys::Win32::System::Registry::{
+    RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE,
+    KEY_READ, KEY_WOW64_64KEY, RRF_RT_REG_SZ,
+};
 use windows_sys::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE};
 use windows_sys::Win32::UI::Shell::{
     ShellExecuteExW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
@@ -64,6 +68,62 @@ fn default_dir() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
     base.join("Primnox").join("Nimbus")
+}
+
+fn has_nimbus(dir: &Path) -> bool {
+    // Up to 1.0.11 it ran as firefox.exe.
+    dir.join(EXE).exists() || dir.join("firefox.exe").exists()
+}
+
+/// Where Nimbus goes: the folder it is in already, else the usual one. A
+/// profile belongs to the folder its Nimbus runs from, so a second folder would
+/// open an empty Nimbus and look as if everything was lost.
+fn nimbus_dir() -> PathBuf {
+    let usual = default_dir();
+    if has_nimbus(&usual) {
+        return usual;
+    }
+    [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER].into_iter().find_map(installed_in).unwrap_or(usual)
+}
+
+/// The folder in Windows' list of installed apps, if Nimbus is still there.
+fn installed_in(root: HKEY) -> Option<PathBuf> {
+    let list = wide(r"Software\Microsoft\Windows\CurrentVersion\Uninstall");
+    let mut key: HKEY = std::ptr::null_mut();
+    if unsafe { RegOpenKeyExW(root, list.as_ptr(), 0, KEY_READ | KEY_WOW64_64KEY, &mut key) } != 0 {
+        return None;
+    }
+    let mut found = None;
+    for index in 0.. {
+        let mut name = [0u16; 256];
+        let mut len = name.len() as u32;
+        let next = unsafe {
+            RegEnumKeyExW(key, index, name.as_mut_ptr(), &mut len, std::ptr::null(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut())
+        };
+        if next != 0 {
+            break;
+        }
+        // Such as "Primnox Nimbus 164.0a1 (x64 en-US)".
+        if !String::from_utf16_lossy(&name[..len as usize]).starts_with("Primnox Nimbus") {
+            continue;
+        }
+        let value = wide("InstallLocation");
+        let mut text = [0u16; 1024];
+        let mut size = std::mem::size_of_val(&text) as u32;
+        let read = unsafe {
+            RegGetValueW(key, name.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), text.as_mut_ptr().cast(), &mut size)
+        };
+        if read == 0 {
+            let end = text.iter().position(|&c| c == 0).unwrap_or(text.len());
+            let dir = PathBuf::from(String::from_utf16_lossy(&text[..end]));
+            if has_nimbus(&dir) {
+                found = Some(dir);
+                break;
+            }
+        }
+    }
+    unsafe { RegCloseKey(key) };
+    found
 }
 
 /// Writes the installer next to its settings in a fresh temp folder.
@@ -151,8 +211,7 @@ fn run_quietly(args: &[String]) -> ! {
 
 /// The install itself, on its own thread, reporting to the window.
 fn install(options: Options, proxy: EventLoopProxy<UserEvent>) {
-    // Nimbus was already here (as nimbus.exe, or firefox.exe up to 1.0.11).
-    let updated = options.dir.join(EXE).exists() || options.dir.join("firefox.exe").exists();
+    let updated = has_nimbus(&options.dir);
     let (dir, exe, ini) = match unpack(Some(&options)) {
         Ok(v) => v,
         Err(e) => {
@@ -209,8 +268,8 @@ fn main() -> wry::Result<()> {
         run_quietly(&args);
     }
 
-    let dir = default_dir();
-    let page = PAGE.replace("{{DEFAULT_DIR}}", &dir.display().to_string());
+    let dir = nimbus_dir();
+    let page = PAGE.replace("{{DEFAULT_DIR}}", &dir.display().to_string().replace('&', "&amp;"));
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
@@ -260,7 +319,7 @@ fn main() -> wry::Result<()> {
                 Some("install") => {
                     let dir = msg["dir"].as_str().map(str::trim).filter(|d| !d.is_empty()).map(PathBuf::from);
                     UserEvent::Install(Options {
-                        dir: dir.unwrap_or_else(default_dir),
+                        dir: dir.unwrap_or_else(nimbus_dir),
                         desktop: msg["desktop"].as_bool().unwrap_or(true),
                         taskbar: msg["taskbar"].as_bool().unwrap_or(true),
                     })
@@ -342,4 +401,27 @@ fn main() -> wry::Result<()> {
             _ => {}
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows_sys::Win32::System::Registry::{RegDeleteTreeW, RegSetKeyValueW, REG_SZ};
+
+    // Someone who chose a folder of their own the first time.
+    #[test]
+    fn finds_the_nimbus_that_is_here() {
+        let dir = std::env::temp_dir().join("Tom & Jerry's Nimbus");
+        std::fs::create_dir_all(&dir).unwrap();
+        let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Primnox Nimbus 0.0 (test)");
+        let (value, text) = (wide("InstallLocation"), wide(&dir));
+        unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), value.as_ptr(), REG_SZ, text.as_ptr().cast(), (text.len() * 2) as u32) };
+        let gone = installed_in(HKEY_CURRENT_USER);
+        std::fs::write(dir.join(EXE), b"").unwrap();
+        let here = installed_in(HKEY_CURRENT_USER);
+        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, key.as_ptr()) };
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(gone, None, "a folder without Nimbus in it doesn't count");
+        assert_eq!(here, Some(dir));
+    }
 }
