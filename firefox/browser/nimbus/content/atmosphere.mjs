@@ -25,6 +25,8 @@ export class Atmosphere {
     this.onPaint = null;
     this.placeholder = null;
     this.placeholderLayer = null;
+    // The scene key of the newest painting put up.
+    this.painted = null;
   }
 
   mount(parent) {
@@ -54,7 +56,13 @@ export class Atmosphere {
         (e) => console.warn("Nimbus: the kept painting didn't load", e)
       );
     }
-    const picture = wallpaper ? NimbusWallpapers.url(id) : paintScene(doc, id, scene, seed ?? scene.seed);
+    const paint = () => paintScene(doc, id, scene, seed ?? scene.seed);
+    const picture = wallpaper
+      ? NimbusWallpapers.url(id).catch((e) => {
+          console.warn("Nimbus: the wallpaper's file is gone, so the theme's painting shows", e);
+          return paint();
+        })
+      : paint();
     picture
       .then((url) => {
         if (this.sceneKey !== key || !url) {
@@ -62,6 +70,7 @@ export class Atmosphere {
         }
         const layer = h(doc, "div", { class: `atmo-scene entering${wallpaper ? " custom" : ""}` }, h(doc, "img", { class: "atmo-paint", src: url, alt: "", draggable: "false" }));
         this.scenes.append(layer);
+        this.painted = key;
         layer.firstChild
           .decode()
           .catch((e) => console.warn("Nimbus: the painting didn't decode", e))

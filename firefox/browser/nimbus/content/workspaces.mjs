@@ -69,6 +69,8 @@ export class Workspaces {
         this.gBrowser.hideTab(e.target, "nimbus-workspaces");
       }
     });
+    // A pinned tab is in every workspace; unpinned, it stays in the one in view.
+    tabs.addEventListener("TabUnpinned", (e) => this.join(e.target));
     // Choosing a tab from another workspace (from the address bar's "switch
     // to tab", say) goes to that workspace.
     tabs.addEventListener("TabSelect", (e) => {
@@ -83,32 +85,36 @@ export class Workspaces {
     // workspaces still hold tabs. Closing a workspace's last tab leaves a new
     // tab in it instead, decided before Firefox looks.
     const gb = this.gBrowser;
-    const keep = (closing) => {
-      if (!this.ready) {
-        return;
-      }
-      const going = new Set(closing);
-      const stays = gb.tabs.some((t) => !going.has(t) && !t.hidden && !t.closing);
-      if (!stays && gb.tabs.some((t) => t.hidden && !going.has(t))) {
-        gb.addTrustedTab(this.win.BROWSER_NEW_TAB_URL);
-      }
-    };
     const removeTab = gb.removeTab.bind(gb);
     gb.removeTab = (tab, options) => {
-      keep([tab]);
+      this.keepOpen([tab]);
       return removeTab(tab, options);
     };
     const removeTabs = gb.removeTabs.bind(gb);
     gb.removeTabs = (list, options) => {
-      keep(list);
+      this.keepOpen(list);
       return removeTabs(list, options);
     };
+    // Dragging a tab out ends in the other window's gBrowser, before Nimbus has
+    // started there, so this goes on what every window's gBrowser shares, once.
+    const shared = Object.getPrototypeOf(gb);
+    if (!shared.nimbusKeepsOpen) {
+      shared.nimbusKeepsOpen = true;
+      const swap = shared.swapBrowsersAndCloseOther;
+      shared.swapBrowsersAndCloseOther = function (ours, other) {
+        other.ownerDocument.defaultView.gNimbus?.workspaces?.keepOpen([other]);
+        const swapped = swap.call(this, ours, other);
+        ours.ownerDocument.defaultView.gNimbus?.workspaces?.join(ours);
+        return swapped;
+      };
+    }
     Services.prefs.addObserver(PREF, this);
     this.win.addEventListener("unload", () => Services.prefs.removeObserver(PREF, this), { once: true });
 
     await SessionStore.promiseAllWindowsRestored;
     const saved = SessionStore.getCustomWindowValue(this.win, KEY);
-    this.currentId = this.list.some((w) => w.id === saved) ? saved : this.list[0].id;
+    // A tab dragged out into a window of its own is still in its workspace.
+    this.currentId = this.list.some((w) => w.id === saved) ? saved : this.of(this.gBrowser.selectedTab);
     for (const tab of this.gBrowser.tabs) {
       if (!SessionStore.getCustomTabValue(tab, KEY)) {
         SessionStore.setCustomTabValue(tab, KEY, this.currentId);
@@ -118,12 +124,38 @@ export class Workspaces {
     this.switchTo(this.currentId);
   }
 
+  // A tab from another window comes with its workspace's name on it, but joins
+  // the one in view here, and so does a tab that was just unpinned.
+  join(tab) {
+    if (this.ready) {
+      SessionStore.setCustomTabValue(tab, KEY, this.currentId);
+    }
+  }
+
+  // Opens a new tab when the ones going are the last in view and other
+  // workspaces still have some.
+  keepOpen(closing) {
+    if (!this.ready) {
+      return;
+    }
+    const gb = this.gBrowser;
+    const going = new Set(closing);
+    const stays = gb.tabs.some((t) => !going.has(t) && !t.hidden && !t.closing);
+    if (!stays && gb.tabs.some((t) => t.hidden && !going.has(t))) {
+      gb.addTrustedTab(this.win.BROWSER_NEW_TAB_URL);
+    }
+  }
+
   observe() {
     const before = this.current();
     this.list = readWorkspaces();
     if (!this.list.some((w) => w.id === this.currentId)) {
       this.switchTo(this.list[0].id);
       return;
+    }
+    // The tabs of a workspace that was deleted may be in this one now.
+    for (const tab of this.tabsOf(this.currentId)) {
+      this.gBrowser.showTab(tab);
     }
     this.draw();
     const after = this.current();
@@ -312,7 +344,7 @@ export class Workspaces {
           },
           ondblclick: () => this.rename(ws.id),
         },
-        h(d, "span", { class: "ws-dot", text: ws.name.charAt(0).toUpperCase() }),
+        h(d, "span", { class: "ws-dot", text: ([...ws.name][0] || "").toUpperCase() }),
         h(d, "span", { class: "ws-name", text: ws.name })
       )
     );

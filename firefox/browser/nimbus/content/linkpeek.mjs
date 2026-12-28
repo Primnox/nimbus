@@ -79,6 +79,7 @@ export class LinkPeek {
     }
     this.close();
     this.principal = principal;
+    this.url = url;
     const b = this.doc.createXULElement("browser");
     const attrs = {
       type: "content",
@@ -124,10 +125,11 @@ export class LinkPeek {
     this.title.textContent = b.contentTitle || "";
   }
 
+  // Until the page has answered, the address it was opened with.
   currentUrl() {
     const b = this.browser;
     const spec = b && b.currentURI ? b.currentURI.spec : "";
-    return /^https?:/.test(spec) ? spec : null;
+    return /^https?:/.test(spec) ? spec : this.url;
   }
 
   openInTab() {

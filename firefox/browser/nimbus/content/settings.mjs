@@ -299,8 +299,17 @@ function tweakCard(site, t) {
 
 function tweaksSection() {
   const list = h(d, "div", { class: "tweak-list" });
+  let drawn = null;
   const draw = (sites) => {
     const entries = Object.entries(sites).sort(([a], [b]) => a.localeCompare(b));
+    // A style is saved by clicking elsewhere. If that drew the cards anew, the
+    // button being clicked would be gone before the click was through.
+    const cards = JSON.stringify(entries.map(([site, t]) => [site, (t.hide || []).length]));
+    if (cards === drawn) {
+      list.querySelectorAll("textarea").forEach((area, i) => (area.value = entries[i][1].css || ""));
+      return;
+    }
+    drawn = cards;
     list.replaceChildren(
       ...(entries.length ? entries.map(([site, t]) => tweakCard(site, t)) : [h(d, "p", { class: "note", text: "Nothing yet. Right-click any part of a page and choose Hide this." })])
     );
@@ -346,6 +355,10 @@ function tweaksSection() {
 
 // ---- workspaces ----
 
+// While a new name is being saved: the page isn't drawn anew for that, or the
+// next field, clicked to get here, would lose what's typed in it.
+let naming = false;
+
 function workspacesSection() {
   const list = readWorkspaces();
   const change = (id, fn) => {
@@ -361,7 +374,9 @@ function workspacesSection() {
     name.addEventListener("change", () => {
       const v = name.value.trim();
       if (v) {
+        naming = true;
         change(ws.id, (w) => (w.name = v));
+        naming = false;
       }
     });
     const paint = h(
@@ -885,6 +900,9 @@ render();
 // Redraw the cards when a choice changes here or anywhere else.
 const observer = {
   observe() {
+    if (naming) {
+      return;
+    }
     const y = window.scrollY;
     render().then(() => window.scrollTo(0, y));
   },

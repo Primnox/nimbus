@@ -15,7 +15,9 @@ const { NimbusApps } = ChromeUtils.importESModule("chrome://browser/content/nimb
 const { NimbusWallpapers: wallpapers } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusWallpapers.sys.mjs");
 const { SearchService } = ChromeUtils.importESModule("moz-src:///toolkit/components/search/SearchService.sys.mjs");
 
-const chromeWin = window.browsingContext.topChromeWindow;
+let chromeWin = window.browsingContext.topChromeWindow;
+// Dragged into another window, the tab takes this page along.
+window.addEventListener("focus", () => (chromeWin = window.browsingContext.topChromeWindow));
 const d = document;
 const root = d.getElementById("intro");
 const NEWTAB_URL = "chrome://browser/content/nimbus/newtab.html";

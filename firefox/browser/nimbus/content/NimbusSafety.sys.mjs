@@ -144,7 +144,8 @@ export const NimbusSafety = {
   },
 
   async refreshIfOld() {
-    if (this.enabled() && Date.now() - this.listsAt > MAX_AGE) {
+    // Lists from the future come from a clock that was wrong then.
+    if (this.enabled() && Math.abs(Date.now() - this.listsAt) > MAX_AGE) {
       await this.refresh();
     }
   },

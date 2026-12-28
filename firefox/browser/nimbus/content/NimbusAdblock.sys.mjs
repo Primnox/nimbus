@@ -28,6 +28,7 @@ const RETRY = [60_000, 5 * 60_000, 15 * 60_000, HOUR];
 // Windows says when a connection comes up; no need to wait for the timer then.
 const ONLINE = "network:link-status-changed";
 const TOPIC = "nimbus-adblock-lists";
+const PRIVATE_OVER = "last-pb-context-exited";
 
 const CP = Ci.nsIContentPolicy;
 const TYPES = new Map([
@@ -64,6 +65,9 @@ class Adblock {
     this.count = Services.prefs.getIntPref(COUNT_PREF, 0);
     this.dirty = false;
     this.flushTimer = null;
+    // Sites allowed from a private window. Never saved, and forgotten with the
+    // last private window: a saved list would tell where you had been.
+    this.forNow = new Set();
   }
 
   enabled() {
@@ -71,6 +75,10 @@ class Adblock {
   }
 
   allowed() {
+    return new Set([...this.saved(), ...this.forNow]);
+  }
+
+  saved() {
     return new Set(
       Services.prefs
         .getStringPref(ALLOW_PREF, "")
@@ -84,9 +92,17 @@ class Adblock {
     return !!host && this.allowed().has(host.replace(/^www\./, ""));
   }
 
-  setAllowed(host, allow) {
+  setAllowed(host, allow, priv = false) {
     const h = host.replace(/^www\./, "");
-    const set = this.allowed();
+    if (allow && priv) {
+      this.forNow.add(h);
+      this.share();
+      return;
+    }
+    if (this.forNow.delete(h)) {
+      this.share();
+    }
+    const set = this.saved();
     if (allow) {
       set.add(h);
     } else {
@@ -120,6 +136,7 @@ class Adblock {
     // Hears about every pref under this name, the allow list and the count too.
     Services.prefs.addObserver(PREF, this);
     Services.obs.addObserver(this, ONLINE);
+    Services.obs.addObserver(this, PRIVATE_OVER);
     this.update();
   }
 
@@ -134,6 +151,9 @@ class Adblock {
       }
     } else if (topic === ONLINE && data === "up" && this.failures && this.enabled()) {
       this.refresh();
+    } else if (topic === PRIVATE_OVER) {
+      this.forNow.clear();
+      this.share();
     }
   }
 
@@ -199,7 +219,8 @@ class Adblock {
   }
 
   async refreshIfOld() {
-    const old = Date.now() - this.listsAt > MAX_AGE || Services.prefs.getIntPref(SET_PREF, 0) !== SET;
+    // Lists from the future come from a clock that was wrong then.
+    const old = Math.abs(Date.now() - this.listsAt) > MAX_AGE || Services.prefs.getIntPref(SET_PREF, 0) !== SET;
     if (this.enabled() && (!this.engine || old)) {
       await this.refresh();
     }

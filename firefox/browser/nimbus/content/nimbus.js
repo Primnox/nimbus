@@ -133,6 +133,10 @@ var gNimbus = {
       import("chrome://browser/content/nimbus/notebook.mjs"),
       import("chrome://browser/content/nimbus/version.mjs"),
     ]);
+    // Closed before it was ready. What starts from here on would never stop.
+    if (window.closed) {
+      return;
+    }
     this.effectiveScene = effectiveScene;
     this.sceneOf = sceneOf;
     this.sceneSeed = sceneSeed;
@@ -361,11 +365,24 @@ var gNimbus = {
   },
 
   // Keeps this window's painting in the profile so the next start opens on it.
-  async rememberCover() {
+  // One after another, or a quick change of theme and back could leave the
+  // other theme's painting in the file under this one's name.
+  rememberCover() {
+    this.covering = Promise.resolve(this.covering)
+      .catch(() => {})
+      .then(() => this.keepCover());
+    return this.covering;
+  },
+
+  async keepCover() {
     if (PrivateBrowsingUtils.isWindowPrivate(window) || !this.atmosphere) {
       return;
     }
     const atmo = this.atmosphere;
+    // Another painting is on its way, and gets kept once it's there.
+    if (atmo.painted !== atmo.sceneKey) {
+      return;
+    }
     const img = atmo.scenes.lastElementChild?.querySelector("img");
     const saved = this.savedCover() || {};
     const look = {
@@ -388,9 +405,7 @@ var gNimbus = {
         // A new address each time, so the picture isn't served from the cache.
         look.image = `${PathUtils.toFileURI(file)}?${Date.now()}`;
       }
-      if (atmo.sceneKey === look.key) {
-        Services.prefs.setStringPref("nimbus.cover", JSON.stringify(look));
-      }
+      Services.prefs.setStringPref("nimbus.cover", JSON.stringify(look));
     } catch (e) {
       console.warn("Nimbus: couldn't keep the painting for the next start", e);
     }
@@ -1111,7 +1126,8 @@ var gNimbus = {
     } else {
       menu.append(item);
     }
-    const themeId = () => this.effectiveScene(Services.prefs.getStringPref("nimbus.scene", "meadow"));
+    // The theme in view: a workspace can have one of its own.
+    const themeId = () => this.sceneId();
     menu.addEventListener("popupshowing", (e) => {
       if (e.target !== menu) {
         return;
@@ -1186,7 +1202,7 @@ var gNimbus = {
     item.addEventListener("command", () => {
       const host = hostOf();
       if (host) {
-        NimbusAdblock.setAllowed(host, !NimbusAdblock.isAllowed(host));
+        NimbusAdblock.setAllowed(host, !NimbusAdblock.isAllowed(host), PrivateBrowsingUtils.isWindowPrivate(window));
         gBrowser.selectedBrowser.reload();
       }
     });
@@ -1486,14 +1502,13 @@ var gNimbus = {
     if (art !== this.paletteFor) {
       this.paletteFor = art;
       this.paletteFrom(document, art)
+        .catch(() => null)
         .then((p) => {
-          this.palette = p;
+          // The song may have changed while its cover was loading.
           if (this.paletteFor === art) {
+            this.palette = p;
             this.onMedia(this.lastMedia);
           }
-        })
-        .catch(() => {
-          this.palette = null;
         });
       return;
     }
@@ -1515,9 +1530,18 @@ var gNimbus = {
   if (!Services.prefs.getBoolPref("nimbus.cleanLinks", true)) {
     ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusLinks.sys.mjs").NimbusLinks.apply();
   }
+  let waiting = true;
+  // Also when the window closes before it has started, or it would stay in memory.
+  const stopWaiting = () => {
+    if (waiting) {
+      waiting = false;
+      Services.obs.removeObserver(startNimbus, "browser-delayed-startup-finished");
+    }
+  };
+  window.addEventListener("unload", stopWaiting, { once: true });
   const startNimbus = (subject) => {
     if (subject === window) {
-      Services.obs.removeObserver(startNimbus, "browser-delayed-startup-finished");
+      stopWaiting();
       gNimbus
         .init()
         .catch((e) => console.error("Nimbus failed to start", e))

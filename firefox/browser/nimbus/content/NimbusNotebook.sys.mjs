@@ -30,6 +30,8 @@ class Notebook {
 
   init() {
     if (!this.loaded) {
+      // What was typed just before Nimbus closes is written too.
+      IOUtils.profileBeforeChange.addBlocker("Nimbus: saving the notebook", () => this.timer && this.save());
       this.loaded = (async () => {
         try {
           const data = await IOUtils.readJSON(this.path());
@@ -50,13 +52,11 @@ class Notebook {
   // Tells every window, and writes the file a moment later so typing a note
   // doesn't write on each key.
   changed({ quiet = false } = {}) {
-    if (!quiet) {
-      for (const fn of this.listeners) {
-        try {
-          fn(this);
-        } catch (e) {
-          console.error(e);
-        }
+    for (const fn of this.listeners) {
+      try {
+        fn(this, quiet);
+      } catch (e) {
+        console.error(e);
       }
     }
     clearTimeout(this.timer);
@@ -64,6 +64,8 @@ class Notebook {
   }
 
   async save() {
+    clearTimeout(this.timer);
+    this.timer = 0;
     try {
       await IOUtils.writeJSON(this.path(), { later: this.later, notes: this.notes }, { tmpPath: this.path() + ".tmp" });
     } catch (e) {

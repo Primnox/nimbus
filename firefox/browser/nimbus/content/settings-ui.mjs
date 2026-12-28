@@ -11,7 +11,9 @@
 import { h, icon } from "chrome://browser/content/nimbus/dom.mjs";
 
 const d = document;
-const chromeWin = window.browsingContext.topChromeWindow;
+let chromeWin = window.browsingContext.topChromeWindow;
+// Dragged into another window, the tab takes this page along.
+window.addEventListener("focus", () => (chromeWin = window.browsingContext.topChromeWindow));
 
 // Clearing the user's value is a position too: `ui.prefersReducedMotion` is
 // "follow Windows" until it is set.

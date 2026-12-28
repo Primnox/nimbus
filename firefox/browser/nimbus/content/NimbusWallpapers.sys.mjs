@@ -9,6 +9,18 @@
 const DIR = "nimbus-wallpapers";
 const TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif", "image/bmp": "bmp" };
 
+// The pictures in use, by file name, one copy for every window: what a blob's
+// address stands for stays in memory until it's let go.
+const urls = new Map();
+
+function letGo(name) {
+  urls.get(name)?.then(
+    (url) => URL.revokeObjectURL(url),
+    () => {}
+  );
+  urls.delete(name);
+}
+
 function pref(themeId) {
   return `nimbus.wallpaper.${themeId}`;
 }
@@ -45,6 +57,7 @@ export const NimbusWallpapers = {
     const old = this.get(themeId);
     Services.prefs.setStringPref(pref(themeId), JSON.stringify({ name, tone: look && look.tone, accent: look && look.accent }));
     if (old) {
+      letGo(old.name);
       IOUtils.remove(old.path, { ignoreAbsent: true }).catch(() => {});
     }
   },
@@ -53,6 +66,7 @@ export const NimbusWallpapers = {
     const old = this.get(themeId);
     Services.prefs.clearUserPref(pref(themeId));
     if (old) {
+      letGo(old.name);
       await IOUtils.remove(old.path, { ignoreAbsent: true }).catch(() => {});
     }
   },
@@ -63,10 +77,14 @@ export const NimbusWallpapers = {
     if (!w) {
       return null;
     }
-    const bytes = await IOUtils.read(w.path);
-    const ext = w.name.split(".").pop();
-    const type = Object.keys(TYPES).find((k) => TYPES[k] === ext) || "image/jpeg";
-    return URL.createObjectURL(new Blob([bytes], { type }));
+    if (!urls.has(w.name)) {
+      const ext = w.name.split(".").pop();
+      const type = Object.keys(TYPES).find((k) => TYPES[k] === ext) || "image/jpeg";
+      const url = IOUtils.read(w.path).then((bytes) => URL.createObjectURL(new Blob([bytes], { type })));
+      url.catch(() => urls.delete(w.name));
+      urls.set(w.name, url);
+    }
+    return urls.get(w.name);
   },
 };
 

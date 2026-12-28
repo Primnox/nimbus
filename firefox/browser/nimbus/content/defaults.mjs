@@ -32,6 +32,9 @@ function rowText(d, label, hint) {
   return h(d, "span", { class: "row-text" }, h(d, "span", { class: "row-label", text: label }), hint ? h(d, "span", { class: "row-hint", text: hint }) : null);
 }
 
+// The page's row looks again when you come back to it; one drawn anew takes over.
+let again = null;
+
 export function defaultBrowserRow(d, chromeWin) {
   const row = h(d, "div", { class: "row" });
   const draw = (note = null) => {
@@ -65,7 +68,9 @@ export function defaultBrowserRow(d, chromeWin) {
   };
   draw();
   // Coming back from Windows Settings, look again.
-  d.defaultView.addEventListener("focus", () => draw());
+  d.defaultView.removeEventListener("focus", again);
+  again = () => draw();
+  d.defaultView.addEventListener("focus", again);
   return row;
 }
 

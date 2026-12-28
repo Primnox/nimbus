@@ -16,15 +16,23 @@ const { NimbusWallpapers: wallpapers, measureImage } = ChromeUtils.importESModul
 const { NimbusUpdates } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusUpdates.sys.mjs");
 const { SearchService } = ChromeUtils.importESModule("moz-src:///toolkit/components/search/SearchService.sys.mjs");
 
-const chromeWin = window.browsingContext.topChromeWindow;
+let chromeWin = window.browsingContext.topChromeWindow;
+// Dragged into another window, the tab takes this page along.
+window.addEventListener("focus", () => (chromeWin = window.browsingContext.topChromeWindow));
 const isPrivate = PrivateBrowsingUtils.isContentWindowPrivate(window);
 const root = document.getElementById("ntp");
 const DIAL_PREF = "nimbus.speedDial";
 const DIAL_SIZE = 8;
 
+// The theme in view: a workspace can have one of its own.
+function themeId() {
+  const win = chromeWin && chromeWin.gNimbus;
+  return isPrivate ? "dusk" : win && win.sceneId ? win.sceneId() : effectiveScene(Services.prefs.getStringPref("nimbus.scene", "meadow"));
+}
+
 function applyTone() {
   const win = chromeWin && chromeWin.gNimbus;
-  const id = isPrivate ? "dusk" : win && win.sceneId ? win.sceneId() : effectiveScene(Services.prefs.getStringPref("nimbus.scene", "meadow"));
+  const id = themeId();
   const scene = sceneOf(id);
   const root = document.documentElement;
   const wall = wallpapers.get(id);
@@ -216,11 +224,13 @@ async function render() {
       await searchField()
     );
   } else {
+    parts.push(await searchField(), await speedDial());
+    // Made last: a clock stops when it finds itself off the page, which it
+    // would while the others are slow to come.
     if (Services.prefs.getBoolPref("nimbus.newtab.clock", false)) {
       const styleId = Services.prefs.getStringPref("nimbus.newtab.clock.style", "thin");
-      parts.push(makeClock(document, styleId, scene));
+      parts.unshift(makeClock(document, styleId, scene));
     }
-    parts.push(await searchField(), await speedDial());
   }
   let i = 0;
   for (const part of parts) {
@@ -284,7 +294,7 @@ window.addEventListener("drop", async (e) => {
     return;
   }
   e.preventDefault();
-  const id = effectiveScene(Services.prefs.getStringPref("nimbus.scene", "meadow"));
+  const id = themeId();
   const look = await measureImage(document, file);
   await wallpapers.set(id, await file.arrayBuffer(), file.type, look);
 });
@@ -296,6 +306,10 @@ document.documentElement.addEventListener("mouseleave", () => chromeWin.gNimbus.
 // Typing anywhere on the page starts a search.
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.target.closest("input")) {
+    return;
+  }
+  // Space presses the button it's on.
+  if (e.key === " " && e.target.closest("button")) {
     return;
   }
   e.preventDefault();

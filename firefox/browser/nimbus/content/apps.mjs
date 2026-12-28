@@ -86,6 +86,8 @@ export class AppDock {
       if (!this.list.some((a) => a.id === id)) {
         b.remove();
         this.browsers.delete(id);
+        this.unread.delete(id);
+        this.iconAsked.delete(id);
         if (this.activeId === id) {
           this.close();
         }
@@ -162,6 +164,8 @@ export class AppDock {
       other.hidden = key !== id;
     }
     this.activeId = id;
+    // The saved width isn't read yet when the first window mounts the panel.
+    this.panel.style.width = `${NimbusApps.width}px`;
     this.panel.hidden = false;
     this.doc.documentElement.setAttribute("nimbus-app-open", "true");
     this.updateHead();

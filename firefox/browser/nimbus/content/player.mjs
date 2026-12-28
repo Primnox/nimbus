@@ -40,8 +40,8 @@ export class MiniPlayer {
     this.artKey = null;
     const cmd = (a) => () => this.session && media.command(this.session.id, a);
     this.artBtn = h(doc, "button", { class: "mini-art", title: "Open player (Ctrl+Shift+M)", onclick: () => onExpand() });
-    this.title = h(doc, "div", { class: "mini-title" });
-    this.sub = h(doc, "div", { class: "mini-sub" });
+    this.title = h(doc, "div", { class: "mini-title", dir: "auto" });
+    this.sub = h(doc, "div", { class: "mini-sub", dir: "auto" });
     this.toggleBtn = h(doc, "button", { class: "nbtn", title: "Play or pause", onclick: cmd("toggle") });
     this.nextBtn = h(doc, "button", { class: "nbtn", title: "Next", onclick: cmd("next") }, icon(doc, "next", 16));
     this.fill = h(doc, "span");
@@ -115,9 +115,9 @@ export class FullPlayer {
     this.backdrop = h(doc, "div", { class: "player-backdrop" }, this.backdropImg);
     this.art = h(doc, "div", { class: "player-art" });
     this.source = h(doc, "span");
-    this.titleEl = h(doc, "h1", { class: "player-title" });
-    this.artistEl = h(doc, "div", { class: "player-artist" });
-    this.albumEl = h(doc, "div", { class: "player-album" });
+    this.titleEl = h(doc, "h1", { class: "player-title", dir: "auto" });
+    this.artistEl = h(doc, "div", { class: "player-artist", dir: "auto" });
+    this.albumEl = h(doc, "div", { class: "player-album", dir: "auto" });
     this.fillEl = h(doc, "div", { class: "slider-fill" });
     this.thumbEl = h(doc, "div", { class: "slider-thumb" });
     this.seek = h(doc, "div", { class: "slider seek-slider", role: "slider", "aria-label": "Seek", tabindex: "0" }, h(doc, "div", { class: "slider-track" }, this.fillEl), this.thumbEl);
@@ -220,6 +220,7 @@ export class FullPlayer {
       if (!this.session || e.button !== 0) {
         return;
       }
+      clearTimeout(this.volTimer);
       this.vol.setPointerCapture(e.pointerId);
       this.vol.classList.add("dragging");
       this.volDrag = at(e);
@@ -239,7 +240,7 @@ export class FullPlayer {
       }
       send(at(e), true);
       this.vol.classList.remove("dragging");
-      setTimeout(() => {
+      this.volTimer = setTimeout(() => {
         this.volDrag = null;
       }, 600);
     });
@@ -253,7 +254,8 @@ export class FullPlayer {
   }
 
   key(e) {
-    if (!this.open || !this.session) {
+    // Shortcuts like Ctrl+N, and what's typed in a field, aren't the player's.
+    if (!this.open || !this.session || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, textarea")) {
       return;
     }
     const c = (a, v) => this.media.command(this.session.id, a, v);
@@ -280,7 +282,8 @@ export class FullPlayer {
   }
 
   show() {
-    if (this.open || !this.session) {
+    // The last song stays in `session` after its tab has closed.
+    if (this.open || !this.state || !focused(this.state)) {
       return;
     }
     this.open = true;
@@ -344,6 +347,10 @@ export class FullPlayer {
       this.backdropImg.hidden = !s.artwork;
       paletteFrom(doc, s.artwork)
         .then((p) => {
+          // The song may have changed while its cover was loading.
+          if (this.artKey !== key) {
+            return;
+          }
           const c = (p && p.colors) || ["rgb(120, 190, 160)", "rgb(110, 150, 210)", "rgb(200, 160, 220)"];
           this.root.style.setProperty("--pa", c[0]);
           this.root.style.setProperty("--pb", c[1]);
@@ -384,7 +391,7 @@ export class FullPlayer {
             "button",
             { class: "other", onclick: () => this.media.focus(o.id) },
             artNode(doc, o),
-            h(doc, "span", { class: "other-text" }, h(doc, "span", { class: "other-title", text: o.title }), h(doc, "span", { class: "other-sub", text: o.sourceName })),
+            h(doc, "span", { class: "other-text" }, h(doc, "span", { class: "other-title", dir: "auto", text: o.title }), h(doc, "span", { class: "other-sub", text: o.sourceName })),
           ),
         ),
     );

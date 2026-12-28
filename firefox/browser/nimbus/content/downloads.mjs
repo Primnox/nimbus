@@ -21,7 +21,9 @@ const { FileUtils } = ChromeUtils.importESModule("resource://gre/modules/FileUti
 const { BrowserUtils } = ChromeUtils.importESModule("resource://gre/modules/BrowserUtils.sys.mjs");
 
 const d = document;
-const chromeWin = window.browsingContext.topChromeWindow;
+let chromeWin = window.browsingContext.topChromeWindow;
+// Dragged into another window, the tab takes this page along.
+window.addEventListener("focus", () => (chromeWin = window.browsingContext.topChromeWindow));
 // A private window shows its own downloads and none from history, as
 // Firefox's private about:downloads does; every other window shows the
 // session's downloads together with the ones in history.
@@ -449,7 +451,7 @@ class Row {
     if (key !== this.signature) {
       this.signature = key;
       this.type = h(d, "span", { class: "dl-type", "aria-hidden": "true" });
-      this.nameEl = h(d, "span", { class: "dl-name" });
+      this.nameEl = h(d, "span", { class: "dl-name", dir: "auto" });
       this.meta = h(d, "span", { class: "dl-meta" });
       this.fill = h(d, "span", { class: "dl-fill" });
       this.bar = h(d, "span", { class: "dl-bar", role: "progressbar", "aria-label": `Progress of ${name}`, "aria-valuemin": "0", "aria-valuemax": "100" }, this.fill);
@@ -635,6 +637,7 @@ class Page {
       this.seen.observe(row.el);
     }
     this.shown = shown.length;
+    this.day = startOfDay(new Date());
     this.syncControls(rows.length);
   }
 
@@ -654,8 +657,19 @@ class Page {
     this.layout();
   }
 
+  // Left open past midnight, what's under Today is yesterday's.
+  checkDay() {
+    if (this.day && this.day !== startOfDay(new Date())) {
+      for (const row of this.rows.values()) {
+        row.update();
+      }
+      this.layout();
+    }
+  }
+
   // Looks at the files in view again, such as after being away from the page.
   recheck() {
+    this.checkDay();
     for (const row of this.visible) {
       row.check();
     }
@@ -882,6 +896,7 @@ d.addEventListener("keydown", (e) => {
   }
 });
 window.addEventListener("blur", () => page.closeMenu());
+window.addEventListener("focus", () => page.checkDay());
 window.addEventListener("scroll", () => page.closeMenu(), { passive: true });
 window.addEventListener("resize", () => page.closeMenu());
 

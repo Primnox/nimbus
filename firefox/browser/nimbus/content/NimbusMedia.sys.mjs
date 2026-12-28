@@ -484,6 +484,7 @@ class SystemMedia {
     this.ids = new Map();
     this.art = new Map();
     this.proc = null;
+    this.starting = false;
     this.buf = "";
     this.stopped = true;
   }
@@ -493,10 +494,14 @@ class SystemMedia {
   }
 
   async start() {
-    if (!this.enabled() || this.proc) {
+    if (!this.enabled()) {
       return;
     }
     this.stopped = false;
+    if (this.proc || this.starting) {
+      return;
+    }
+    this.starting = true;
     try {
       const script = PathUtils.join(PathUtils.profileDir, "nimbus-smtc.ps1");
       const text = Cu.readUTF8URI(Services.io.newURI("chrome://browser/content/nimbus/smtc.ps1"));
@@ -504,21 +509,32 @@ class SystemMedia {
       const taskbar = Cc["@mozilla.org/windows-taskbar;1"].getService(Ci.nsIWinTaskbar);
       const skip = [taskbar.defaultGroupId, taskbar.defaultPrivateGroupId].filter(Boolean).join(",");
       const windir = Services.env.get("SystemRoot") || "C:\\Windows";
-      this.proc = await lazy.Subprocess.call({
+      const proc = await lazy.Subprocess.call({
         command: PathUtils.join(windir, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
         arguments: ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, skip],
         stdin: "pipe",
         stderr: "pipe",
       });
-      this.read(this.proc);
-      this.proc.wait().then(() => {
-        this.proc = null;
-        this.sessions = [];
-        this.onChange();
+      // Turned off again while it was starting.
+      if (this.stopped) {
+        proc.kill();
+        return;
+      }
+      this.proc = proc;
+      this.read(proc);
+      proc.wait().then(() => {
+        // Another may have been started since.
+        if (this.proc === proc) {
+          this.proc = null;
+          this.sessions = [];
+          this.onChange();
+        }
       });
     } catch (e) {
       console.error("Nimbus: system media helper failed", e);
       this.proc = null;
+    } finally {
+      this.starting = false;
     }
   }
 

@@ -47,9 +47,11 @@ export class NotebookPanel {
       this.body
     );
     parent.append(this.root);
-    this.unsubscribe = NimbusNotebook.subscribe(() => this.draw());
+    this.unsubscribe = NimbusNotebook.subscribe((_, quiet) => (quiet ? this.sync() : this.draw()));
     this.win.addEventListener("unload", () => this.unsubscribe(), { once: true });
     this.win.addEventListener("resize", () => this.place());
+    // The button above the list says whether the page in view is saved.
+    this.win.gBrowser.addProgressListener({ onLocationChange: (progress) => progress.isTopLevel && this.tab === "later" && this.draw() });
     notebookButton();
     this.menu();
   }
@@ -109,7 +111,22 @@ export class NotebookPanel {
     this.body.replaceChildren(...(this.tab === "later" ? this.laterList() : this.notesList()));
   }
 
+  // A note being typed in another window shows here too, or typing here next
+  // would put the older text back.
+  sync() {
+    for (const area of this.root.querySelectorAll(".nb-note")) {
+      const note = NimbusNotebook.notes.find((n) => n.id === area.dataset.id);
+      if (note && area.value !== note.text) {
+        area.value = note.text;
+      }
+    }
+  }
+
+  // The page in view. Nothing of a private window's goes in the notebook.
   current() {
+    if (this.win.PrivateBrowsingUtils.isWindowPrivate(this.win)) {
+      return null;
+    }
     const b = this.win.gBrowser.selectedBrowser;
     const url = b.currentURI.spec;
     return /^https?:/.test(url) ? { url, title: b.contentTitle || url, icon: this.win.gBrowser.selectedTab.getAttribute("image") || null } : null;
@@ -119,7 +136,7 @@ export class NotebookPanel {
     const d = this.doc;
     const here = this.current();
     const saved = here && NimbusNotebook.has(here.url);
-    const save = h(d, "button", { class: "nb-action", disabled: !here || saved ? true : null, onclick: () => here && NimbusNotebook.addLater(here) }, icon(d, "plus", 14), saved ? "This page is saved" : "Save this page");
+    const save = h(d, "button", { class: "nb-action", disabled: !here || saved ? true : null, onclick: () => NimbusNotebook.addLater(this.current() || here) }, icon(d, "plus", 14), saved ? "This page is saved" : "Save this page");
     if (!NimbusNotebook.later.length) {
       return [save, h(d, "p", { class: "nb-empty", text: "Pages you save show up here. Right-click a link to save it without opening it." })];
     }
@@ -141,7 +158,7 @@ export class NotebookPanel {
           "button",
           { class: "nb-open", title: x.url, onclick: (e) => this.openLater(x, e) },
           img,
-          h(d, "span", { class: "nb-text" }, h(d, "span", { class: "nb-title", text: x.title }), h(d, "span", { class: "nb-meta", text: `${host}, ${ago(x.at)}` }))
+          h(d, "span", { class: "nb-text" }, h(d, "span", { class: "nb-title", dir: "auto", text: x.title }), h(d, "span", { class: "nb-meta", text: `${host}, ${ago(x.at)}` }))
         ),
         h(d, "button", { class: "nb-icon", title: "Done, remove it", "aria-label": `Remove ${x.title}`, onclick: () => NimbusNotebook.removeLater(x.url) }, icon(d, "check", 14))
       );

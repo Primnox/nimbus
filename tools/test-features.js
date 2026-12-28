@@ -134,7 +134,7 @@ const check = (name, ok, info = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${n
     // ---- settings ----
     await run(`openPreferences();`);
     check('menu Settings opens Nimbus settings', await waitFor(() => run(`return gBrowser.selectedBrowser.currentURI.spec === 'chrome://browser/content/nimbus/settings.html';`)));
-    check('settings sections built', await waitFor(() => run(`const doc = gBrowser.selectedBrowser.contentDocument; return doc && doc.querySelectorAll('section.section').length >= 16;`)));
+    check('settings sections built', await waitFor(() => run(`const doc = gBrowser.selectedBrowser.contentDocument; return doc && doc.querySelectorAll('section.pane').length === doc.querySelectorAll('nav button, nav a').length && doc.querySelectorAll('section.pane').length >= 16;`)));
     await run(`const doc = gBrowser.selectedBrowser.contentDocument; [...doc.querySelectorAll('.card')].find((c) => c.textContent.startsWith('Compact')).click();`);
     await m.wait(800);
     check('layout card changes the layout', (await run(`return Services.prefs.getStringPref('nimbus.layout');`)) === 'compact');

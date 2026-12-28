@@ -783,7 +783,8 @@ class Updates {
 
   maybeCheck() {
     const now = Math.floor(Date.now() / 1000);
-    if (!Services.prefs.getBoolPref(AUTO_PREF, true) || now - Services.prefs.getIntPref(LAST_PREF, 0) < DAY) {
+    // A last check in the future comes from a clock that was wrong then.
+    if (!Services.prefs.getBoolPref(AUTO_PREF, true) || Math.abs(now - Services.prefs.getIntPref(LAST_PREF, 0)) < DAY) {
       return;
     }
     if (["idle", "none", "error"].includes(this.state.status)) {

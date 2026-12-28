@@ -366,6 +366,7 @@
 }
 .player-body {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .player-top {
   display: flex;
@@ -378,6 +379,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  overflow: hidden;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.15em;
@@ -622,6 +624,7 @@
   text-overflow: ellipsis;
 }
 .player-others .other-sub {
+  overflow-wrap: anywhere;
   font-size: 11px;
   color: var(--fg-3);
 }
@@ -1994,6 +1997,7 @@
 #nimbus-notebook .nb-meta {
   color: var(--nimbus-fg-3);
   font-size: 11.5px;
+  overflow-wrap: anywhere;
 }
 #nimbus-notebook .nb-card {
   display: flex;
