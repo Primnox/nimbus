@@ -93,6 +93,14 @@ Without Windows, `tools/build-on-linux.sh` makes the same installer on Linux.
 What it needs is at the top of the script; the first build takes about an hour
 and a half on 4 cores.
 
+## Releasing
+
+Write what people read about the version in `notes/releases/<version>.md`. On
+GitHub, open Actions, Publish and press Run workflow. It takes the newest build
+of "Newest Firefox" that passed on real Windows, updates from older releases
+included, checks that it is the code on main, and publishes it. Every Nimbus
+offers it within a day.
+
 ## Staying on the newest Firefox
 
 Firefox's security fixes only reach people through a new Nimbus. Once a week

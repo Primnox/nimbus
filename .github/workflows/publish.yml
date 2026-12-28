@@ -1,0 +1,55 @@
+# Publishes Nimbus: the installer that "Newest Firefox" built and tried on real
+# Windows becomes a release, and every Nimbus offers it as an update within a
+# day. Only a person starts this: Actions, Publish, Run workflow.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Which run of "Newest Firefox" (its number in the address). Empty means the newest that passed.
+        required: false
+
+concurrency: publish
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The build that passed
+        id: build
+        env:
+          RUN: ${{ inputs.run }}
+        run: tools/pick-build.sh "$RUN" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: installer
+          run-id: ${{ steps.build.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Publish it
+        run: |
+          version=$(sed -n 's/.*VERSION = "\([0-9.]*\)".*/\1/p' firefox/browser/nimbus/content/version.mjs)
+          setup=installer/Primnox-Nimbus-Setup-$version.exe
+          [ -f "$setup" ] || { echo "the build is not $version:"; ls installer; exit 1; }
+          text=notes/releases/$version.md
+          [ -f "$text" ] || { echo "write $text first: what people read about this version"; exit 1; }
+          sha=$(sha256sum "$setup" | cut -d' ' -f1)
+          sed "s/SHA256/$sha/" "$text" > text.md
+          gh release create "v$version" "$setup" --target "$GITHUB_SHA" --title "Nimbus $version" --notes-file text.md
+          { echo "Nimbus $version is out."; echo; echo "sha256 \`$sha\`"; } >> "$GITHUB_STEP_SUMMARY"
