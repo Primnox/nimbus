@@ -484,7 +484,8 @@ async function main() {
       await new Promise((r) => { const f = (s) => { if (s === pw) { Services.obs.removeObserver(f, 'browser-delayed-startup-finished'); r(); } }; Services.obs.addObserver(f, 'browser-delayed-startup-finished'); });
       for (let i = 0; i < 100 && !pw.nimbusDownloadsHooked; i++) await new Promise((r) => setTimeout(r, 100));
       pw.BrowserCommands.downloadsUI();
-      await new Promise((r) => setTimeout(r, 2000));
+      for (let i = 0; i < 80 && !pw.gBrowser.selectedBrowser.contentDocument?.getElementById('private-note'); i++) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 1200));
       const doc = pw.gBrowser.selectedBrowser.contentDocument;
       const { PrivateBrowsingUtils } = ChromeUtils.importESModule('resource://gre/modules/PrivateBrowsingUtils.sys.mjs');
       return { spec: pw.gBrowser.selectedBrowser.currentURI.spec, isPrivate: PrivateBrowsingUtils.isWindowPrivate(pw), rows: doc.querySelectorAll('.dl').length, note: !doc.getElementById('private-note').hidden, empty: !doc.getElementById('empty').hidden, library: !!Services.wm.getMostRecentWindow('Places:Organizer') };`);

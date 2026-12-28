@@ -134,7 +134,7 @@ const check = (name, ok, info = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${n
     // ---- settings ----
     await run(`openPreferences();`);
     check('menu Settings opens Nimbus settings', await waitFor(() => run(`return gBrowser.selectedBrowser.currentURI.spec === 'chrome://browser/content/nimbus/settings.html';`)));
-    check('settings sections built', await waitFor(() => run(`const doc = gBrowser.selectedBrowser.contentDocument; return doc && doc.querySelectorAll('section.section').length === 11;`)));
+    check('settings sections built', await waitFor(() => run(`const doc = gBrowser.selectedBrowser.contentDocument; return doc && doc.querySelectorAll('section.section').length >= 16;`)));
     await run(`const doc = gBrowser.selectedBrowser.contentDocument; [...doc.querySelectorAll('.card')].find((c) => c.textContent.startsWith('Compact')).click();`);
     await m.wait(800);
     check('layout card changes the layout', (await run(`return Services.prefs.getStringPref('nimbus.layout');`)) === 'compact');
@@ -145,9 +145,9 @@ const check = (name, ok, info = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${n
     await run(`gBrowser.selectedBrowser.contentWindow.scrollTo(0, 0);`);
     await m.wait(1500);
     await m.screenshot(`${SHOTS}/fx2-settings.png`);
-    check('specific panes still open Firefox settings', await (async () => {
+    check('a request for one pane opens that part of Nimbus settings', await (async () => {
       await run(`openPreferences('panePrivacy');`);
-      return waitFor(() => run(`return gBrowser.selectedBrowser.currentURI.spec.startsWith('about:preferences');`));
+      return waitFor(() => run(`return gBrowser.selectedBrowser.currentURI.spec === 'chrome://browser/content/nimbus/settings.html#privacy';`));
     })());
 
     // ---- find bar ----

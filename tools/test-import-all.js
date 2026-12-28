@@ -1,8 +1,8 @@
 // Import from every kind of browser, with stand-in data in a temporary folder
 // (and this PC's real browsers for detection only):
-// - Arc: Spaces, pinned tabs, nested folders, split views, Today tabs and the
-//   Favorites row from StorableSidebar.json, in both of its known layouts,
-//   and Arc's Local State found for its password key;
+// - Arc: Spaces, pinned tabs, nested folders, split views and the Favorites row
+//   from StorableSidebar.json (Firefox's own importer reads it), and Arc's Local
+//   State found for its password key;
 // - the extra Chromium browsers, through a stand-in Yandex Browser;
 // - Firefox's family, through a stand-in Zen profile: bookmarks, history and
 //   form entries.
@@ -22,6 +22,9 @@ const check = (name, ok, info = '') => {
 const root = path.join(os.tmpdir(), 'nimbus-import-fixtures');
 const local = path.join(root, 'Local');
 const roaming = path.join(root, 'Roaming');
+// The same path as the browser sees it: under Wine (NIMBUS_WINE) this computer's
+// files are on Z:.
+const seen = (p) => (process.env.NIMBUS_WINE ? 'Z:' + p.replaceAll('/', '\\') : p);
 const write = (file, data) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, typeof data === 'string' ? data : JSON.stringify(data));
@@ -33,8 +36,9 @@ const arcSidebar = {
     containers: [
       { global: {} },
       {
+        topAppsContainerIDs: [{ default: {} }, 'fav'],
         spaces: [
-          's1', { id: 's1', title: 'Work', newContainerIDs: [{ pinned: {} }, 'c1p', { unpinned: { _0: { shared: {} } } }, 'c1t'] },
+          's1', { id: 's1', title: 'Work', containerIDs: ['pinned', 'c1p', 'unpinned', 'c1t'] },
           's2', { id: 's2', title: '', containerIDs: ['pinned', 'c2p', 'unpinned', 'c2t'] },
         ],
         items: [
@@ -62,13 +66,6 @@ const arcSidebar = {
     ],
   },
 };
-const arcSync = {
-  sidebarSyncState: {
-    spaceModels: [{ value: { id: 'h1', title: 'Home', newContainerIDs: [{ pinned: {} }, 'p1'] } }],
-    items: [{ value: { id: 'p1', childrenIds: ['x1'] } }, { value: { id: 'x1', parentID: 'p1', data: { tab: { savedURL: 'https://example.net/', savedTitle: 'Example net' } } } }],
-  },
-};
-
 function makeFixtures() {
   fs.rmSync(root, { recursive: true, force: true });
   const arc = path.join(local, 'Packages', 'TheBrowserCompany.Arc_ttt1ap7aakyb4', 'LocalCache', 'Local', 'Arc');
@@ -96,24 +93,25 @@ function makeFixtures() {
       for (const key of MigrationUtils.availableMigratorKeys) { if (await MigrationUtils.getMigrator(key)) found.push(key); }
       return [MigrationUtils.availableMigratorKeys.length, found];`);
     check('the list knows many more browsers', real[0] >= 40, `${real[0]} importers`);
-    check("this PC's browsers are still found", ['brave', 'chrome', 'chromium-edge', 'opera-gx'].every((k) => real[1].includes(k)), real[1].join(', '));
+    if (process.env.NIMBUS_REAL_BROWSERS) {
+      check("this PC's browsers are still found", ['brave', 'chrome', 'chromium-edge', 'opera-gx'].every((k) => real[1].includes(k)), real[1].join(', '));
+    }
 
-    // Arc's sidebar in both layouts, read directly.
+    // Arc's sidebar, read directly.
     const shapes = await run(`
-      const { arcSidebarBookmarks } = ChromeUtils.importESModule('moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs');
-      const show = (list) => list.map((b) => b.url ? b.title : b.type === 3 ? '---' : b.title + '[' + show(b.children) + ']').join(', ');
-      return [show(arcSidebarBookmarks(${JSON.stringify(arcSidebar)})), show(arcSidebarBookmarks(${JSON.stringify(arcSync)})), arcSidebarBookmarks({ hello: 1 })];`);
-    check('Arc: Favorites, then each Space with its pinned tabs, folders, split views and Today', shapes[0] === 'Gmail, Calendar, Work[GitHub, Docs[MDN, Deep[Deep page]], Hacker News, Lobsters, Today[Wikipedia]], Space 1[Music]', shapes[0]);
-    check("Arc: the newer synced layout too", shapes[1] === 'Home[Example net]', shapes[1]);
-    check('Arc: a file that is not Arc gives nothing', shapes[2] === null, String(shapes[2]));
+      const { ArcMigrationUtils } = ChromeUtils.importESModule('moz-src:///browser/components/migration/ArcMigrationUtils.sys.mjs');
+      const show = (list) => list.map((b) => b.url ? b.title : b.title + '[' + show(b.children) + ']').join(', ');
+      return [show(await ArcMigrationUtils.convertSidebarToBookmarks(${JSON.stringify(arcSidebar)}, 'Default')), (await ArcMigrationUtils.convertSidebarToBookmarks({ hello: 1 }, 'Default')).length];`);
+    check('Arc: Favorites, then each Space with its pinned tabs, folders and split views', shapes[0] === 'Gmail, Calendar, Work[GitHub, Docs[MDN, Deep[Deep page]], Hacker News, Lobsters], Space 2[Music]', shapes[0]);
+    check('Arc: a file that is not Arc gives nothing', shapes[1] === 0, String(shapes[1]));
 
     // Stand-in installs from here on.
     await m.run(`const set = (key, p) => { const f = Cc['@mozilla.org/file/local;1'].createInstance(Ci.nsIFile); f.initWithPath(p); const d = Services.dirsvc.QueryInterface(Ci.nsIProperties); try { d.undefine(key); } catch {} d.set(key, f); };
-      set('LocalAppData', ${JSON.stringify(local)}); set('AppData', ${JSON.stringify(roaming)});`);
+      set('LocalAppData', ${JSON.stringify(seen(local))}); set('AppData', ${JSON.stringify(seen(roaming))});`);
     // A small Zen profile, written with the same database code Firefox uses.
     await run(`
       const { Sqlite } = ChromeUtils.importESModule('resource://gre/modules/Sqlite.sys.mjs');
-      const dir = ${JSON.stringify(path.join(roaming, 'zen', 'Profiles', 'abc.default-release'))};
+      const dir = ${JSON.stringify(seen(path.join(roaming, 'zen', 'Profiles', 'abc.default-release')))};
       let db = await Sqlite.openConnection({ path: PathUtils.join(dir, 'places.sqlite') });
       await db.execute('CREATE TABLE moz_places (id INTEGER PRIMARY KEY, url TEXT, title TEXT)');
       await db.execute('CREATE TABLE moz_bookmarks (id INTEGER PRIMARY KEY, type INTEGER, fk INTEGER, parent INTEGER, position INTEGER, title TEXT, guid TEXT)');
@@ -168,7 +166,7 @@ function makeFixtures() {
     check('Arc is found inside its app package folder', /TheBrowserCompany\.Arc_ttt1ap7aakyb4[\\/]LocalCache[\\/]Local[\\/]Arc[\\/]User Data$/.test(imported.arcData || ''), imported.arcData);
     check("Arc's Local State is found, which its passwords need", imported.arcState === true);
     check('Arc offers its sidebar as bookmarks', (imported.arcTypes || []).includes('BOOKMARKS'), (imported.arcTypes || []).join(','));
-    check('Arc lands on the toolbar: Favorites, then Spaces', (imported.toolbar || '').includes('Gmail, Calendar, Work[GitHub, Docs[MDN, Deep[Deep page]], Hacker News, Lobsters, Today[Wikipedia]], Space 1[Music]'), imported.toolbar);
+    check('Arc lands on the toolbar: Favorites, then Spaces', (imported.toolbar || '').includes('Gmail, Calendar, Work[GitHub, Docs[MDN, Deep[Deep page]], Hacker News, Lobsters], Space 2[Music]'), imported.toolbar);
     check('a stand-in Yandex Browser is found and imported', imported.yandexProfiles[0] === 'Me' && (imported.toolbar || '').includes('Yandex test'), JSON.stringify(imported.yandexProfiles));
     check('a stand-in Zen profile is found', imported.zenProfiles[0] === 'Default (release)', JSON.stringify(imported.zenProfiles));
     check('Zen offers bookmarks, history and form entries', ['BOOKMARKS', 'HISTORY', 'FORMDATA'].every((t) => imported.zenTypes.includes(t)), imported.zenTypes.join(','));

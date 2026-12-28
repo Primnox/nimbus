@@ -8,7 +8,7 @@ const { pathToFileURL } = require('node:url');
 const { launch } = require('./marionette');
 
 const OUT = process.env.NIMBUS_SHOTS || 'D:/nimbus-fx/shots/clocks';
-const SRC = 'D:/nimbus-fx/firefox/browser/nimbus/content/clocks.mjs';
+const SRC = require('node:path').join(__dirname, '../firefox/browser/nimbus/content/clocks.mjs');
 const STYLES = ['thin', 'glass', 'daylight', 'weight', 'ink', 'words', 'regulator'];
 
 let failed = 0;

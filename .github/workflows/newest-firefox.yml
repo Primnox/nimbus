@@ -152,7 +152,7 @@ jobs:
           New-Item results -ItemType Directory -Force | Out-Null
           $rows = @('| Test | Result |', '|---|---|')
           $bad = 0
-          foreach ($t in 'newtab-focus', 'adblock', 'safety', 'sleep', 'sites', 'tidy', 'idle', 'backup', 'crash', 'privacy', 'workspaces', 'tabclose', 'newtab-steady', 'settings') {
+          foreach ($t in 'engine', 'downloads', 'import-all', 'newtab-focus', 'adblock', 'safety', 'sleep', 'saving', 'sites', 'tidy', 'idle', 'backup', 'crash', 'privacy', 'workspaces', 'tabsearch', 'tabclose', 'newtab-steady', 'peek', 'notebook', 'split', 'leftovers', 'settings') {
             $p = Start-Process node -ArgumentList "tools/test-$t.js" -RedirectStandardOutput "results/$t.txt" -RedirectStandardError "results/$t.err" -NoNewWindow -PassThru
             $null = $p.Handle
             $done = $p.WaitForExit(420000)
