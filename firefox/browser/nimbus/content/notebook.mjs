@@ -47,6 +47,8 @@ export class NotebookPanel {
       this.body
     );
     parent.append(this.root);
+    // The second click of a double-click on ✓ would take the next page too.
+    this.body.addEventListener("click", (e) => e.detail > 1 && e.target.closest(".nb-icon") && e.stopImmediatePropagation(), true);
     this.unsubscribe = NimbusNotebook.subscribe((_, quiet) => (quiet ? this.sync() : this.draw()));
     this.win.addEventListener("unload", () => this.unsubscribe(), { once: true });
     this.win.addEventListener("resize", () => this.place());

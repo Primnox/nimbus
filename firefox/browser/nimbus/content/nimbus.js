@@ -1487,6 +1487,10 @@ var gNimbus = {
   },
 
   onMedia(st) {
+    // What plays in a private window stays there.
+    if (!PrivateBrowsingUtils.isWindowPrivate(window)) {
+      st = { ...st, sessions: st.sessions.filter((s) => !s.private) };
+    }
     this.lastMedia = st;
     this.placeMini();
     this.mini.update(st);

@@ -16,6 +16,7 @@ import { downloadsCards } from "chrome://browser/content/nimbus/settings-files.m
 import { privacyCards, permissionsCards, passwordsCards } from "chrome://browser/content/nimbus/settings-privacy.mjs";
 
 const { NimbusApps } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusApps.sys.mjs");
+const { NimbusAdblock } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusAdblock.sys.mjs");
 const { NimbusWallpapers: wallpapers, measureImage } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusWallpapers.sys.mjs");
 const { SearchService } = ChromeUtils.importESModule("moz-src:///toolkit/components/search/SearchService.sys.mjs");
 const { NimbusUpdates, VERSION } = ChromeUtils.importESModule("chrome://browser/content/nimbus/NimbusUpdates.sys.mjs");
@@ -619,7 +620,7 @@ function adblockHint() {
 function allowedSites() {
   const hosts = prefs.str("nimbus.adblock.allow", "").split(",").filter(Boolean);
   const drop = (host) => {
-    Services.prefs.setStringPref("nimbus.adblock.allow", hosts.filter((x) => x !== host).join(","));
+    NimbusAdblock.setAllowed(host, false);
     render();
   };
   return h(
@@ -881,6 +882,18 @@ window.addEventListener("hashchange", () => {
     showPane(id);
   }
 });
+
+// The row under a removed one moves up to where the mouse is, and the second
+// click of a double-click would remove that one too.
+d.addEventListener(
+  "click",
+  (e) => {
+    if (e.detail > 1 && e.target.closest(".icon-btn")) {
+      e.stopImmediatePropagation();
+    }
+  },
+  true
+);
 
 // What tools/test-settings.js drives: every control, the sections, the dialogs.
 window.nimbusSettings = {

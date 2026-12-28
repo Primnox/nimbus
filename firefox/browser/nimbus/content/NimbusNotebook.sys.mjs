@@ -37,7 +37,14 @@ class Notebook {
           const data = await IOUtils.readJSON(this.path());
           this.later = Array.isArray(data.later) ? data.later.filter((x) => x && /^https?:/.test(x.url)) : [];
           this.notes = Array.isArray(data.notes) ? data.notes.filter((x) => x && typeof x.id === "string") : [];
-        } catch {}
+        } catch (e) {
+          // A file that's there but can't be read is kept beside the new one,
+          // or the next note would write over whatever is still in it.
+          if (e.name !== "NotFoundError") {
+            console.error("Nimbus: the notebook can't be read; a copy is kept", e);
+            await IOUtils.copy(this.path(), `${this.path()}.kept`).catch(() => {});
+          }
+        }
       })();
     }
     return this.loaded;

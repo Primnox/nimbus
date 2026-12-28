@@ -200,6 +200,20 @@ const HELP = `
       check('an app removed and brought back has no old unread count', badge === 'WhatsApp', badge);
     });
 
+    await part(async () => {
+      const song = (id, priv) => ({ id, kind: 'tab', private: priv, title: priv ? 'Secret song' : 'Open song', artist: '', artwork: null, favicon: null, playing: true, keys: [], volume: 1, position: 0, duration: 60, rate: 1, at: Date.now(), source: 'a.example', sourceName: 'A', tabTitle: 'A' });
+      const songs = await m.go(`gNimbus.onMedia({ sessions: a[0], focusId: 2, sleepAt: 0 }); const seen = gNimbus.lastMedia.sessions.map((s) => s.title); gNimbus.onMedia({ sessions: [], focusId: null, sleepAt: 0 }); return seen;`, [song(1, false), song(2, true)]);
+      check('a song in a private window is not shown in a normal one', JSON.stringify(songs) === '["Open song"]', JSON.stringify(songs));
+      const sites = await m.go(`const ads = nb('NimbusAdblock', 'NimbusAdblock'); ads.setAllowed('one.example', true); ads.setAllowed('two.example', true);
+        const tab = (gBrowser.selectedTab = gBrowser.addTrustedTab('chrome://browser/content/nimbus/settings.html#privacy')); const x = () => tab.linkedBrowser.contentDocument?.querySelector('button[aria-label="Block ads on one.example again"]'); await until(x);
+        ads.setAllowed('three.example', true); x().click(); await sleep(300); const left = Services.prefs.getStringPref('nimbus.adblock.allow', '');
+        const doc = tab.linkedBrowser.contentDocument; const win = doc.defaultView; const book = nb('NimbusNotebook', 'NimbusNotebook'); await until(() => doc.querySelector('button[aria-label="Block ads on two.example again"]'));
+        const again = doc.querySelector('button[aria-label="Block ads on two.example again"]'); again.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 })); await sleep(300);
+        const kept = Services.prefs.getStringPref('nimbus.adblock.allow', ''); for (const s of ['two', 'three']) ads.setAllowed(s + '.example', false); gBrowser.removeTab(tab, { animate: false }); return [left, kept];`);
+      check('taking one site off the list keeps the ones added meanwhile', sites[0] === 'two.example,three.example', sites[0]);
+      check('the second click of a double-click removes nothing more', sites[1] === sites[0], sites[1]);
+    });
+
     // Typed, and closed at once.
     await m.go(`const book = nb('NimbusNotebook', 'NimbusNotebook'); const note = await book.addNote('first words'); await sleep(700); book.setNote(note.id, 'first words, last words'); Services.tm.dispatchToMainThread(() => Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit));`).catch(() => {});
     await new Promise((r) => (m.proc.exitCode !== null ? r() : m.proc.on('exit', r)));
@@ -207,6 +221,13 @@ const HELP = `
     await start({ profile: m.profile, fresh: false });
     const width = await m.go(`gNimbus.apps.createBrowser = () => document.createXULElement('box'); gNimbus.apps.open('telegram'); return gNimbus.apps.panel.style.width;`);
     check('the app panel is as wide as you left it after a restart', width === '640px', width);
+    // A file that got damaged.
+    const file = path.join(m.profile, 'nimbus-notebook.json');
+    await m.quit();
+    fs.writeFileSync(file, '{"notes":[{"id":"n1","text":"half a fi');
+    await start({ profile: m.profile, fresh: false });
+    await m.go(`const book = nb('NimbusNotebook', 'NimbusNotebook'); await book.init(); await book.addNote('new'); await book.save();`);
+    check("a notebook that can't be read is kept beside the new one", /half a fi$/.test(fs.existsSync(file + '.kept') ? fs.readFileSync(file + '.kept', 'utf8') : '') && /"new"/.test(fs.readFileSync(file, 'utf8')));
   } catch (e) {
     check('no exceptions', false, String(e.stack || e).slice(0, 400));
   } finally {
