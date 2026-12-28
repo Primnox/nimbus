@@ -102,14 +102,19 @@ const BASE_PREFS = {
 const BUILT_EXE = ['nimbus.exe', 'firefox.exe'].map((f) => path.join(OBJ_BIN, f)).find((f) => fs.existsSync(f)) || path.join(OBJ_BIN, 'nimbus.exe');
 
 async function launch({ exe = process.env.NIMBUS_EXE || BUILT_EXE, profile, prefs = {}, args = [], fresh = true, port = Number(process.env.NIMBUS_PORT) || 2828 } = {}) {
-  const dir = profile || path.join(os.tmpdir(), 'nimbus-fx-profile');
-  if (fresh) fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true });
-  const all = { ...BASE_PREFS, 'marionette.port': port, ...prefs };
-  fs.writeFileSync(path.join(dir, 'user.js'), Object.entries(all).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n') + '\n');
+  // profile: null opens the profile Nimbus would open by itself, as it is
+  // (Marionette is on port 2828 then).
+  const own = profile === null;
+  const dir = own ? null : profile || path.join(os.tmpdir(), 'nimbus-fx-profile');
+  if (!own) {
+    if (fresh) fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    const all = { ...BASE_PREFS, 'marionette.port': port, ...prefs };
+    fs.writeFileSync(path.join(dir, 'user.js'), Object.entries(all).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n') + '\n');
+  }
   // System access lets tests script the browser UI itself, not only pages.
   const env = { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' };
-  const proc = spawn(exe, ['-no-remote', '-profile', dir, '-marionette', ...args], { stdio: 'ignore', env });
+  const proc = spawn(exe, own ? [...args, '-marionette'] : ['-no-remote', '-profile', dir, '-marionette', ...args], { stdio: 'ignore', env });
   let sock;
   for (let i = 0; i < 120 && !sock; i++) {
     sock = await new Promise((resolve) => {

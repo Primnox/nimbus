@@ -118,6 +118,7 @@ node tools/test-sleep.js
 node tools/test-idle.js
 node tools/test-tidy.js
 node tools/test-saving.js
+node tools/test-engine.js
 node tools/test-quick-hands.js
 node tools/test-crash.js
 node tools/test-safety.js

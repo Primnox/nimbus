@@ -180,8 +180,36 @@ jobs:
           name: results
           path: results
 
+  # Nobody loses anything in an update: older Nimbus releases, used for a while,
+  # update themselves to the new installer, and everything in them has to be
+  # there afterwards.
+  update:
+    needs: build
+    if: needs.build.outputs.built == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        from: ['1.0.12', '1.0.11', '1.0.10', '1.0.7']
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: new
+      - name: Use Nimbus ${{ matrix.from }}, update it, and look for everything
+        shell: bash
+        run: |
+          gh release download "v${{ matrix.from }}" -p "Primnox-Nimbus-Setup-${{ matrix.from }}.exe" -D old
+          node tools/test-upgrade.js old/*.exe new/*.exe
+
   draft:
-    needs: [build, windows]
+    needs: [build, windows, update]
     if: needs.build.outputs.moved == 'true'
     runs-on: ubuntu-24.04
     permissions:
